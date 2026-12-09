@@ -80,20 +80,20 @@ The exact steps, the expected output and the rollbacks are in `manual-steps.md` 
 
 Each step: `chezmoi -S <worktree> apply --exclude=scripts <targets>`, then a new interactive shell in a spare herdr tab (prompt, `alias cm`, a completion, `echo $PATH | tr : '\n' | sort | uniq -d` prints nothing), the tab closed by id; deletions only with the user's go.
 
-- [ ] 11.1 `rc.d/035-env_path_helper.sh`, `040`, `050`
-- [ ] 11.2 Each renamed `env_` file with the removal of its old target, then `041-env_pkg_brew.sh` with the new `110`
-- [ ] 11.3 `rc.d/446-tools_secrets.sh`, then `rc.d/010-env_user.sh` (`secrets` prints `0` in a new shell, the count after `secrets load` equals the number of assignments of the private file)
-- [ ] 11.4 `rc.d/020-env_defaults.sh` (`echo ${LC_ALL-unset}` prints `unset`), `rc.d/320-shell_history.sh` (the old history path is a link, the history of the running panes still grows)
-- [ ] 11.5 `999-highlighting.sh` with the removal of `930`, and the removal of the four stub and empty files
-- [ ] 11.6 `shellrc`, then `profile` last, with the removal of `~/.config/zsh/zshrc` and `~/.config/bash/bashrc`
+- [x] 11.1 `rc.d/035-env_path_helper.sh`, `040`, `050` (done on 2026-11-27 with the user present: the stale `190-env_path_user.sh` was removed first, task 2.4 of `reconcile-drift-and-supervised-apply`)
+- [x] 11.2 Each renamed `env_` file with the removal of its old target, then `041-env_pkg_brew.sh` with the new `110`
+- [x] 11.3 `rc.d/446-tools_secrets.sh`, then `rc.d/010-env_user.sh` (`secrets` prints `0` in a new shell, the count after `secrets load` equals the number of assignments of the private file)
+- [x] 11.4 `rc.d/020-env_defaults.sh` (`echo ${LC_ALL-unset}` prints `unset`), `rc.d/320-shell_history.sh` (the old history path is a link, the history of the running panes still grows) (done on 2026-11-27: a shell started from a session that still exports `LC_ALL` keeps that valid value, so `unset` shows only after the reboot or in an empty environment; the history migration kept all 2693 lines)
+- [x] 11.5 `999-highlighting.sh` with the removal of `930`, and the removal of the four stub and empty files
+- [x] 11.6 `shellrc`, then `profile` last, with the removal of `~/.config/zsh/zshrc` and `~/.config/bash/bashrc` (done on 2026-11-27 in four applies, `shellrc`, `profile`, the two removals, then the 29 mode-only changes of the shell directories, because the old `profile` still called the two files)
 
 ## 12. Session defaults, reboot and live checks (the user)
 
 The exact commands, the expected values before and after, and the rollbacks are in `manual-steps.md` (steps 2 to 6): it is the checklist to follow, and every line below is one of its steps.
 The probe prints counts only: run it in a terminal that did not run `secrets load`.
 
-- [ ] 12.1 Render the script, run it with `CHEZMOI_SCRIPTS_DRY_RUN=1` and review its lines with the user; then the user runs it in a terminal where sudo asks for the password
-- [ ] 12.2 At once: `getent passwd <user>` shows `umask=027` in the GECOS field (checked by a count), `sudo -l` works, `sudo touch /tmp/umask-check && stat -c %a /tmp/umask-check` prints `644` (then the file is removed with the user's go), `stat -c %a ~` prints `700`, `locale -a` lists `en_US.utf8`
+- [x] 12.1 Render the script, run it with `CHEZMOI_SCRIPTS_DRY_RUN=1` and review its lines with the user; then the user runs it in a terminal where sudo asks for the password (done on 2026-11-27: the dry run listed five changes and changed nothing, the user ran the script with sudo, exit 0, the comment field's `other` sub-field was empty before, so the rollback is `sudo chfn -o '' <user>`)
+- [x] 12.2 At once: `getent passwd <user>` shows `umask=027` in the GECOS field (checked by a count), `sudo -l` works, `sudo touch /tmp/umask-check && stat -c %a /tmp/umask-check` prints `644` (then the file is removed with the user's go), `stat -c %a ~` prints `700`, `locale -a` lists `en_US.utf8` (done on 2026-11-27 by counts and by the user: comment field carries `umask=027` and kept its other fields, `sudo -l` works, the `sudo touch` file is mode 644, home is 700, `en_US.UTF-8` generated with `fr_FR.UTF-8` kept, `50-umask` is mode 440 root:root, a second dry run says everything is already set)
 - [ ] 12.3 Reboot
 - [ ] 12.4 `DOTFILES_TEST_AFTER_LOGIN=1 mise run test:live` (task 6.7: the two live scenarios of the new login pass); the counts of the user manager's and the terminal's variables against the names of the private file and the secret pattern print 0 (as in `TODO.md`'s reboot check, which is then ticked); the umask of the user manager, `plasmashell` and a new shell is `0027`; `LC_ALL` is not in the user manager
 - [ ] 12.5 The old history path is a link with no regular file left; the user removes it, or keeps it
