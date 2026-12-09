@@ -48,6 +48,7 @@ Its location (`nvim.host`, `nvim.owner`, `nvim.repo`) is chezmoi data kept in th
 
 - `chezmoi status` and `chezmoi diff --exclude=externals`: what an apply would change.
 - `chezmoi apply --dry-run --verbose`: full preview, scripts included.
+  To read it in a pipe or a script, add `--use-builtin-diff --color=false --no-pager --no-tty --progress=false`: without them the output goes through a pager, with colours.
 - `chezmoi status --include=scripts`: the scripts an apply would run (`R`); a script that renders empty is not listed.
 - `chezmoi apply --exclude=scripts <target>`: apply one target without running scripts.
 - `chezmoi execute-template < file.tmpl` and `chezmoi cat <target>`: render a template or a target.
