@@ -3,7 +3,9 @@
 ## Purpose
 
 How secrets are stored, deployed and kept out of the public history of this repository: encrypted sources deploy as private files, the history and every new commit are scanned for leaks, and one pinned chezmoi binary does the deploying.
+
 ## Requirements
+
 ### Requirement: Decrypted secrets are private
 
 Every target produced from an `encrypted_` source file SHALL be deployed with mode 0600 (directories holding only secrets 0700).
@@ -61,8 +63,6 @@ A pre-commit hook SHALL refuse commits that add secrets or private keys, whichev
 - **WHEN** `mise ls --current` runs at the repository root
 - **THEN** it lists `hk` and `gitleaks` at the versions pinned in `mise.toml`
 
-<!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
-
 ### Requirement: One chezmoi binary
 
 Exactly one chezmoi executable SHALL be on `PATH`, at the latest release when the change is applied.
@@ -78,4 +78,3 @@ Exactly one chezmoi executable SHALL be on `PATH`, at the latest release when th
 - **THEN** the `latest-version` check is `ok`
 
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
-
