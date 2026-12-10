@@ -75,10 +75,10 @@ Candidates for `rationalize-package-ownership`, which owns package ownership.
   The pin is `2.10.0` in `mise.toml` (line 5) and in the two `package://` addresses of `hk.pkl` (lines 8 and 9); darse measured `2.11.1` working end to end.
   Read the release notes, change the three places together, run `mise run hooks:install` and the test suite, and check that the secret scan still runs on a commit.
 
-* Completion for the `secrets` command (from the user, 2026-11-27, during the deployment of `correct-shell-environment`).
+* Completion for the `secrets` command (from the user, 2026-12-09, during the deployment of `correct-shell-environment`).
   `secrets load`, `secrets unload` and a bare `secrets` are typed by the user; he asked for tab completion of the two subcommands in zsh and bash.
   The function is defined in `rc.d/446-tools_secrets.sh`: the completion can live next to it or in the completions directories of `~/.config/zsh` and `~/.config/bash`.
-* Highlight unknown commands in red (from the user, 2026-11-27).
+* Highlight unknown commands in red (from the user, 2026-12-09).
   `rc.d/999-highlighting.sh` styles an unknown command as white and underlined through `ZSH_HIGHLIGHT_STYLES[unknown-token]`; the user would rather see it red.
 
 ## Planned order of changes
