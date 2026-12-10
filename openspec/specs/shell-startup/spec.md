@@ -2,7 +2,7 @@
 
 ## Purpose
 How fast and how cleanly the user's bash and zsh start: the interactive and login startup times, one load of the shared `rc.d` configuration per interactive shell, no output unless debugging is asked for, cached completion scripts, the behaviour a startup change must keep (private environment, the `opencode` function, aliases and functions, the desktop session's environment), the aliases file free of shellcheck errors, and bash login on a bare terminal.
-The environment a shell provides (`PATH`, locale, exported secrets, umask) is the capability of `correct-shell-environment`.
+The environment a shell provides (`PATH`, locale, exported secrets, umask) is the capability `shell-environment`.
 
 ## Requirements
 
@@ -23,7 +23,7 @@ An interactive zsh SHALL start in at most 1.0 s (median of at least 7 alternatin
 ### Requirement: Single load of the interactive configuration
 
 Each interactive shell SHALL source `rc.d` exactly once, whether it is a login shell or not, in zsh and in bash.
-A non-interactive login shell SHALL load what it loads today, once.
+A non-interactive login shell SHALL source no `rc.d` pass, and one of bash or zsh SHALL load the environment part once, as the `shell-environment` capability describes.
 
 #### Scenario: Login zsh
 
@@ -35,10 +35,10 @@ A non-interactive login shell SHALL load what it loads today, once.
 - **WHEN** the same count runs for `zsh -i -c exit`, `bash -i -c true` and `bash -l -i -c true`
 - **THEN** each prints 1
 
-#### Scenario: Non-interactive login zsh
+#### Scenario: Non-interactive login shells
 
-- **WHEN** the same count runs for `zsh -l -c true`
-- **THEN** it prints 1
+- **WHEN** the same count runs for `zsh -l -c true` and `bash -l -c true`
+- **THEN** each prints 0, and each prints the debug line of `shell/environment` once
 
 #### Scenario: Completion dump
 
@@ -95,12 +95,12 @@ The completion scripts of kubectl, minikube, kind, gh, glab, localstack, infraco
 
 ### Requirement: Behaviour that a startup change must keep
 
-Speeding up and silencing startup SHALL NOT change what the private environment file and `rc.d/010-env_user.sh` export and unset, the order in which the private environment file is sourced, the `opencode` function, the aliases and functions defined at startup, or the environment of a non-interactive login shell.
+A startup change SHALL NOT export the variables of the private environment file, SHALL NOT stop `rc.d/010-env_user.sh` from unsetting the name it unsets, and SHALL NOT change the `opencode` function, the aliases and functions defined at startup, the exported names of login shells or the environment of a non-interactive login shell, except for the names that the change lists, with its reasons, in the allow file of its comparison with the previous ref.
 
 #### Scenario: Private environment
 
-- **WHEN** a synthetic private environment file with `DEMO_` names is present, and a synthetic value is set under the name that `010-env_user.sh` unsets, and a shell starts under `env -i`
-- **THEN** every `DEMO_` name is set, the unset name is not, in the same way before and after the change
+- **WHEN** a synthetic private environment file with `DEMO_` names is present, a synthetic value is set under the name that `010-env_user.sh` unsets, and `zsh -i`, `bash -i`, `zsh -l -i` and the replay of the display manager's call start under `env -i`
+- **THEN** none of them exports a `DEMO_` name or the unset name
 
 #### Scenario: opencode function
 
@@ -109,18 +109,18 @@ Speeding up and silencing startup SHALL NOT change what the private environment 
 
 #### Scenario: Aliases and functions
 
-- **WHEN** the names of the aliases and functions of an interactive shell are listed before and after the change
-- **THEN** the lists are equal, with four exceptions: the `cm*` aliases that expanded the source path at definition (they expand to the same words once used), `mkcd`, `cmmkdir` and `cmtouch`, which became functions (below), the helper `_cached_completion`, and the functions of the infracost completion script, which its broken call never defined in zsh
+- **WHEN** the names of the aliases and functions of an interactive shell are listed on the previous ref and on the change (`DOTFILES_TEST_BASE_REF`)
+- **THEN** the lists are equal, except the names listed in the change's allow file (`DOTFILES_TEST_BASE_ALLOW`)
 
 #### Scenario: Desktop session environment
 
-- **WHEN** the display manager's call is replayed (`emulate -R zsh; . ~/.zprofile` in a non-interactive zsh under `env -i`) before and after the change
-- **THEN** the exported variables, names and values, are equal, `PATH` included
+- **WHEN** the display manager's call is replayed (`emulate -R zsh; . ~/.zprofile` in a non-interactive zsh under `env -i`) on the previous ref and on the change
+- **THEN** the exported variables, names and values, are equal, `PATH` included, except the names listed in the change's allow file
 
 #### Scenario: Interactive login shell
 
-- **WHEN** the names of the exported variables of `zsh -l -i` and `bash -l -i` are compared before and after the change, and the `PATH` of `zsh -l -i` is compared with the one of `zsh -i`
-- **THEN** the names are equal, and the two `PATH` values are equal: the second pass of the old login shell had added a nested aqua directory that does not exist and moved the real one (audit F18, which moved to `correct-shell-environment`)
+- **WHEN** the names of the exported variables of `zsh -l -i` and `bash -l -i` are compared on the previous ref and on the change, and the `PATH` of `zsh -l -i` is compared with the one of `zsh -i`, both started from the `PATH` that `/etc/profile` gives a login shell (read at run time from a login shell under a scratch home that holds no user file)
+- **THEN** the names are equal except the names listed in the change's allow file, and the two `PATH` values are equal, so that a second pass which adds or nests an entry makes the comparison fail
 
 ### Requirement: Aliases file passes shellcheck at error level
 

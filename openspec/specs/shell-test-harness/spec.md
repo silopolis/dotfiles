@@ -321,7 +321,7 @@ The shared setup SHALL be plain shell scripts `tests/helpers/*.sh` that call no 
 
 ### Requirement: The three ported suites keep their strictness
 
-The suite SHALL hold the checks of the three scratch harnesses that it replaces, in zsh and in each bash build where the code under test runs in both, and `tests/README.md` SHALL map each scenario of `agent-environment`, `shell-startup` and `install-scripts` to the test file that proves it or to the reason it is manual (the live probe of a herdr-started agent, the documentation lines of `AGENTS.md`).
+The suite SHALL hold the checks of the three scratch harnesses that it replaces, in zsh and in each bash build where the code under test runs in both, and `tests/README.md` SHALL map each scenario of `agent-environment`, `shell-startup`, `install-scripts` and `shell-environment` to the test file that proves it or to the reason it is manual (the live probe of a herdr-started agent, the documentation lines of `AGENTS.md`, the checks that only a new login proves).
 
 #### Scenario: Counts against the old harnesses
 
@@ -330,8 +330,8 @@ The suite SHALL hold the checks of the three scratch harnesses that it replaces,
 
 #### Scenario: Every scenario is mapped
 
-- **WHEN** `rg -c '^#### Scenario' openspec/specs/agent-environment/spec.md openspec/specs/shell-startup/spec.md openspec/specs/install-scripts/spec.md` runs and the rows of the scenario table of `tests/README.md` are counted
-- **THEN** the number of rows equals the sum of the three counts
+- **WHEN** `rg -c '^#### Scenario' openspec/specs/agent-environment/spec.md openspec/specs/shell-startup/spec.md openspec/specs/install-scripts/spec.md openspec/specs/shell-environment/spec.md` runs and the rows of the scenario table of `tests/README.md` are counted
+- **THEN** the number of rows equals the sum of the four counts
 
 #### Scenario: Shell named in the test
 

@@ -7,7 +7,7 @@
 load ../helpers/bats/load
 
 PROBE=$DT_HELPERS_DIR/session-probe.sh
-STEPS=$DT_ROOT/openspec/changes/correct-shell-environment/manual-steps.md
+STEPS=$DT_ROOT/openspec/changes/archive/2026-12-10-correct-shell-environment/manual-steps.md
 
 setup() {
   setup_scratch

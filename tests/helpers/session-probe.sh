@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The session probe of manual-steps.md in openspec/changes/correct-shell-environment/ (task 2.3): the lines after these
-# comments are the probe of that file, the same text, and tests/unit/session-probe.bats compares them.
+# The session probe of manual-steps.md in openspec/changes/archive/2026-12-10-correct-shell-environment/ (task 2.3):
+# the lines after these comments are the probe of that file, the same text, and tests/unit/session-probe.bats
+# compares them.
 # It prints sixteen lines, A1 to A16 (A16 comes after A6): counts, modes and the words link, regular, none, present and
 # absent. It never prints a name or a value of the private file. Run it with bash or zsh, in a terminal on which
 # `secrets load` has not been typed: a shell that loaded the keys, and its children, hold them on purpose.
