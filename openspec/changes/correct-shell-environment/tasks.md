@@ -101,7 +101,7 @@ The probe prints counts only: run it in a terminal that did not run `secrets loa
 
 ## 13. Close
 
-- [ ] 13.1 Record before and after in `design.md` ("Results"): desktop replay time and names, `PATH` entries, warnings, and the probe's lines A1 to A16 against the table of `manual-steps.md`
+- [x] 13.1 Record before and after in `design.md` ("Results"): desktop replay time and names, `PATH` entries, warnings, and the probe's lines A1 to A16 against the table of `manual-steps.md` (done on 2026-12-10: the section sits between "Migration Plan" and "Follow-ups"; the desktop replay was timed on the real home, median of 7 alternating runs, 0.057 s against the 0.23 s of the prototype, which called mise)
 - [ ] 13.2 `/opsx-verify correct-shell-environment`; archive on the user's go; then the merged `shell-startup` Purpose names the capability `shell-environment` instead of this change, and no modeline sits inside a requirement
 - [ ] 13.3 Rebase on `main`, `openspec validate --all --strict`, report the last commit hash with the frictions met
 

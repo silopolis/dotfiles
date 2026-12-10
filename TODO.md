@@ -55,7 +55,7 @@ Candidates for `rationalize-package-ownership`, which owns package ownership.
   Agents running key-reading clients, below, is the same question seen from the agent side.
 * A managed `~/.zshenv` for non-interactive non-login zsh (from decision 4 of `correct-shell-environment`, kept out of that change on purpose).
   Ssh commands, cron and scripts would load the environment part through it.
-  The review has to weigh its cost on every `zsh -c`, since the desktop login pass measures 0.23 s today.
+  The review has to weigh its cost on every `zsh -c`, since the desktop login pass measures 0.057 s on the laptop (median of 7 runs, 2026-12-10).
 * Agents running key-reading clients (parked by the user on 2026-11-16, depends on the agent-harness decision).
   Document, model and translation command-line clients read a key from the environment.
   Whether an agent may run them, and how each would get a key file of its own (mode 0600) instead of the environment, is a question for the agent-harness tooling (a planned darse module or a dedicated repository) more than for the dotfiles alone.

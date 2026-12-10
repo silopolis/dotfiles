@@ -206,6 +206,111 @@ The steps that only the user can take (sudo, deletions, the reboot, the live pro
 
 Rollback: the previous version of each target from git and a single-target apply (`profile` first); `sudo chfn -o '' <user>` (or the previous `other` sub-field, which the script prints in its log), `sudo rm /etc/sudoers.d/50-umask`, `chmod 755 ~`; the generated locale can stay; the history file can be moved back to `~/.zsh_history`.
 
+## Results
+
+Measured on the laptop on 2026-12-10, after the deployment of 2026-12-09 and the reboot of 2026-12-10 at 12:32, in a terminal that did not run `secrets load` and that held none of the names of the private file.
+Counts, modes and paths only: no name and no value of the private file is written here.
+
+### Before and after
+
+The probe of `manual-steps.md` (`tests/helpers/session-probe.sh`), the "before" column measured on 2026-11-21 on the session that started on 2026-11-11.
+Every line matches the value that the change expected.
+
+| Line | What it counts | Before | After |
+| --- | --- | --- | --- |
+| A1 | names of the private file in the user manager | 10 | 0 |
+| A2 | secret-pattern names in the user manager | 11 | 0 |
+| A3 | the revoked GitHub variable in the user manager | 1 | 0 |
+| A4 | `LC_ALL` in the user manager | 1 | 0 |
+| A5 | locale in the user manager | `LANG=fr_FR.UTF-8 LANGUAGE=en_US` | `LANG=fr_FR.UTF-8 LANGUAGE=en_US:en` |
+| A6 | readable processes holding a name of the private file | 83 of 98 | 0 of 103 |
+| A7 | umask of the user manager | 0002 | 0027 |
+| A8 | umask of `plasmashell` | 0002 | 0027 |
+| A9 | umask of a new shell | 0002 | 0027 |
+| A10 | the comment field carries `umask=027` | 0 | 1 |
+| A11 | mode of the home | 755 | 700 |
+| A12 | `en_US.UTF-8` generated | 0 | 1 |
+| A13 | the sudoers umask file is present | 0 | 1 |
+| A14 | the old history path | regular | link, then removed on the user's go (it now prints `none`) |
+| A15 | the history file under the XDG state directory | absent | present, mode 0600, 2736 lines against the 2693 of before |
+| A16 | readable processes holding the revoked GitHub variable | 78 of 95 | 0 of 103 |
+
+- A5: `LANG` comes from the system or KDE's region settings, `fr_FR.UTF-8`, and `LANGUAGE` from `020`; a new shell prints `unset` for `LC_ALL`, and `secrets` prints `0`.
+- `DOTFILES_TEST_AFTER_LOGIN=1 mise run test:live`: 578 tests, 0 failures, 5 skipped, the five comparisons with a base ref that need `DOTFILES_TEST_BASE_REF`.
+  The two tests that only a new login satisfies ran and passed: umask 0027 in the user manager, `plasmashell` and a new shell, and 0 names of the private file in the user manager and in the 13 ancestors of the test.
+- The user manager holds 80 names after the login, none of them from the private file, and none of the variables that the session no longer gets (`LS_COLORS`, `LESSOPEN`, `MISE_SHELL`, the `__MISE_*` hook state, the aliases file's `forgit_*`, `LESS_TERMCAP_*` and `KUBECOLOR_*`).
+  It holds the variables that the session keeps (the XDG directories, `EDITOR`, `PAGER`, `CURRENT_SHELL`, `HOMEBREW_PREFIX`, `GOPATH`, `KREW_ROOT`, `AQUA_ROOT_DIR`) and the libvirt default URI, which `060-env_libvirt.sh` gives back to the session.
+
+### The agent probe
+
+- A probe tab of the linked workspace, where the user typed `secrets load` and then `opencode`, the function: `herdr pane process-info` gave the pid of the shell and the pid of the agent, a child of that shell.
+- The agent held 0 of the 10 names of the private file, `herdr agent get` reported it idle, and through the function `opencode models anthropic` printed 17 lines and `opencode auth list` 10.
+- `secrets` printed 10 in the shell of the pane, and a process that this shell started afterwards held 10.
+  The `/proc/<pid>/environ` of the shell itself held 0: that file keeps the environment the process started with, and `secrets load` ran after the start.
+  The scenario of `agent-environment` and step 6 of `manual-steps.md` now count a child of the shell instead.
+- The agent was started by typing `opencode`, not by `herdr agent start`, which was not tried.
+- The tab was closed by its id, its processes were gone at once, `herdr tab list` showed only the tab that existed before, and a second probe run counted 0 of 110 readable processes.
+
+### The desktop login
+
+- What it loads: the non-interactive branch of `profile` sources `shell/environment`, which sources the `env_` files and nothing else.
+  With `SHELL_RC_DEBUG=1` the replayed call prints one `profile` line and one `environment` line, and no `rc.d` pass.
+- What it leaves, measured by replaying the display manager's call on the real home under `env -i` with the session's `LANG`, `SHELL`, `USER` and `LOGNAME` and the `PATH` that `/etc/profile` gives a login shell: 48 exported names, 0 of them from the private file, 0 matching the secret pattern, no `LC_ALL`, 15 `PATH` entries, 0 duplicates.
+- How long the environment part takes, medians of 7 alternating runs with `date +%s.%N` around each run:
+
+  | Start | Median | Range |
+  | --- | --- | --- |
+  | the replayed desktop call | 0.057 s | 0.047 to 0.081 s |
+  | `zsh -l -c true` | 0.053 s | 0.039 to 0.067 s |
+  | `bash -l -c true` | 0.047 s | 0.041 to 0.063 s |
+  | `zsh -i -c exit`, under a pseudo-terminal | 0.441 s | 0.325 to 0.531 s |
+  | `zsh -l -i -c exit`, under a pseudo-terminal | 0.415 s | 0.330 to 0.528 s |
+
+- Before, on a prototype of the old pass in a scratch render (`findings.md`): 0.62 s and 108 exported names; that figure comes from the scratch render, not from the laptop.
+  The prototype of the new pass measured 0.23 s and 55 names there because it called `mise activate --shims`; the deployed `047-env_tools_mise.sh` adds the shims directory without calling mise, which is why the laptop measures 0.057 s.
+  The `TODO.md` item on a managed `~/.zshenv` quoted the 0.23 s of the prototype and now quotes the 0.057 s.
+
+### PATH
+
+The user manager's `PATH` after the login, 15 entries, no duplicate and no missing directory, against 62 entries with 2 duplicates before:
+
+1. `~/.local/sbin`
+2. `~/.local/bin`
+3. `~/.local/share/mise/shims`
+4. `/home/linuxbrew/.linuxbrew/opt/rustup/bin`
+5. `~/.krew/bin`
+6. `/home/linuxbrew/.linuxbrew/bin`
+7. `/home/linuxbrew/.linuxbrew/sbin`
+8. `/usr/local/sbin`
+9. `/usr/sbin`
+10. `/sbin`
+11. `/usr/local/bin`
+12. `/usr/bin`
+13. `/bin`
+14. `/usr/local/games`
+15. `/usr/games`
+
+- An interactive zsh started from that `PATH` holds 67 entries, 0 duplicates and 0 missing directories: mise's activation puts its 52 tool directories first, the shims directory is at 53 and `~/.local/bin` at 55, before brew and every system directory, as the design says.
+  An agent's interactive shell held 69 entries with 2 duplicates, and `~/.local/bin` at 54 behind 50 mise directories.
+- An interactive bash started the same way holds 15 entries, `~/.local/bin` at 2 and the shims at 3: mise's activation in bash works at the prompt, which `bash -i -c` never reaches.
+- `AQUA_BIN_DIR` in the session holds one `bin` level, where the old file added one more at every nested shell.
+
+### Warnings
+
+- A new interactive zsh under a pseudo-terminal prints nothing; the silence tests of the live run pass in every kind.
+- No `setlocale` line comes from the user's files in any kind that loads the environment, nor from a child `perl`, by the live run (`no locale warning from the user's files in any kind that loads the environment`).
+- The documented limit stays: a bash started with a missing `LC_ALL` prints one line of its own before any user file runs, and nothing after it; zsh prints none.
+- No line of the live run's output mentions a warning, except the names of tests that prove one.
+
+### Deviations met at the deployment
+
+- The notes of tasks 11.1, 11.4, 11.6, 12.1 and 12.2 and two backlog items carried the date of the build session, 2026-11-27, and were corrected on 2026-12-10 to the day of the deployment, 2026-12-09; the two dates that belong to the build session stayed.
+- The libvirt snippet was adopted as `060-env_libvirt.sh` and the stale `190-env_path_user.sh` was removed before the first shell target, tasks 2.3 and 2.4 of `reconcile-drift-and-supervised-apply`, done with this deployment.
+- Task 11.6 took four applies, not two: `shellrc`, then `profile`, then the removal of `zsh/zshrc` and `bash/bashrc`, then the 29 mode-only changes of the shell directories, because the old `profile` still called the two files until the new one was in place.
+- A shell started from a session that still exported `LC_ALL` kept that valid value, so `echo ${LC_ALL-unset}` printed `unset` only after the reboot, or in an empty environment.
+- The history migration kept all 2693 lines of `~/.zsh_history`, which became a link; after the reboot the user chose to remove the link, and a new shell reads the new path and does not recreate the old one.
+- The `agent-environment` scenario "Live agent process" and step 6 of `manual-steps.md` were corrected at the probe: the count for the shell is taken on a child that it starts after `secrets load`, and `pgrep -n -x opencode` gave way to the pid from `herdr pane process-info`.
+
 ## Follow-ups
 
 - Per-tool keys (decision 1): a note to the Neovim repository for avante's `cmd:` key names; `manage-ai-tool-configs` for the command-line client with a key-command setting.
