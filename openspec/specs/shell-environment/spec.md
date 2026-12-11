@@ -1,6 +1,7 @@
 # shell-environment Specification
 
 ## Purpose
+
 What environment the user's shells and the desktop session provide: the desktop login loads only the `env_` files of `rc.d`, no key is exported at startup and keys load on demand with `secrets load`, a `PATH` without duplicates or missing directories, a locale that exists with no forced `LC_ALL`, a shared interactive configuration that interactive shells alone load, highlighting loaded last, history under the XDG state directory, no dead startup files, and the umask that comes from the login.
 How fast and how cleanly a shell starts is the capability `shell-startup`.
 

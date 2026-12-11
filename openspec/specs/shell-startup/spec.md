@@ -1,6 +1,7 @@
 # shell-startup Specification
 
 ## Purpose
+
 How fast and how cleanly the user's bash and zsh start: the interactive and login startup times, one load of the shared `rc.d` configuration per interactive shell, no output unless debugging is asked for, cached completion scripts, the behaviour a startup change must keep (private environment, the `opencode` function, aliases and functions, the desktop session's environment), the aliases file free of shellcheck errors, and bash login on a bare terminal.
 The environment a shell provides (`PATH`, locale, exported secrets, umask) is the capability `shell-environment`.
 

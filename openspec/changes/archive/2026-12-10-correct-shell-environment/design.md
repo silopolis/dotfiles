@@ -243,13 +243,17 @@ Every line matches the value that the change expected.
 
 ### The agent probe
 
-- A probe tab of the linked workspace, where the user typed `secrets load` and then `opencode`, the function: `herdr pane process-info` gave the pid of the shell and the pid of the agent, a child of that shell.
-- The agent held 0 of the 10 names of the private file, `herdr agent get` reported it idle, and through the function `opencode models anthropic` printed 17 lines and `opencode auth list` 10.
-- `secrets` printed 10 in the shell of the pane, and a process that this shell started afterwards held 10.
-  The `/proc/<pid>/environ` of the shell itself held 0: that file keeps the environment the process started with, and `secrets load` ran after the start.
-  The scenario of `agent-environment` and step 6 of `manual-steps.md` now count a child of the shell instead.
-- The agent was started by typing `opencode`, not by `herdr agent start`, which was not tried.
-- The tab was closed by its id, its processes were gone at once, `herdr tab list` showed only the tab that existed before, and a second probe run counted 0 of 110 readable processes.
+Two runs on 2026-12-10, each in a probe tab of the linked workspace where the user typed `secrets load`, each closed by its id.
+
+- First run, the `opencode` function typed by hand in the pane: `herdr pane process-info` gave the pid of the shell and the pid of the agent, a child of that shell.
+  The agent held 0 of the 10 names of the private file, `herdr agent get` reported it idle, and through the function `opencode models anthropic` printed 17 lines and `opencode auth list` 10.
+  `secrets` printed 10 in the shell of the pane, and a process that this shell started afterwards held 10.
+- Second run, the herdr path of the requirement, measured by the orchestrator with the user: `herdr agent start chezmoi-env-probe --kind opencode --pane <the probe pane>` started opencode as a child of the zsh of the pane, whose pid `herdr pane process-info` gave.
+  The agent held 0 names of the private file and 0 names of the secret pattern; a child that the shell started after `secrets load` (`sleep 300 &`, sent with `herdr pane run`) held 10 names of the private file and 11 of the pattern.
+  After the tab was closed, `herdr agent get chezmoi-env-probe` no longer resolved, the shell and the agent were gone, and no process held a name of the private file.
+- In both runs the `/proc/<pid>/environ` of the shell itself held 0: that file keeps the environment the process started with, and `secrets load` ran after the start.
+  The scenario of `agent-environment` and step 6 of `manual-steps.md` therefore count a child that the shell starts afterwards, and start the agent with `herdr agent start`.
+- The tab of the first run was closed by its id, its processes were gone at once, `herdr tab list` showed only the tab that existed before, and a second probe run counted 0 of 110 readable processes.
 
 ### The desktop login
 
@@ -309,7 +313,7 @@ The user manager's `PATH` after the login, 15 entries, no duplicate and no missi
 - Task 11.6 took four applies, not two: `shellrc`, then `profile`, then the removal of `zsh/zshrc` and `bash/bashrc`, then the 29 mode-only changes of the shell directories, because the old `profile` still called the two files until the new one was in place.
 - A shell started from a session that still exported `LC_ALL` kept that valid value, so `echo ${LC_ALL-unset}` printed `unset` only after the reboot, or in an empty environment.
 - The history migration kept all 2693 lines of `~/.zsh_history`, which became a link; after the reboot the user chose to remove the link, and a new shell reads the new path and does not recreate the old one.
-- The `agent-environment` scenario "Live agent process" and step 6 of `manual-steps.md` were corrected at the probe: the count for the shell is taken on a child that it starts after `secrets load`, and `pgrep -n -x opencode` gave way to the pid from `herdr pane process-info`.
+- The `agent-environment` scenario "Live agent process" and step 6 of `manual-steps.md` were corrected at the probe: the count for the shell is taken on a child that it starts after `secrets load`, and `pgrep -n -x opencode` gave way to the pid from `herdr pane process-info`; the agent is started with `herdr agent start`, as the requirement says, where the first wording followed the first run, with the function typed by hand.
 
 ## Follow-ups
 

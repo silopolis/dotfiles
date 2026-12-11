@@ -1,6 +1,7 @@
 # shell-test-harness Specification
 
 ## Purpose
+
 How the repository's shell code is tested: one bats suite under `tests/`, run by one command in a scratch home and reported as JUnit, with the runner and its helper libraries pinned, tests organised by level, nothing privileged or real touched by default, the tests that read the machine opt-in, synthetic fixtures reviewed before each commit, and a proof that each suite can fail.
 
 ## Requirements

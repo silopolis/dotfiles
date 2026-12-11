@@ -82,6 +82,11 @@ Candidates for `rationalize-package-ownership`, which owns package ownership.
   The function is defined in `rc.d/446-tools_secrets.sh`: the completion can live next to it or in the completions directories of `~/.config/zsh` and `~/.config/bash`.
 * Highlight unknown commands in red (from the user, 2026-12-09).
   `rc.d/999-highlighting.sh` styles an unknown command as white and underlined through `ZSH_HIGHLIGHT_STYLES[unknown-token]`; the user would rather see it red.
+* Smoke tests depend on the network (from the first full run on the closing branch of `correct-shell-environment`, 2026-12-10).
+  The run failed 10 smoke files at `setup_file` and 3 mutants because `dt_render` got a `504 Gateway Timeout` from GitHub on an archive external, a theme under `.local/share/lxqt/themes`; a second run passed.
+  The render applies with `--exclude=scripts,externals,encrypted` into an empty cache, so it should not fetch anything, yet it seems to resolve archive externals anyway (an archive external may have to be downloaded to know the files it holds, before the exclusion applies).
+  The fix is to find which chezmoi command of `tests/helpers/render.sh` reads the externals and keep the render offline, for example with a render source that holds no external, and to say in `tests/README.md` that the suite needs no network.
+  Not fixed in `correct-shell-environment`.
 
 ## Planned order of changes
 

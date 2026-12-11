@@ -142,11 +142,12 @@ If A7 or A8 is not 0027, the script of step 2 did not take effect for the login:
 
 ## Step 6: the agent probe (task 12.6)
 
-1. In a terminal tab, type `secrets load`, then start an agent through the `opencode` function.
+1. In a probe tab of the workspace (`herdr tab create --workspace <id> --cwd "$HOME" --label probe --no-focus`), type `secrets load`: `secrets` then prints the number of assignments of the private file (10 today).
+   From another terminal start the agent the way herdr does: `herdr agent start probe --kind opencode --pane <the probe pane>`.
 2. From another terminal, with `names` defined as in the probe, count in the agent process and in a child of its parent shell:
-   - `herdr pane process-info --pane <the probe pane>` gives `shell_pid`, the shell where you typed `secrets load`, and the pid of the agent; or `pgrep -P <shell pid> -x opencode` (`pgrep -n -x opencode` also matches the agents of other panes, so do not use it);
+   - `herdr pane process-info --pane <the probe pane>` gives `shell_pid`, the shell where you typed `secrets load`, and the pid of the agent (a child of that shell); or `pgrep -P <shell pid> -x opencode` (`pgrep -n -x opencode` also matches the agents of other panes, so do not use it);
    - `tr '\0' '\n' < /proc/<agent pid>/environ | cut -d= -f1 | grep -c -x -F -f <(names)` prints 0;
-   - `/proc/<shell pid>/environ` is the environment the shell started with, before `secrets load` ran, so it prints 0 and proves nothing: quit the agent, then in the same shell type `secrets` (it prints the number of assignments of the private file, 10 today) and `sleep 120 & echo $!`, and the same count on that pid prints the same number.
+   - `/proc/<shell pid>/environ` is the environment the shell started with, before `secrets load` ran, so it prints 0 and proves nothing: a child that the shell starts after `secrets load`, while the pane is at its prompt (before the agent starts or after it quits: `herdr pane run <the probe pane> 'sleep 300 &'`, then its pid from `pgrep -P <shell pid> -x sleep`), holds the names, so the same count on that pid prints the number of assignments of the private file, and the count for the secret pattern of the scenario prints more than 0.
 3. Close the probe tab by id at once, and check with `herdr tab list --workspace <id>` that it is gone.
 
 ## After the checks
