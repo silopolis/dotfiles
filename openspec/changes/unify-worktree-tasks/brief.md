@@ -11,7 +11,9 @@ It sits in your worktree's `.state/briefs/unify-worktree-tasks/brief.md` (git-ig
 
 - A worktree under the worktrees root (`scm_worktrees_root` in `lib/scm.sh`) on a branch started from `main`, opened as a linked worktree workspace grouped under the primary workspace of this repository; the orchestrator creates both and gives you the exact path in the first message; if you find yourself in the main checkout, stop and say so.
 - Do not close, rename or type into a workspace, tab or pane you did not open, and never run `herdr workspace close`, `herdr worktree remove` or any other mutating herdr command: the orchestrator closes your workspace when you are finished and exported.
-- You start in plan mode; the user switches you to build mode for the artifacts. You write no task code and no test: this session ends at reviewed artifacts. A separate build session applies them later.
+- You start in plan mode; the user switches you to build mode for the artifacts.
+  You write no task code and no test: this session ends at reviewed artifacts.
+  A separate build session applies them later.
 - The read-only guard and opencode may ask for approval on commands or on external directories (the worktrees root, `~`); the user answers in your pane.
 - This repository is public: no secret values, no private hosts or IP addresses, no employer or client details; name only darse, cem, bosco, greffe, opencode-readonly-guard and the Neovim configuration repository, call any other "a fleet repository"; no names of agents or workspaces of other projects.
 
@@ -19,10 +21,12 @@ It sits in your worktree's `.state/briefs/unify-worktree-tasks/brief.md` (git-ig
 
 - One worker layout for the fleet, with just enough options to accommodate the variations of the repositories.
 - A worker's worktree opens as a linked herdr worktree workspace grouped under the workspace of the repository's main checkout, and the worker agent's working directory is the worktree.
-- Where the worker agent runs is chosen by an option: in a tab of the main checkout's workspace (working directory in the worktree; the linked workspace then keeps a plain shell on the worktree), or in the linked workspace itself (this repository's rule since 2026-11-23, in `AGENTS.md`, section Workflow). You propose the default, with its reasons.
+- Where the worker agent runs is chosen by an option: in a tab of the main checkout's workspace (working directory in the worktree; the linked workspace then keeps a plain shell on the worktree), or in the linked workspace itself (this repository's rule since 2026-11-23, in `AGENTS.md`, section Workflow).
+  You propose the default, with its reasons.
 - The cleanup closes the linked workspace by id and never with `--group`, which closes the primary workspace and every other worker (rule of 2026-11-23, verified on 2026-11-24).
 - The change is shell only, so it does not wait for `add-repo-roadmap` (the language rule for Python in the global tasks): mainly `home/dot_config/mise/lib/scm.sh` and `home/dot_config/mise/tasks/scm/worktree/`, and also `agent:dispatch`, `mise.toml`, the tests and `AGENTS.md` (decisions 10, 12 and 13).
-- Added on 2026-11-27: a new worktree must not make the user approve a download each time. Today every builder of this repository asks for the go to run `mise run test:deps` (three pinned bats libraries into the git-ignored `tests/.lib`); the user wants it pre-seeded when the worktree is created, through a step that a repository opts into (decision 14).
+- Added on 2026-11-27: a new worktree must not make the user approve a download each time.
+  Today every builder of this repository asks for the go to run `mise run test:deps` (three pinned bats libraries into the git-ignored `tests/.lib`); the user wants it pre-seeded when the worktree is created, through a step that a repository opts into (decision 14).
 - It takes the "Grouping and cleanup (added 2026-11-23)" part of the change `add-agent-launch-tasks`; that change keeps the first-prompt delivery and the launch flow and builds on this one.
 
 ## The three requests (summaries; the originals are not in your worktree)
@@ -31,13 +35,15 @@ It sits in your worktree's `.state/briefs/unify-worktree-tasks/brief.md` (git-ig
 
 - That repository integrates on `dev` and releases on `main`, and reads the integration branch from the mise var `scm_integration_branch`.
 - Asked: a helper `scm_integration_branch` in `lib/scm.sh` with the chain of `scm_prefix` (the project var through `scm_var`, then the global var of the same name, then `main`); then `new` (`--base` defaults to `origin/<integration branch>`, the flag still wins, the fetch condition stays `origin/*`), `scm_merged` (the ancestry proof against `origin/<integration branch>` plus the extra refs, the pull request proof with `--base <integration branch>`, the proof text names the ref that matched), `done` and `rm` (the existence check and every message name the integration branch), `ls` (ahead and behind against it, the header says which).
-- Not asked: a release-aware cleanup. Points left to this repository: whether a global var may change the default for every repository; `scm_worktrees_root` reads `WORKTREES_ROOT` only while that repository also has its own override variable, so `ls --all` misses a root set only there (noted, no change asked); a spec scenario "The integration branch comes from a project setting".
+- Not asked: a release-aware cleanup.
+  Points left to this repository: whether a global var may change the default for every repository; `scm_worktrees_root` reads `WORKTREES_ROOT` only while that repository also has its own override variable, so `ls --all` misses a root set only there (noted, no change asked); a spec scenario "The integration branch comes from a project setting".
 - Its brief said this repository had no shell test harness: that is out of date, the bats suite exists (`tests/README.md`).
 
 ### Forced removal told to the hooks (the Neovim configuration repository, 2026-11-24)
 
 - `rm` runs the project hook `scm:worktree:hook:post-remove` before it removes the worktree, with `WT_BRANCH`, `WT_NAME`, `WT_PATH`, `WT_REASON` (`rm` or `done`), `WT_REPO`, `WT_STEM` and `WT_TAB` (the request also listed `WT_ENV_FILE`, which `rm` does not pass, although the spec gives `post-remove` the variables of `post-create` "as well": a mismatch for this change to settle); the hook cannot know whether `--force` was given, and that repository's telemetry wants a field `forced`.
-- Asked: export `WT_FORCE=1` to the project hooks that `rm` runs (at least `post-remove`) when `rm`, or `done` which calls it, ran with `--force`; leave it unset otherwise; nothing else changes. Points left to this repository: all hooks of `rm` or only `post-remove`; `done --force` already forwards `--force` to `rm`, so `rm` alone sets the variable; a spec scenario "A forced removal tells the project hook".
+- Asked: export `WT_FORCE=1` to the project hooks that `rm` runs (at least `post-remove`) when `rm`, or `done` which calls it, ran with `--force`; leave it unset otherwise; nothing else changes.
+  Points left to this repository: all hooks of `rm` or only `post-remove`; `done --force` already forwards `--force` to `rm`, so `rm` alone sets the variable; a spec scenario "A forced removal tells the project hook".
 
 ### The worker layout and a local integration branch (a fleet repository, 2026-11-25)
 
@@ -69,7 +75,9 @@ It sits in your worktree's `.state/briefs/unify-worktree-tasks/brief.md` (git-ig
 2. The decisions above with the user; record the answers in the design.
 3. Build mode after the user's switch: create the change (`openspec new change unify-worktree-tasks`, or the `/opsx-propose` flow), then `proposal.md`, `design.md` (context, goals and non-goals, decisions with alternatives, risks, migration and rollback, how it is tested), the delta specs (`global-mise-tasks`: the integration ref, the layout option, the lookup and closing of a worker, the hooks, `WT_FORCE`, the kept branch, one writer per worktree), `tasks.md` (small tasks, each with its test, grouped so that a fresh build session can pick it up cold), the edit of `add-agent-launch-tasks/proposal.md`, and the line of `TODO.md` updated to point at the change.
 4. Validate: `openspec validate --all --strict` passes, the redaction tool's `--check` file by file on the new files reports nothing, `gitleaks dir` on the change folder; propose the commit messages to the user (`type(domain:subject): imperative lowercase summary`, English, at most 80 characters, counted; domain `chezmoi:spec`), commit only on his word with `env -u GITHUB_TOKEN HK_STASH=none /home/linuxbrew/.linuxbrew/bin/git commit`, never `git commit | head`, staging by explicit paths.
-5. Stop there: you never apply, merge or push. Rebase on `main`, validate again, and report with the last commit hash; the orchestrator measures the commits on an exported copy (`git archive <hash>`), fast-forwards `main` and pushes on the user's word, and it answers the requesting repositories itself.
+5.
+   Stop there: you never apply, merge or push.
+   Rebase on `main`, validate again, and report with the last commit hash; the orchestrator measures the commits on an exported copy (`git archive <hash>`), fast-forwards `main` and pushes on the user's word, and it answers the requesting repositories itself.
 
 ## Read first, in this order
 
@@ -86,7 +94,8 @@ It sits in your worktree's `.state/briefs/unify-worktree-tasks/brief.md` (git-ig
 - Shell: an agent's shell is zsh: see the four habits in `AGENTS.md`, plus `2>&1 >/dev/null | next` also pipes standard output, a variable holding several words does not split, and several tool calls sent together run in parallel (a command that depends on another's effect goes in the same shell line).
 - `rtk` condenses some outputs: use `/usr/bin/grep -a` and `/usr/bin/ls` for counts that decide something.
 - Your process holds none of the secret-named variables, but a command can still print private values: never print the environment, `chezmoi data`, `chezmoi dump-config`, `systemctl --user show-environment` or an unfiltered herdr listing; select fields with `jq` (agent fields are under `.result.agent`, tabs under `.result.tab`, `herdr pane read` is not JSON).
-- Anything that uses sudo, writes outside `$HOME`, installs, uninstalls or deletes needs the user's explicit go. Your scratch goes in `.state/tmp/` of your worktree (mode 0700), not in `/tmp/opencode`; `.state/journal.md` is the orchestrator's.
+- Anything that uses sudo, writes outside `$HOME`, installs, uninstalls or deletes needs the user's explicit go.
+  Your scratch goes in `.state/tmp/` of your worktree (mode 0700), not in `/tmp/opencode`; `.state/journal.md` is the orchestrator's.
 - One agent of this repository at a time while memory is tight (the machine has 16 GB and swaps): do not start sub-agents.
 - Cut your session at a section boundary when your context nears 70% (`tokenscope` works): write a hand-off note into `.state/briefs/unify-worktree-tasks/` and tell the orchestrator.
 

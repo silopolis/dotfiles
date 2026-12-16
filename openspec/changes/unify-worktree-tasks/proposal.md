@@ -5,7 +5,7 @@ The user registered one change for them on 2026-11-25, with one rule: one worker
 
 - **The integration branch is `origin/main` everywhere.**
   The Neovim configuration repository integrates on `dev` and releases on `main`, and a fleet repository merges task branches locally into `dev` and pushes only on the user's word, so `done` never applies there.
-  The default base of `new`, the merge proofs, the checks and messages of `done` and `rm`, and the counts of `ls` all name `origin/main` on 15 lines.
+  The default base of `new`, the merge proofs, the checks and messages of `done` and `rm`, and the counts of `ls` all name `origin/main`, 15 times on 14 lines, and the pull request proof also hard-codes `--base main`.
 - **A worker is a plain tab, not a grouped workspace.**
   `new --tab` makes the worktree and one tab in the main checkout's workspace, so herdr lists the branch with no workspace of its own.
   The tab id is stored once, and `rm` closes it by that id: after a `herdr pane move` of the worker it closes nothing or the wrong tab.
