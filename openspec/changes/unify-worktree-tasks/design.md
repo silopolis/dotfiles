@@ -284,4 +284,28 @@ Everything is additive:
 - Whether the Neovim configuration repository's own copy of these variables (`scm_integration_branch`) needs a note when it adopts `scm_integration_local`: the orchestrator answers the requesting repositories.
 - Whether `ls --all` should read the worktrees root from a project variable: noted by the first request, not asked, left out.
 
+## Build notes
+
+What the builders found while building, with the part that found it.
+Each is a deviation from the tasks or the design, or a fact that the design did not have.
+
+Part 1 (the harness, the fakes and the 20 existing scenarios):
+
+- The harness does not set `MISE_YES` (task 2.5 lists it).
+  A first prototype passed a `MISE_CEILING_PATHS` with a `..` in it, which did not match any parent directory, so a scratch mise read the configuration of the machine and, with `MISE_YES=1`, began to install its tools into the scratch data directory (nothing outside the scratch directory was written, and the process was stopped).
+  `dt_scm_setup` now resolves the directory, sets the ceiling to it, and `scm-worktree-harness.bats` asserts that `mise config ls` lists only files below it.
+  Without `MISE_YES`, the tests that need a trusted configuration trust it by `mise trust` (`dt_scm_project_var`, `dt_scm_project_toml`).
+- `dt_scm_setup` also unsets the `HERDR_*` variables of the process that calls it: `tests/run.sh` hides the secret-like names only, so the bats process of a test run from a herdr pane holds the pane's herdr variables.
+  The environment array of the harness carries none either way, and a test proves both.
+- `dt_scm_run` and `dt_scm_task` take leading `VAR=value` words and `-C DIR` (task 2.5 says `dt_scm_task ARGS`), so that one call can set `HERDR_ENV=1` or `FAKE_HERDR_FAIL=...`; the harness has more helpers than the task lists (`dt_scm_worktree`, `dt_scm_commit`, `dt_scm_project_toml`, `dt_scm_gh_prs`, `dt_scm_git`, `dt_scm_herdr`, `dt_scm_calls`, `dt_scm_refused`), and `dt_scm_merge_into` takes `--squash`.
+- The fake herdr refuses every `worktree remove`, whatever its arguments: the real command has `--workspace` and `--force`, no `--path`, so the scenario "The fake refuses what the tasks must never do" would otherwise meet an unknown option.
+  A refused call is in `refused.log` as well as in `calls.log`, so that a test can assert that the tasks made none.
+  The `--group` refusal looks for the word anywhere in a `workspace close`.
+- Shapes of herdr 0.9.5 measured with read-only commands and `jq` key selection: every answer is `{"id":"cli:<group>:<verb>","result":{"type":"<group>_list" | "workspace_info" | "tab_info" | "pane_info" | "agent_info" | "worktree_list" ...}}`; an error is `{"id":...,"error":{"code","message"}}` on standard error, nothing on standard output, status 1 (`agent_not_found`, `workspace_not_found`, `tab_not_found`); ids are `w1`, `w1:t2`, `w1:p3`; `worktree list` gives the branch as a short name and a label that is the workspace's label when one is open, else the directory name.
+  What a real `worktree list` holds for a worktree with no open workspace (`null` or no key) was not measured: the fake answers `null`, and the helpers read with `// empty`.
+  The shapes of `tab create`, `worktree open`, `workspace close`, `agent start` and `pane move` answers are the design's where it gives them (`.result.tab.tab_id`, `.result.root_pane.pane_id`) and guesses elsewhere: the tasks must not read them.
+- The live scenario "Targets match the source" does not hold on the machine as the spec states it: `chezmoi diff` of the two directories prints mode lines (the deployed directories are 0775, chezmoi's umask gives 0750), and each of the six files shows a mode line when named (0664 and 0775 against 0640 and 0750), with the content equal.
+  `smoke/scm-worktree-live.bats` sets the mode lines aside and fails on any other line; the deployment of group 12 writes the modes.
+- The scenarios of the unchanged spec say `rg` and `/tmp/opencode`; the tests use `grep -F` (`rg` is a mise shim, not a tool the suite resolves) and the test's own temporary directory.
+
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
