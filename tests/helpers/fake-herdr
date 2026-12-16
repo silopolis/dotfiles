@@ -1,0 +1,584 @@
+#!/usr/bin/env bash
+# A fake `herdr` for the tests of the global mise tasks (tests/helpers/scm.sh puts it first on PATH, as `herdr`).
+# It talks to nothing: its state is the JSON file $FAKE_HERDR_DIR/state.json, every call is one line of
+# $FAKE_HERDR_DIR/calls.log, and a call that the tasks must never make is also one line of refused.log.
+#
+# Supported, with the answers of herdr 0.9.5 (the keys that the design of the change unify-worktree-tasks lists,
+# measured on the installed binary; the keys the tasks do not read are left out):
+#   workspace list | get ID | close ID
+#   worktree list [--cwd P] [--workspace ID] | open --workspace ID --path P [--label L] [--branch B] | remove
+#   tab list [--workspace ID] | get ID | create [--workspace ID] [--cwd P] [--label L] [--env K=V]... | close ID
+#   agent list | get NAME | start NAME --kind K --pane ID [-- ARG...] | prompt NAME TEXT [--wait --until S ...]
+#   pane list [--workspace ID] | get ID | move ID (--tab T | --new-tab [--workspace W] [--tab-label L] | --new-workspace [--label L])
+#   notification show TITLE [--body T] [--position P] [--sound S]
+# An answer is {"id":"cli:<group>:<verb>","result":{"type":...}} on standard output; an error is
+# {"id":...,"error":{"code":...,"message":...}} on standard error with status 1, as herdr does.
+#
+# The state starts with one workspace, the primary one, open on the main checkout $FAKE_HERDR_MAIN (one tab, one
+# pane, label: the directory name); FAKE_HERDR_NO_PRIMARY=1 starts with no workspace. The worktrees that
+# `worktree list` shows are those of `git worktree list` for the repository, so a worktree that git made is there
+# with no state to write; `open_workspace_id` is the workspace that `worktree open` made for its path, else null.
+# Keys that start with an underscore are the fake's own bookkeeping and never leave it.
+#
+# What it refuses, with status 1 (the calls are logged in refused.log as well, so that a test can assert on it):
+#   workspace close ... --group          the option that closes the primary workspace and every linked one
+#   worktree remove ...                  it removes the checkout itself, bypassing the checks of the tasks
+#   workspace close <the primary one>    code workspace_group_close_required when linked workspaces hang under
+#                                        it, fake_primary_close_refused otherwise; a tab close that would empty it
+# and with status 2 a subcommand or an option it does not know (code fake_unsupported).
+#
+# FAKE_HERDR_FAIL=<item>[,<item>...] makes calls fail on request; an item is "<group> <verb>" or "<group>" (every
+# verb of the group), with an optional ":<mode>":
+#   (none) or :error      status 1, a JSON error with the code fake_failure, nothing changes
+#   :error=<code>         the same with that code (agent_pane_busy, agent_not_found, ...)
+#   :empty                status 0, nothing printed, nothing changes
+#   :garbage              status 0, "this is not json" printed, nothing changes
+# The refusals above come first: a failure switch never lets a refused call through.
+#
+# Control calls for the test, never logged and never made by a task (the real herdr has no `fake` command):
+#   fake init                                   start again from the environment (discards the state)
+#   fake agent NAME STATUS CWD [--pane ID | --tab ID] [--kind K]
+#                                               set an agent: its name, its state (idle, working, blocked, done,
+#                                               unknown) and the working directory of its pane; a new agent gets
+#                                               a new tab in the primary workspace unless --pane or --tab says where
+#   fake workspace LABEL [CWD]                  a plain workspace with one tab and one pane (not a worktree)
+
+# The jq programs are in single quotes on purpose: their $names are jq's, not the shell's.
+# shellcheck disable=SC2016
+set -u
+
+dir=${FAKE_HERDR_DIR:-}
+if [ -z "$dir" ]; then
+  printf 'fake-herdr: FAKE_HERDR_DIR is not set; it names the directory of the state and the logs of the test\n' >&2
+  exit 2
+fi
+mkdir -p -- "$dir" || exit 2
+state=$dir/state.json
+calls_log=$dir/calls.log
+refused_log=$dir/refused.log
+
+# The jq definitions that turn the state into the shapes herdr answers with.
+PRE=$(
+  cat << 'EOF'
+def vis: with_entries(select(.key | startswith("_") | not));
+def status_of($ags): if ($ags | length) == 0 then "unknown" else $ags[0].agent_status end;
+def agents_in($s; $ids): $s.agents | map(select(.pane_id as $p | $ids | any(.[]; . == $p)));
+def ws_view($s):
+  . as $w
+  | ($s.tabs | map(select(.workspace_id == $w.workspace_id))) as $tabs
+  | ($s.panes | map(select(.workspace_id == $w.workspace_id))) as $panes
+  | agents_in($s; [$panes[].pane_id]) as $ags
+  | ($w | vis) + {focused: false, tab_count: ($tabs | length), pane_count: ($panes | length),
+                  active_tab_id: ($tabs[0].tab_id // null), agent_status: status_of($ags)};
+def tab_view($s):
+  . as $t
+  | ($s.panes | map(select(.tab_id == $t.tab_id))) as $panes
+  | agents_in($s; [$panes[].pane_id]) as $ags
+  | ($t | vis) + {focused: false, pane_count: ($panes | length), agent_status: status_of($ags)};
+def pane_view($s):
+  . as $p
+  | ($s.agents | map(select(.pane_id == $p.pane_id)) | .[0]) as $a
+  | ($p | vis) + {focused: false, agent: ($a.kind // null), agent_status: ($a.agent_status // "unknown")};
+def agent_view($s):
+  . as $a
+  | ($s.panes | map(select(.pane_id == $a.pane_id)) | .[0]) as $p
+  | {name: $a.name, agent: $a.kind, agent_status: $a.agent_status, pane_id: $a.pane_id, tab_id: $p.tab_id,
+     workspace_id: $p.workspace_id, cwd: $p.cwd, foreground_cwd: $p.foreground_cwd, focused: false};
+EOF
+)
+
+# --- output
+
+cmd_id="cli:${1:-}:${2:-}"
+line=
+
+# error CODE MESSAGE [STATUS]: the JSON error on standard error, then exit
+error() {
+  jq -nc --arg id "$cmd_id" --arg c "$1" --arg m "$2" '{id: $id, error: {code: $c, message: $m}}' >&2
+  exit "${3:-1}"
+}
+
+# refuse CODE MESSAGE [STATUS]: a call that the tasks must never make
+refuse() {
+  printf '%s\n' "$line" >> "$refused_log"
+  error "$@"
+}
+
+# reply TYPE JSON-OBJECT: the answer, with the type inside the result
+reply() {
+  jq -nc --arg id "$cmd_id" --arg t "$1" --argjson r "$2" '{id: $id, result: ({type: $t} + $r)}'
+}
+
+# sq FILTER [JQ-ARGS...]: run a filter, with the definitions, on the state, and print compact output
+sq() {
+  local f=$1
+  shift
+  jq -c "$@" "$PRE
+$f" "$state"
+}
+
+# upd FILTER [JQ-ARGS...]: replace the state by the result of the filter
+upd() {
+  local f=$1 tmp="$state.tmp.$$"
+  shift
+  if jq -c "$@" "$PRE
+$f" "$state" > "$tmp"; then
+    mv -f -- "$tmp" "$state"
+  else
+    rm -f -- "$tmp"
+    error fake_internal "the state could not be updated" 2
+  fi
+}
+
+# --- the state
+
+init_state() {
+  local main=${FAKE_HERDR_MAIN:-}
+  if [ -n "$main" ] && [ "${FAKE_HERDR_NO_PRIMARY:-}" != 1 ]; then
+    jq -nc --arg main "$main" '
+      {main: $main, next: {w: 2, t: 2, p: 2, n: 2},
+       workspaces: [{workspace_id: "w1", label: ($main | split("/") | last), number: 1, worktree: null,
+                     _primary: true, _main: $main}],
+       tabs: [{tab_id: "w1:t1", workspace_id: "w1", label: "1", number: 1}],
+       panes: [{pane_id: "w1:p1", tab_id: "w1:t1", workspace_id: "w1", cwd: $main, foreground_cwd: $main, _env: []}],
+       agents: [], prompts: []}' > "$state"
+  else
+    jq -nc --arg main "$main" '
+      {main: (if $main == "" then null else $main end), next: {w: 1, t: 1, p: 1, n: 1},
+       workspaces: [], tabs: [], panes: [], agents: [], prompts: []}' > "$state"
+  fi
+}
+
+[ -s "$state" ] || init_state
+
+has() { # FILTER [JQ-ARGS...]: whether the filter selects something in the state
+  local f=$1
+  shift
+  jq -e "$@" "$f" "$state" > /dev/null 2>&1
+}
+
+# --- arguments: parse "value flags" "boolean flags" ARGS...; sets F (flag values), POS, REST (after --), ENVS
+declare -A F=()
+POS=()
+REST=()
+ENVS=()
+parse() {
+  local vals=" $1 " bools=" $2 " n v
+  shift 2
+  F=()
+  POS=()
+  REST=()
+  ENVS=()
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --)
+        shift
+        REST=("$@")
+        break
+        ;;
+      --*)
+        n=${1#--}
+        if [[ $n == *=* ]]; then
+          v=${n#*=}
+          n=${n%%=*}
+          set -- "--$n" "$v" "${@:2}"
+        fi
+        if [[ $vals == *" $n "* ]]; then
+          [ $# -ge 2 ] || refuse fake_unsupported "fake-herdr: option --$n needs a value" 2
+          if [ "$n" = env ]; then ENVS+=("$2"); else F[$n]=$2; fi
+          shift 2
+        elif [[ $bools == *" $n "* ]]; then
+          F[$n]=1
+          shift
+        else
+          refuse fake_unsupported "fake-herdr: the fake does not know the option --$n of: $line" 2
+        fi
+        ;;
+      *)
+        POS+=("$1")
+        shift
+        ;;
+    esac
+  done
+}
+
+repo_main() { # DIR: the main checkout of the repository that holds DIR
+  local common
+  common=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2> /dev/null) || return 1
+  dirname -- "$common"
+}
+
+primary_id() { # the id of the primary workspace of the repository whose main checkout is $1
+  sq '.workspaces | map(select(._primary == true and ._main == $m)) | .[0].workspace_id // empty' --arg m "$1" -r
+}
+
+# --- creation, shared by tab create, worktree open and the control calls
+
+# new_tab WORKSPACE CWD LABEL ENVS-JSON: a tab with one root pane; sets NEW_TAB and NEW_PANE
+new_tab() {
+  local ws=$1 cwd=$2 label=$3 envs=$4 t p
+  read -r t p < <(sq '[.next.t, .next.p] | @tsv' -r)
+  upd '
+    (.tabs | map(select(.workspace_id == $ws)) | length + 1) as $num
+    | .tabs += [{tab_id: "\($ws):t\($t)", workspace_id: $ws, label: (if $label == "" then ($num | tostring) else $label end), number: $num}]
+    | .panes += [{pane_id: "\($ws):p\($p)", tab_id: "\($ws):t\($t)", workspace_id: $ws, cwd: $cwd, foreground_cwd: $cwd, _env: $envs}]
+    | .next.t += 1 | .next.p += 1' \
+    --arg ws "$ws" --arg cwd "$cwd" --arg label "$label" --argjson envs "$envs" --argjson t "$t" --argjson p "$p"
+  NEW_TAB="$ws:t$t"
+  NEW_PANE="$ws:p$p"
+}
+
+# new_workspace LABEL CWD WORKTREE-JSON MAIN PRIMARY: a workspace with one tab (labelled 1) and one pane; sets NEW_WS
+new_workspace() {
+  local label=$1 cwd=$2 wt=$3 main=$4 primary=$5 w n
+  read -r w n < <(sq '[.next.w, .next.n] | @tsv' -r)
+  upd '
+    .workspaces += [{workspace_id: "w\($w)", label: $label, number: $n, worktree: $wt, _primary: $primary,
+                     _main: (if $main == "" then null else $main end)}]
+    | .next.w += 1 | .next.n += 1' \
+    --arg label "$label" --argjson wt "$wt" --arg main "$main" --argjson primary "$primary" --argjson w "$w" --argjson n "$n"
+  NEW_WS=w$w
+  new_tab "$NEW_WS" "$cwd" "" '[]'
+}
+
+# drop_tab TAB: remove a tab, its panes and the agents in them; a workspace left with no tab goes too
+drop_tab() {
+  upd '
+    (.tabs | map(select(.tab_id == $t)) | .[0].workspace_id) as $ws
+    | (.panes | map(select(.tab_id == $t) | .pane_id)) as $gone
+    | .tabs |= map(select(.tab_id != $t))
+    | .panes |= map(select(.tab_id != $t))
+    | .agents |= map(select(.pane_id as $p | $gone | any(. == $p) | not))
+    | if (.tabs | any(.workspace_id == $ws)) then . else .workspaces |= map(select(.workspace_id != $ws)) end' --arg t "$1"
+}
+
+# --- the failure switches
+
+fail_mode() { # the mode for this call, or status 1 when it is not named
+  local toks tok name mode
+  IFS=',' read -ra toks <<< "${FAKE_HERDR_FAIL:-}"
+  for tok in "${toks[@]}"; do
+    tok=${tok# }
+    tok=${tok% }
+    [ -n "$tok" ] || continue
+    name=${tok%%:*}
+    mode=error
+    [[ $tok == *:* ]] && mode=${tok#*:}
+    case "$group $verb" in
+      "$name" | "$name "*)
+        printf '%s' "$mode"
+        return 0
+        ;;
+    esac
+  done
+  return 1
+}
+
+# --- the control calls of the test
+
+ctl_agent() { # NAME STATUS CWD [--pane ID | --tab ID] [--kind K]
+  parse 'pane tab kind' '' "$@"
+  [ "${#POS[@]}" -eq 3 ] || error fake_usage "fake agent NAME STATUS CWD [--pane ID | --tab ID] [--kind K]" 2
+  local name=${POS[0]} status=${POS[1]} cwd=${POS[2]} pane tab ws p
+  if has '.agents[] | select(.name == $n)' --arg n "$name"; then
+    pane=$(sq '.agents | map(select(.name == $n)) | .[0].pane_id' --arg n "$name" -r)
+  elif [ -n "${F[pane]:-}" ]; then
+    pane=${F[pane]}
+    has '.panes[] | select(.pane_id == $p)' --arg p "$pane" || error pane_not_found "pane $pane not found"
+  elif [ -n "${F[tab]:-}" ]; then
+    tab=${F[tab]}
+    ws=$(sq '.tabs | map(select(.tab_id == $t)) | .[0].workspace_id // empty' --arg t "$tab" -r)
+    [ -n "$ws" ] || error tab_not_found "tab $tab not found"
+    p=$(sq '.next.p' -r)
+    upd '.panes += [{pane_id: "\($ws):p\($p)", tab_id: $tab, workspace_id: $ws, cwd: $cwd, foreground_cwd: $cwd, _env: []}] | .next.p += 1' \
+      --arg ws "$ws" --arg tab "$tab" --arg cwd "$cwd" --argjson p "$p"
+    pane="$ws:p$p"
+  else
+    ws=$(sq '(.workspaces | map(select(._primary == true)) | .[0].workspace_id) // (.workspaces[0].workspace_id) // empty' -r)
+    [ -n "$ws" ] || error fake_no_workspace "the fake has no workspace to put the agent in" 2
+    new_tab "$ws" "$cwd" "$name" '[]'
+    pane=$NEW_PANE
+  fi
+  upd '
+    .panes |= map(if .pane_id == $pane then .cwd = $cwd | .foreground_cwd = $cwd else . end)
+    | if any(.agents[]; .name == $n)
+      then .agents |= map(if .name == $n then .agent_status = $st else . end)
+      else .agents += [{name: $n, kind: $kind, pane_id: $pane, agent_status: $st}] end' \
+    --arg pane "$pane" --arg cwd "$cwd" --arg n "$name" --arg st "$status" --arg kind "${F[kind]:-opencode}"
+  sq '. as $s | .agents | map(select(.name == $n)) | .[0] | agent_view($s)' --arg n "$name"
+}
+
+ctl_workspace() { # LABEL [CWD]
+  [ $# -ge 1 ] || error fake_usage "fake workspace LABEL [CWD]" 2
+  new_workspace "$1" "${2:-$PWD}" null "" false
+  sq '. as $s | .workspaces | map(select(.workspace_id == $w)) | .[0] | ws_view($s)' --arg w "$NEW_WS"
+}
+
+if [ "${1:-}" = fake ]; then
+  shift
+  case "${1:-}" in
+    init) rm -f -- "$state" && init_state ;;
+    agent)
+      shift
+      ctl_agent "$@"
+      ;;
+    workspace)
+      shift
+      ctl_workspace "$@"
+      ;;
+    *) error fake_usage "fake init | agent | workspace" 2 ;;
+  esac
+  exit 0
+fi
+
+# --- one call
+
+line="$*"
+line=${line//$'\n'/\\n}
+printf '%s\n' "$line" >> "$calls_log"
+
+group=${1:-}
+verb=${2:-}
+if [ $# -ge 2 ]; then shift 2; else shift $#; fi
+
+# What the tasks must never do is refused before the arguments are read, whatever they are
+case "$group $verb" in
+  "worktree remove")
+    refuse fake_worktree_remove_refused "fake-herdr: worktree remove would remove the checkout itself, past the checks of the tasks"
+    ;;
+  "workspace close")
+    for arg in "$@"; do
+      [ "$arg" != --group ] \
+        || refuse fake_group_refused "fake-herdr: workspace close --group would close the primary workspace and every linked one"
+    done
+    ;;
+esac
+
+case "$group $verb" in
+  "workspace list" | "workspace get") parse '' '' "$@" ;;
+  "workspace close") parse '' '' "$@" ;;
+  "worktree list") parse 'workspace cwd' 'trust-repository' "$@" ;;
+  "worktree open") parse 'workspace cwd path branch label' 'focus no-focus trust-repository' "$@" ;;
+  "tab list") parse 'workspace' '' "$@" ;;
+  "tab get" | "tab close") parse '' '' "$@" ;;
+  "tab create") parse 'workspace cwd label env' 'focus no-focus' "$@" ;;
+  "agent list" | "agent get") parse '' '' "$@" ;;
+  "agent start") parse 'kind pane timeout' '' "$@" ;;
+  "agent prompt") parse 'until timeout' 'wait' "$@" ;;
+  "pane list") parse 'workspace' '' "$@" ;;
+  "pane get") parse '' '' "$@" ;;
+  "pane move") parse 'tab split target-pane ratio workspace label tab-label' 'new-tab new-workspace focus no-focus' "$@" ;;
+  "notification show") parse 'body position sound' '' "$@" ;;
+  " ")
+    if [ "$line" = --version ] || [ "$line" = -V ]; then
+      printf 'herdr 0.9.5 (fake)\n'
+      exit 0
+    fi
+    refuse fake_unsupported "fake-herdr: the fake does not know: $line" 2
+    ;;
+  *) refuse fake_unsupported "fake-herdr: the fake does not know the subcommand: $line" 2 ;;
+esac
+
+if mode=$(fail_mode); then
+  case $mode in
+    empty) exit 0 ;;
+    garbage)
+      printf 'this is not json\n'
+      exit 0
+      ;;
+    error=*) error "${mode#error=}" "the fake was asked to fail: $group $verb" ;;
+    *) error fake_failure "the fake was asked to fail: $group $verb" ;;
+  esac
+fi
+
+# --- the commands
+
+need_pos() { # COUNT WHAT: the number of positional arguments
+  [ "${#POS[@]}" -eq "$1" ] || error fake_usage "$group $verb needs $2" 2
+}
+
+ws_exists() { has '.workspaces[] | select(.workspace_id == $w)' --arg w "$1"; }
+
+case "$group $verb" in
+  "workspace list")
+    reply workspace_list "$(sq '. as $s | {workspaces: (.workspaces | map(ws_view($s)))}')"
+    ;;
+  "workspace get")
+    need_pos 1 "a workspace id"
+    ws_exists "${POS[0]}" || error workspace_not_found "workspace ${POS[0]} not found"
+    reply workspace_info "$(sq '. as $s | {workspace: (.workspaces | map(select(.workspace_id == $w)) | .[0] | ws_view($s))}' --arg w "${POS[0]}")"
+    ;;
+  "workspace close")
+    need_pos 1 "a workspace id"
+    id=${POS[0]}
+    ws_exists "$id" || error workspace_not_found "workspace $id not found"
+    if has '.workspaces[] | select(.workspace_id == $w and ._primary == true)' --arg w "$id"; then
+      if has '.workspaces[] | select(.workspace_id != $w and ._primary == false and ._main != null)' --arg w "$id" \
+        || has '.workspaces[] | select(.worktree != null)'; then
+        refuse workspace_group_close_required "workspace $id is a primary workspace with linked workspaces: it closes only as a group"
+      fi
+      refuse fake_primary_close_refused "the fake never closes the primary workspace $id"
+    fi
+    upd '
+      (.panes | map(select(.workspace_id == $w) | .pane_id)) as $gone
+      | .workspaces |= map(select(.workspace_id != $w))
+      | .tabs |= map(select(.workspace_id != $w))
+      | .panes |= map(select(.workspace_id != $w))
+      | .agents |= map(select(.pane_id as $p | $gone | any(. == $p) | not))' --arg w "$id"
+    reply workspace_closed "$(jq -nc --arg w "$id" '{workspace_id: $w}')"
+    ;;
+  "worktree list")
+    if [ -n "${F[workspace]:-}" ]; then
+      ws_exists "${F[workspace]}" || error workspace_not_found "workspace ${F[workspace]} not found"
+      from=$(sq '.workspaces | map(select(.workspace_id == $w)) | .[0] | (._main // .worktree.repo_root // empty)' --arg w "${F[workspace]}" -r)
+    else
+      from=${F[cwd]:-$PWD}
+    fi
+    main=$(repo_main "$from") || error not_a_git_repository "$from is not inside a git repository"
+    prim=$(primary_id "$main")
+    git -C "$main" worktree list --porcelain 2> /dev/null | jq -c -R -s --slurpfile st "$state" --arg main "$main" --arg prim "$prim" "$PRE"'
+      $st[0] as $s
+      | (split("\n\n") | map(select(length > 0) | split("\n")
+          | {path: ((map(select(startswith("worktree "))) | .[0] // "")[9:]),
+             branch: ((map(select(startswith("branch refs/heads/"))) | .[0] // "")[18:]),
+             is_bare: any(.[]; . == "bare"), is_detached: any(.[]; . == "detached"),
+             is_prunable: any(.[]; startswith("prunable"))}))
+        as $trees
+      | {type: "worktree_list",
+         source: {repo_key: $main, repo_name: ($main | split("/") | last), repo_root: $main, source_checkout_path: $main,
+                  source_workspace_id: (if $prim == "" then null else $prim end)},
+         worktrees: ($trees | map(
+           . as $t
+           | ($s.workspaces | map(select((.worktree.checkout_path // (if ._primary == true then ._main else null end)) == $t.path)) | .[0]) as $w
+           | {branch: .branch, is_bare: .is_bare, is_detached: .is_detached, is_linked_worktree: (.path != $main),
+              is_prunable: .is_prunable, label: ($w.label // (.path | split("/") | last)),
+              open_workspace_id: ($w.workspace_id // null), path: .path}))}
+      | {id: "'"$cmd_id"'", result: .}'
+    ;;
+  "worktree open")
+    path=${F[path]:-${F[cwd]:-}}
+    [ -n "${F[workspace]:-}" ] && [ -n "$path" ] || error invalid_params "worktree open needs --workspace and --path"
+    ws_exists "${F[workspace]}" || error workspace_not_found "workspace ${F[workspace]} not found"
+    [ -e "$path/.git" ] || error not_git_worktree "$path is not a git worktree"
+    has '.workspaces[] | select(.worktree.checkout_path == $p)' --arg p "$path" \
+      && error worktree_already_open "a workspace is already open on $path"
+    main=$(repo_main "$path") || error not_git_worktree "$path is not a git worktree"
+    wt=$(jq -nc --arg p "$path" --arg m "$main" '{checkout_path: $p, is_linked_worktree: ($p != $m), repo_key: $m, repo_name: ($m | split("/") | last), repo_root: $m}')
+    new_workspace "${F[label]:-${path##*/}}" "$path" "$wt" "$main" false
+    reply worktree_opened "$(sq '. as $s | {workspace: (.workspaces | map(select(.workspace_id == $w)) | .[0] | ws_view($s))}' --arg w "$NEW_WS")"
+    ;;
+  "tab list")
+    if [ -n "${F[workspace]:-}" ]; then
+      ws_exists "${F[workspace]}" || error workspace_not_found "workspace ${F[workspace]} not found"
+    fi
+    reply tab_list "$(sq '. as $s | {tabs: (.tabs | map(select($w == "" or .workspace_id == $w) | tab_view($s)))}' --arg w "${F[workspace]:-}")"
+    ;;
+  "tab get")
+    need_pos 1 "a tab id"
+    has '.tabs[] | select(.tab_id == $t)' --arg t "${POS[0]}" || error tab_not_found "tab ${POS[0]} not found"
+    reply tab_info "$(sq '. as $s | {tab: (.tabs | map(select(.tab_id == $t)) | .[0] | tab_view($s))}' --arg t "${POS[0]}")"
+    ;;
+  "tab create")
+    ws=${F[workspace]:-$(sq '.workspaces | map(select(._primary == true)) | .[0].workspace_id // empty' -r)}
+    if [ -z "$ws" ] || ! ws_exists "$ws"; then
+      error workspace_not_found "workspace ${ws:-<none>} not found"
+    fi
+    cwd=${F[cwd]:-$(sq '.panes | map(select(.workspace_id == $w)) | .[0].cwd // empty' --arg w "$ws" -r)}
+    envs=$(printf '%s\n' "${ENVS[@]+"${ENVS[@]}"}" | jq -Rnc '[inputs | select(length > 0)]')
+    new_tab "$ws" "$cwd" "${F[label]:-}" "$envs"
+    reply tab_created "$(sq '. as $s | {tab: (.tabs | map(select(.tab_id == $t)) | .[0] | tab_view($s)),
+        root_pane: (.panes | map(select(.pane_id == $p)) | .[0] | pane_view($s))}' --arg t "$NEW_TAB" --arg p "$NEW_PANE")"
+    ;;
+  "tab close")
+    need_pos 1 "a tab id"
+    id=${POS[0]}
+    has '.tabs[] | select(.tab_id == $t)' --arg t "$id" || error tab_not_found "tab $id not found"
+    if has '. as $s | .tabs[] | select(.tab_id == $t) | .workspace_id as $w
+        | ($s.tabs | map(select(.workspace_id == $w)) | length) == 1
+          and ($s.workspaces | any(.workspace_id == $w and ._primary == true))' --arg t "$id"; then
+      refuse fake_primary_close_refused "the fake never closes the last tab of the primary workspace ($id)"
+    fi
+    drop_tab "$id"
+    reply tab_closed "$(jq -nc --arg t "$id" '{tab_id: $t}')"
+    ;;
+  "agent list")
+    reply agent_list "$(sq '. as $s | {agents: (.agents | map(agent_view($s)))}')"
+    ;;
+  "agent get")
+    need_pos 1 "an agent name"
+    has '.agents[] | select(.name == $n or .pane_id == $n)' --arg n "${POS[0]}" \
+      || error agent_not_found "agent target ${POS[0]} not found"
+    reply agent_info "$(sq '. as $s | {agent: (.agents | map(select(.name == $n or .pane_id == $n)) | .[0] | agent_view($s))}' --arg n "${POS[0]}")"
+    ;;
+  "agent start")
+    need_pos 1 "an agent name"
+    name=${POS[0]}
+    [ -n "${F[kind]:-}" ] && [ -n "${F[pane]:-}" ] || error invalid_params "agent start needs --kind and --pane"
+    has '.panes[] | select(.pane_id == $p)' --arg p "${F[pane]}" || error pane_not_found "pane ${F[pane]} not found"
+    has '.agents[] | select(.name == $n)' --arg n "$name" && error agent_name_taken "agent name $name is taken"
+    has '.agents[] | select(.pane_id == $p)' --arg p "${F[pane]}" \
+      && error agent_pane_busy "pane ${F[pane]} is not an available shell: an agent runs in it"
+    args=$(printf '%s\n' "${REST[@]+"${REST[@]}"}" | jq -Rnc '[inputs | select(length > 0)]')
+    upd '.agents += [{name: $n, kind: $k, pane_id: $p, agent_status: "idle", _args: $a}]' \
+      --arg n "$name" --arg k "${F[kind]}" --arg p "${F[pane]}" --argjson a "$args"
+    reply agent_started "$(sq '. as $s | {agent: (.agents | map(select(.name == $n)) | .[0] | agent_view($s))}' --arg n "$name")"
+    ;;
+  "agent prompt")
+    need_pos 2 "an agent name and a text"
+    has '.agents[] | select(.name == $n or .pane_id == $n)' --arg n "${POS[0]}" \
+      || error agent_not_found "agent target ${POS[0]} not found"
+    upd '.prompts += [{name: $n, text: $t}]' --arg n "${POS[0]}" --arg t "${POS[1]}"
+    reply agent_prompted "$(sq '. as $s | {agent: (.agents | map(select(.name == $n or .pane_id == $n)) | .[0] | agent_view($s))}' --arg n "${POS[0]}")"
+    ;;
+  "pane list")
+    if [ -n "${F[workspace]:-}" ]; then
+      ws_exists "${F[workspace]}" || error workspace_not_found "workspace ${F[workspace]} not found"
+    fi
+    reply pane_list "$(sq '. as $s | {panes: (.panes | map(select($w == "" or .workspace_id == $w) | pane_view($s)))}' --arg w "${F[workspace]:-}")"
+    ;;
+  "pane get")
+    need_pos 1 "a pane id"
+    has '.panes[] | select(.pane_id == $p)' --arg p "${POS[0]}" || error pane_not_found "pane ${POS[0]} not found"
+    reply pane_info "$(sq '. as $s | {pane: (.panes | map(select(.pane_id == $p)) | .[0] | pane_view($s))}' --arg p "${POS[0]}")"
+    ;;
+  "pane move")
+    need_pos 1 "a pane id"
+    pane=${POS[0]}
+    has '.panes[] | select(.pane_id == $p)' --arg p "$pane" || error pane_not_found "pane $pane not found"
+    for unsupported in split target-pane ratio; do
+      [ -z "${F[$unsupported]:-}" ] || refuse fake_unsupported "fake-herdr: pane move --$unsupported is not supported by the fake" 2
+    done
+    from_tab=$(sq '.panes | map(select(.pane_id == $p)) | .[0].tab_id' --arg p "$pane" -r)
+    if [ -n "${F[tab]:-}" ]; then
+      to_ws=$(sq '.tabs | map(select(.tab_id == $t)) | .[0].workspace_id // empty' --arg t "${F[tab]}" -r)
+      [ -n "$to_ws" ] || error tab_not_found "tab ${F[tab]} not found"
+      to_tab=${F[tab]}
+    elif [ -n "${F[new-workspace]:-}" ]; then
+      new_workspace "${F[label]:-moved}" "$(sq '.panes | map(select(.pane_id == $p)) | .[0].cwd' --arg p "$pane" -r)" null "" false
+      to_ws=$NEW_WS
+      to_tab=$(sq '.tabs | map(select(.workspace_id == $w)) | .[0].tab_id' --arg w "$to_ws" -r)
+      drop_pane_of=$(sq '.panes | map(select(.tab_id == $t)) | .[0].pane_id' --arg t "$to_tab" -r)
+      upd '.panes |= map(select(.pane_id != $d))' --arg d "$drop_pane_of"
+    elif [ -n "${F[new-tab]:-}" ]; then
+      to_ws=${F[workspace]:-$(sq '.panes | map(select(.pane_id == $p)) | .[0].workspace_id' --arg p "$pane" -r)}
+      ws_exists "$to_ws" || error workspace_not_found "workspace $to_ws not found"
+      new_tab "$to_ws" "$(sq '.panes | map(select(.pane_id == $p)) | .[0].cwd' --arg p "$pane" -r)" "${F[tab-label]:-}" '[]'
+      to_tab=$NEW_TAB
+      upd '.panes |= map(select(.pane_id != $d))' --arg d "$NEW_PANE"
+    else
+      error invalid_params "pane move needs --tab, --new-tab or --new-workspace"
+    fi
+    upd '.panes |= map(if .pane_id == $p then .tab_id = $t | .workspace_id = $w else . end)' \
+      --arg p "$pane" --arg t "$to_tab" --arg w "$to_ws"
+    # a tab left with no pane is gone (and a workspace left with no tab)
+    if ! has '.panes[] | select(.tab_id == $t)' --arg t "$from_tab"; then
+      drop_tab "$from_tab"
+    fi
+    reply pane_moved "$(sq '. as $s | {pane: (.panes | map(select(.pane_id == $p)) | .[0] | pane_view($s))}' --arg p "$pane")"
+    ;;
+  "notification show")
+    need_pos 1 "a title"
+    reply notification_shown '{}'
+    ;;
+  *) refuse fake_unsupported "fake-herdr: the fake does not know the subcommand: $line" 2 ;;
+esac

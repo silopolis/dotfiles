@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# A fake `gh` for the tests of the global mise tasks (tests/helpers/scm.sh puts it first on PATH, as `gh`).
+# It reads no network and no credential: it answers from files of the test and logs every call.
+#
+#   FAKE_GH_PRS   a file that holds a JSON array: the answer of `gh pr list` (default: an empty array)
+#   FAKE_GH_FAIL  1 makes every call print an error on standard error and exit 1 (gh missing its login, offline)
+#   FAKE_GH_LOG   a file that gets one line per call, the arguments separated by spaces (default: no log)
+#
+# `gh pr list` prints the file as it is, which stands for what the filters would select (--head, --base,
+# --state and --json are accepted and logged, so a test checks them in the log); with --jq the expression is
+# applied to it with `jq -r`, as gh does. Any other command exits 2 and says so: a task that starts to call
+# another gh command fails loudly instead of being answered with nothing.
+set -u
+
+if [ -n "${FAKE_GH_LOG:-}" ]; then
+  printf '%s\n' "$*" >> "$FAKE_GH_LOG"
+fi
+
+if [ "${FAKE_GH_FAIL:-}" = 1 ]; then
+  printf 'fake-gh: failing on request (FAKE_GH_FAIL=1)\n' >&2
+  exit 1
+fi
+
+if [ "${1:-}" != pr ] || [ "${2:-}" != list ]; then
+  printf 'fake-gh: only "pr list" is supported, got: %s\n' "$*" >&2
+  exit 2
+fi
+shift 2
+
+expr=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --jq | -q)
+      expr=${2-}
+      shift 2 || exit 2
+      ;;
+    --jq=*)
+      expr=${1#--jq=}
+      shift
+      ;;
+    *) shift ;;
+  esac
+done
+
+answer='[]'
+if [ -n "${FAKE_GH_PRS:-}" ]; then
+  answer=$(cat -- "$FAKE_GH_PRS") || exit 1
+fi
+
+if [ -n "$expr" ]; then
+  printf '%s\n' "$answer" | jq -r "$expr"
+else
+  printf '%s\n' "$answer"
+fi

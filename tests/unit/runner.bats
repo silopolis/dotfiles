@@ -65,6 +65,28 @@ passing_test() {
   assert_line --index 0 'jobs: 1'
 }
 
+@test "usage is resolved once by the run, as a known tool, before the scratch home replaces HOME" {
+  require_tool usage
+  printf 'load ../helpers/bats/load\n@test "reads DT_TOOL_USAGE" {\n  [ -x "${DT_TOOL_USAGE:-}" ]\n}\n' > "$copy/tests/unit/usage.bats"
+  run run_copy
+  assert_success
+  assert_output --partial 'tests: 1, failures: 0, skipped: 0'
+}
+
+@test "a test that needs usage is skipped, naming it, when PATH has no usage" {
+  local dir p kept=()
+  printf 'load ../helpers/bats/load\n@test "needs usage" {\n  require_tool usage\n  false\n}\n' > "$copy/tests/unit/usage.bats"
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    [ -x "$p/usage" ] || kept+=("$p")
+  done < <(printf '%s\n' "$PATH" | tr ':' '\n')
+  dir=$(IFS=:; printf '%s' "${kept[*]}")
+  run run_copy PATH="$dir"
+  assert_success
+  assert_output --partial 'skip tool usage is not installed'
+  assert_output --partial 'tests: 1, failures: 0, skipped: 1'
+}
+
 @test "a run without the live variable prints a jobs line" {
   passing_test
   run run_copy

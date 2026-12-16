@@ -62,7 +62,7 @@ dt_brew_prefix() {
 }
 
 # The tools that tests look up through dt_find_tool; run.sh resolves them before it hides the real home.
-DT_KNOWN_TOOLS=(bats shellcheck script jq unzip python3 mise hostnamectl lscpu chezmoi git vim bat)
+DT_KNOWN_TOOLS=(bats shellcheck script jq unzip python3 mise hostnamectl lscpu chezmoi git vim bat usage)
 
 # dt_find_tool NAME: the first usable executable of that name on PATH.
 # A mise shim whose tool is not active in this directory is on PATH but fails when run: it is asked
