@@ -45,11 +45,9 @@ Source: request of the Neovim configuration repository (session S19, 2026-11-03)
   The help of `--prompt` warns that a text ending in `@file` may swallow the Enter.
 - **Tests.**
   Python unit tests with a fake `herdr` that counts how many times the text reached the input box (`tests/global-mise-tasks/`, at the repository root and so outside the source state: no ignore entry), plus a live check with one throwaway agent, with the user's go.
-- **Grouping and cleanup (added 2026-11-23).**
-  A launch opens the worker's workspace as a linked worktree workspace of the primary workspace of the repository (`herdr worktree open --workspace <primary>`), not as a tab inside it, so that herdr groups them; `scm:worktree:new --tab` keeps working for callers that want a tab.
-  The cleanup closes the linked workspace by id and never with `--group`, which would close the primary workspace and every other worker; `scm:worktree:rm` and `scm:worktree:done` do it before removing the worktree, and still refuse a dirty or unmerged one.
-  A project may add a hook that refuses the closing until its session export is committed (the dotfiles repository does: a finished agent is exported before it is closed); the generic tasks only call the hook and stay free of project rules.
-  The closing of a workspace that did not come from the tasks, or of the primary one, is refused.
+- **Grouping and cleanup (added 2026-11-23, moved on 2026-11-25 to `unify-worktree-tasks`).**
+  The worker's worktree as a linked workspace grouped under the main checkout's workspace, the cleanup that closes it by id and never with `--group`, the project hook that refuses the closing before the session export is committed, the refusal to close the primary workspace or one that the tasks did not open, and the rule of one agent per worktree are requirements of `unify-worktree-tasks`.
+  This change builds on it: the launch flow reuses what `scm:worktree:new` does there instead of opening a workspace of its own, and keeps the first-prompt delivery.
 - **Replaces `fix-prompt-delivery`.**
   Every requirement of that change moves into the `agent-launch` capability, its directory is deleted (it holds planning only; git keeps the history), and its audit row is marked as superseded.
   Its closing duty moves here: when this change is applied, the Neovim repository is told, so that `session:start` can use the global tasks.
@@ -81,10 +79,15 @@ Source: request of the Neovim configuration repository (session S19, 2026-11-03)
 - New: the Python library and the tasks `workspace:open` and `agent:launch` in `home/dot_config/mise/lib/` and `home/dot_config/mise/tasks/`, and `tests/global-mise-tasks/`.
 - Changed: `scm.sh` (the prompt helper goes away), `scm:worktree:new` and `agent:dispatch`.
 - Deleted: `openspec/changes/fix-prompt-delivery/` (done in the commit that created this change).
-- Archive order: this change modifies only the requirement "Dispatching an agent" of `global-mise-tasks`, which no other open change touches (`add-repo-roadmap` modifies two other requirements and `add-incus-host-setup` adds one), so the archive order is free; the implementation order is not: the Python rule that `add-repo-roadmap` amends must exist before Python tasks are deployed, and `TODO.md` places this change after it.
+- Archive order: this change modifies only the requirement "Dispatching an agent" of `global-mise-tasks`, which no other open change touches (`add-repo-roadmap` modifies two other requirements and `add-incus-host-setup` adds one), so the archive order is free; the implementation order is not: the Python rule that `add-repo-roadmap` amends must exist before Python tasks are deployed, and `TODO.md` places this change after it and after `unify-worktree-tasks`, on which it builds.
 - The return status contract of the callers stays: 0 delivered, non-zero not delivered, message on stderr; the first prompt takes longer, about 10 s while opencode draws, plus 1 s.
 - Applying the targets is a single-target apply with `--exclude=scripts`, after the user's go; the live check starts one throwaway agent in a herdr workspace and removes it afterwards.
-- Open questions for the design: the task names; what an existing branch with no checkout does (refuse or attach a worktree); whether the main checkout's workspace counts as a worktree workspace; how plan mode and model settings are passed; whether herdr's own `worktree open` is used or only its listing; the fate of the tab closing in `scm:worktree:done` when a workspace is the unit; a default setting for the delivery timeouts and limits (a mise var or `conf.d` value) with an override flag on the callers, suggested by the user on 2026-11-03 for the superseded change.
+- Open questions for the design: the task names; what an existing branch with no checkout does (refuse or attach a worktree); whether the main checkout's workspace counts as a worktree workspace; how plan mode and model settings are passed; a default setting for the delivery timeouts and limits (a mise var or `conf.d` value) with an override flag on the callers, suggested by the user on 2026-11-03 for the superseded change.
+  Two questions of an earlier version are answered by `unify-worktree-tasks`: herdr's own `worktree open` is used, by `scm:worktree:new`, and the closing of the worker's tab and workspace is done by `scm:worktree:rm` and `done` by id.
+- Overlaps with `unify-worktree-tasks`, for the plan lead of this change to settle:
+  - the requirement "A workspace is built out of a worktree" of `agent-launch` makes a plain workspace with the worktree as its working directory, where `unify-worktree-tasks` opens a linked workspace with `herdr worktree open` from the primary workspace: `workspace:open` either calls the same helper or goes away;
+  - the requirement "Unknown workspace is refused before anything is created" describes `scm:worktree:new --tab --workspace`, which `unify-worktree-tasks` turns into a check that must name the primary workspace (`HERDR_WORKSPACE_ID` is no longer read), so the two requirements need one wording;
+  - `scm:worktree:new --json` gains the keys `workspace` and `placement` there, to keep when this change makes the output one line with `prompt`.
 
 
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
