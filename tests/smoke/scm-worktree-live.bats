@@ -4,16 +4,18 @@
 # (`DOTFILES_TEST_LIVE=1`, or `mise run test:live`) and read-only. It runs `chezmoi diff` on the deployed targets,
 # which changes nothing, and `stat` on the deployed tasks.
 #
-# The scenario says that the diff prints nothing. On the machine that the change was written on it printed mode
-# lines only: the deployed directories and files are group-writable (0775 and 0664), while chezmoi gives them the
-# modes of its umask (0750 and 0640). A difference of content is what this test is about, so the lines that only
-# say that a mode differs (`diff --git`, `old mode`, `new mode`) are set aside and anything else fails; the
-# deployment of the change unify-worktree-tasks writes the modes of the source.
+# It is strict, as the spec is: `chezmoi diff` must print nothing, mode lines included. It is RED on the machine
+# that the change was written on, and stays red until group 12 of the change unify-worktree-tasks has deployed the
+# helper and the five tasks: the deployed directories and files are group-writable (0775 and 0664), while chezmoi
+# gives them the modes of its umask (0750 and 0640), and from part 2 on the source also runs ahead of the deployed
+# tasks. The deployment of group 12 applies the helper, the tasks and their directories (`~/.config/mise/lib`,
+# `~/.config/mise/tasks` and the directories below it), with the user present, and then this file passes.
+# Never apply anything to make it green: this test only reads, and a red here means that the deployment is due.
+#
+# Without `-r`, `chezmoi diff` of a directory reports the directory alone: the first test is the command of the
+# spec as it stands, the second one adds `-r` so that the files and the directories below are compared as well.
 
 load ../helpers/bats/load
-
-# the six files that the change deploys, relative to the configuration directory
-TARGETS=(lib/scm.sh tasks/scm/worktree/new tasks/scm/worktree/rm tasks/scm/worktree/done tasks/scm/worktree/ls tasks/agent/dispatch)
 
 setup() {
   require_live
@@ -22,22 +24,20 @@ setup() {
   [ -f "$conf/lib/scm.sh" ] || skip "the helper is not deployed on this machine"
 }
 
-# content_diff TARGET...: what `chezmoi diff` prints for the targets, minus the lines that only report a mode
-content_diff() {
+# diff_of ARGS...: what `chezmoi diff` prints for the targets, every line of it
+diff_of() {
   run env HOME="$DOTFILES_TEST_REAL_HOME" "$DT_TOOL_CHEZMOI" -S "$DOTFILES_TEST_SOURCE" \
     diff --exclude=externals,scripts --no-pager --use-builtin-diff --color=false "$@"
   assert_success
-  printf '%s\n' "$output" | grep -v -E -e '^diff --git ' -e '^old mode ' -e '^new mode ' -e '^$' || true
+  printf '%s\n' "$output"
 }
 
-@test "Targets match the source: chezmoi diff of the two directories shows no difference of content" {
-  assert_equal "$(content_diff "$conf/lib" "$conf/tasks")" ""
+@test "Targets match the source: chezmoi diff of the two directories prints nothing" {
+  assert_equal "$(diff_of "$conf/lib" "$conf/tasks")" ""
 }
 
-@test "Targets match the source: chezmoi diff of the six deployed files shows no difference of content" {
-  local t targets=()
-  for t in "${TARGETS[@]}"; do targets+=("$conf/$t"); done
-  assert_equal "$(content_diff "${targets[@]}")" ""
+@test "Targets match the source: chezmoi diff -r of the two directories prints nothing for the files and the directories below" {
+  assert_equal "$(diff_of -r "$conf/lib" "$conf/tasks")" ""
 }
 
 @test "Targets match the source: each deployed task has an executable mode" {
