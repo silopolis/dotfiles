@@ -1,0 +1,287 @@
+## Context
+
+The global tasks `scm:worktree:{new,rm,done,ls}` and `agent:dispatch` (`home/dot_config/mise/lib/scm.sh` and `home/dot_config/mise/tasks/`) were adopted on 2026-11-02 and have not changed since the move into `home/` on 2026-11-06.
+They are 279 lines of helper and 449 lines of tasks, and no test covers any of the 20 scenarios of the `global-mise-tasks` spec: nothing under `tests/` calls `scm.sh`.
+
+What the tasks do today, measured on the tree at c18da2b:
+
+- `origin/main` and `--base main` are written on 15 lines of the helper and the four tasks: the default of `--base` (twice), the ancestry proof and the pull request proof of `scm_merged`, the fetch and the existence check of `done`, the ahead and behind counts of `ls`, and the messages of `done` and `rm`.
+- `new --tab --workspace <id>` creates the worktree and then one plain tab in the named workspace (`herdr tab create`), starts the agent in it and writes the tab id once into `<gitdir>/herdr-tab`.
+  `rm` and `done` close that tab by the stored id.
+  Nothing makes a linked workspace, so `herdr worktree list` shows the branch with no `open_workspace_id`.
+- `new` passes `WT_PATH`, `WT_BRANCH`, `WT_NAME`, `WT_STEM`, `WT_REPO` and `WT_ENV_FILE` to the hook `post-create`.
+  `rm` passes `WT_PATH`, `WT_BRANCH`, `WT_NAME`, `WT_STEM`, `WT_REPO`, `WT_REASON` and `WT_TAB` to `post-remove`, before it untrusts and removes.
+  `WT_ENV_FILE` is not among them, although the spec gives `post-remove` the variables of `post-create` "as well".
+  `done --force` already passes `--force` to `rm`.
+- `rm` accepts a branch merged into the main checkout's `HEAD` and then deletes the branch with `branch -D`; `done` needs `origin/main` or a merged pull request and dies when `origin/main` is missing.
+
+What herdr 0.9.5 gives (the installed binary is the authority; nothing here was probed with a mutating command):
+
+- `herdr worktree list --cwd <checkout>` gives `.result.source.source_workspace_id` (the primary workspace of the repository) and, for each worktree, `path`, `branch`, `label`, `is_linked_worktree` and `open_workspace_id`.
+- `herdr worktree open --workspace <primary> --path <worktree> --label <text> --no-focus` accepts a worktree that git made, asked for no repository trust on 2026-11-23, and makes a linked workspace with one tab and one pane; the label names the workspace and the tab is labelled `1`.
+  It has no `--env` option, while `herdr tab create` has one.
+- `herdr worktree remove` removes the checkout itself ("Remove a worktree checkout"), so it would bypass the merge checks, the hooks and the order of `rm`.
+- The help of `herdr workspace close <workspace_id>` lists no other option.
+  The rule that `--group` closes the primary workspace and every linked one, and that it must never be added to get past the error `workspace_group_close_required`, is in the safety rules printed by `herdr --skill`; the observation of 2026-11-23 in `add-agent-launch-tasks/observations.md` agrees.
+- `herdr agent list` and `herdr agent get <name>` give `name`, `pane_id`, `tab_id`, `workspace_id`, `cwd`, `foreground_cwd` and `agent_status`; a name follows the pane's current occupant and is cleared when the agent exits, and names were lost at the restarts of 2026-11-06, 2026-11-11 and 2026-11-23.
+- `herdr pane move` can take a pane to another tab or workspace, so a tab id recorded once can go stale; an agent name follows its pane.
+
+What mise and the suite give:
+
+- One `mise vars --json` in a project directory already merges the global configuration: a project value wins over a global one (measured on 2026-12-15 in a scratch directory).
+  So the chain "project var, then global var" asked for the integration branch is one call of `scm_var`, as for `scm_worktrees_prefix`.
+- The tasks run through `usage bash`, and in a confined mise (scratch data directory) the `usage` shim does not resolve: a harness must link the real `usage`, `git`, `jq` and `mise` into a scratch `bin` directory and start the tasks under `env -i` (measured: `new`, `ls` and `rm` run from tasks copied into a scratch `MISE_CONFIG_DIR`).
+- The suite has no helper for a scratch repository with a bare remote, no fake `herdr` and no fake `gh`; `tests/.lib` already holds the three pinned libraries in a copied worktree, with the source's mode 0775 and its timestamps.
+
+What the first reading of the brief found not to hold (the brief was corrected on 2026-12-15): `WT_ENV_FILE` is not passed to `post-remove`; `done --force` already forwards `--force`; `add-agent-launch-tasks` has no requirement on grouping or cleanup, only a proposal bullet, and its `workspace:open` requirement still makes a plain workspace; `herdr worktree remove` removes the checkout; the `--group` option is absent from the help; `worktree open` was observed on 2026-11-23; the change also touches `agent:dispatch`, `mise.toml`, the tests and `AGENTS.md`; no test covers the 20 scenarios.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One worker layout for the fleet, with the variations of the repositories as settings and flags: the worktree opens as a linked herdr workspace grouped under the main checkout's workspace, the agent runs in a tab of the linked workspace or of the main one, and both are closed by id and never with `--group`.
+- The integration branch is a project setting, on the remote or local, in `new`, `scm_merged`, `done`, `rm` and `ls`.
+- The removal hooks learn whether the removal was forced, and a project hook can refuse a removal.
+- A merged branch can be kept under a rename.
+- Never two agents writing into one worktree.
+- A new worktree of this repository holds its test libraries without a download.
+- The 20 existing scenarios and every new one are proved by the bats suite, with a fake `herdr` and a fake `gh`.
+
+**Non-Goals:**
+
+- `agent:launch`, `workspace:open`, the first-prompt delivery and the Python library: they stay in `add-agent-launch-tasks`, which builds on this change.
+- A release-aware cleanup, and a root of the worktrees read from a project variable (`ls --all` still reads `WORKTREES_ROOT` only); both noted by the requests and not asked.
+- Any edit to the Neovim configuration repository or to a fleet repository: the orchestrator answers them.
+- `--trust-repository`: the tasks never pass it.
+- Probing herdr with a mutating command outside the live check, and any closing with `--group` or `herdr worktree remove`.
+
+## Decisions
+
+The numbers are those of the brief; the user took each one on 2026-12-15.
+The names (flags, variables, files) are proposals that the review of this change may rename.
+
+### 1. The integration ref: a branch setting and a local switch
+
+- Two project variables, read with `scm_var` (so a global `[vars]` entry is the default of every repository, and no code is needed for it):
+  - `scm_integration_branch`: the branch that task branches merge into, default `main`;
+  - `scm_integration_local`: `true` or `1` when that branch is merged and read locally and pushed later; anything else, or unset, means `origin/<branch>`.
+- Helpers in `scm.sh`: `scm_integration_branch <main>`, `scm_integration_local <main>` and `scm_integration_ref <main>` (`origin/<branch>`, or `<branch>` when local).
+  A value that is not a valid branch name (`git check-ref-format --branch`) is refused, naming the variable.
+- Every one of those lines uses the ref or the branch:
+  - `new`: the `--base` default is `scm_integration_ref`; the `default=` of the `#USAGE` line goes, because `usage` fills a default and the task could not tell a given flag from the default; the fetch stays conditional on a base that starts with `origin/`.
+  - `scm_merged`: the ancestry proof tests the ref and then the extra refs, the pull request proof runs `gh pr list --head <branch> --base <integration branch>`, and the proof text names the ref that matched (`in origin/dev`, `in dev`, `in HEAD`).
+  - `done`: the fetch is skipped when the ref is local, the existence check and every message name the ref.
+  - `rm`: the messages name the ref.
+  - `ls`: ahead and behind are counted against the ref of each repository, and a column `AGAINST` names it (also in `--all`, where repositories differ).
+- A local ref means that `done` accepts a merge that is not pushed: that is the choice of the repository that sets `scm_integration_local`, and a repository without it keeps the guard "in `origin/main` before the cleanup".
+- Not added: an environment variable or a flag for the branch (nobody asked; `--base` still overrides in `new`).
+- Alternatives considered:
+  - One setting that accepts both refs (merged when in `origin/<branch>` or in `<branch>`): `done` here would then accept an unpushed merge, which loses the guard that `AGENTS.md` relies on, and the default base of `new` would be unclear.
+  - One setting holding a ref (`scm_integration_ref`): the Neovim configuration repository already reads `scm_integration_branch` as a branch name, so it would carry two names for one fact.
+
+### 2. Where the agent runs: `--agent-in linked|main`, default `linked`
+
+- A flag `--agent-in <linked|main>` and a project variable `scm_agent_in`; the flag wins, then the variable, then `linked`.
+- `linked`: the agent runs in a tab of the linked workspace; the workspace keeps its root tab, a plain shell on the worktree.
+  `main`: the agent runs in a tab of the main checkout's workspace with its working directory in the worktree; the linked workspace keeps only its plain shell.
+- Herdr stays opt-in, so a caller that wants only a worktree (the Neovim configuration repository's session tasks) gets no workspace:
+  - `--open` opens the linked workspace and nothing else;
+  - `--agent-kind <kind>` implies `--open` and makes the worker tab;
+  - `--tab` means `--open --agent-in main` (a worker tab in the primary workspace, as today, now also with its linked workspace); `--tab` with `--agent-in linked` is refused.
+- Why `linked` is the default:
+  - one close by id removes the agent, its shell and its tab, so there is no second id that can go stale;
+  - the main workspace keeps only the orchestrator and the user's tabs;
+  - it is this repository's rule since 2026-11-23.
+  The cost: a repository that wants the fleet layout sets `scm_agent_in = "main"` once.
+- Alternatives considered:
+  - Default `main`: the fleet layout by default, but every cleanup needs two closes and the worker tab is the id that goes stale after a `herdr pane move`.
+  - `--tab` kept as a legacy plain tab with a warning: two layouts remain, which the user decided against.
+
+### 3. Labels and agent names from patterns
+
+- Flags `--task <id>` and `--role <role>`; project variables `scm_label_pattern` and `scm_agent_pattern`, both defaulting to `{name}`.
+- Placeholders: `{repo}` (as for the prefix: the origin repository name, else the checkout directory), `{name}` (the worktree name, `<prefix>-<stem>`), `{stem}`, `{task}` and `{role}`.
+  A pattern that uses `{task}` or `{role}` while the flag is missing is refused before anything is created.
+- Precedence: `--label` and `--agent-name` win, then the pattern; a pattern is evaluated only when it is needed (the label pattern when a linked workspace is opened without `--label`, the agent pattern when an agent starts without `--agent-name`), so a call with no herdr flag never meets a missing `--role`.
+- The label names both the linked workspace and the worker tab.
+- An agent name from a pattern is lowercased and must then match `[a-z][a-z0-9_-]{0,31}`; it is refused otherwise, naming the pattern and the result.
+  With no pattern set, today's derivation stays (the worktree name lowercased, sanitised, cut to 32 characters, prefixed `w-` when it starts with a digit), so existing callers see no change.
+- Names taken: the agent name is checked with `herdr agent get` before anything is created (today `new` finds out after the worktree and the tab exist).
+- Settings of the repositories (illustrative, each repository writes its own):
+  - the fleet layout: `scm_label_pattern = "T-{task}-{role}"` and `scm_agent_pattern = "{repo}-t{task}-{role}"`, so `--task 036 --role lead` gives the tab `T-036-lead` and the agent `<repo>-t036-lead`;
+  - this repository: `scm_agent_pattern = "chezmoi-{role}"`, because the origin repository name here (`dotfiles`) is not the prefix of its agents.
+- Alternatives considered: names passed by the caller as today (the fleet builds its own strings; the pattern gives it one place), and the fleet format hard-coded (a generic task that carries one repository's convention, and still needs a prefix variable for this repository).
+
+### 4. The linked workspace: our own git steps, then `herdr worktree open`
+
+- `new` keeps its git steps (duplicate refusals, fetch, `git worktree add`, the start-commit file, `mise trust`, the `post-create` hook) and then opens the workspace:
+  `herdr worktree open --workspace <primary> --path <worktree> --label <label> --no-focus`.
+  The task never passes `--trust-repository`: when herdr asks for it, `new` fails after the worktree exists, says so, and leaves the choice to the user.
+- The primary workspace is resolved before anything is created: from `herdr worktree list --cwd <main checkout>` (`.result.source.source_workspace_id`).
+  When it is missing, `new` refuses and names what to do (open a workspace whose pane sits in the main checkout), and never lets herdr make a source workspace of its own, as on 2026-11-09.
+  `--workspace <label|id>` stays as a check: it must resolve (`scm_workspace_id`) to the primary, else `new` refuses naming both.
+  `HERDR_WORKSPACE_ID` is no longer read: run from a linked workspace it would name the wrong one.
+- The id of the new workspace is read back from `herdr worktree list` (`open_workspace_id` of the path), because only the list's shape was measured; the nested fields of the `open` result are recorded by the live check.
+- The worker tab, in either placement, is always made with `herdr tab create --workspace <linked or primary> --cwd <worktree> --label <label> --env ... --no-focus`, so the `--env` pairs and the lines of `WT_ENV_FILE` reach the agent; the root pane of the linked workspace never holds the agent.
+  The cost: the linked workspace has two tabs under `linked`.
+- Failures leave what exists in place and name it, as today (the worktree, the workspace, the tab).
+- Alternatives considered:
+  - The agent in the root pane of the linked workspace (done by hand on 2026-11-23): the env file and `--env` cannot reach it, so they would be refused or warned about, and the code has two paths.
+  - `herdr worktree create`: herdr makes the branch, the worktree and the workspace, so the `post-create` hook, the start-commit file and the trust become afterthoughts, the base and the fetch are not ours, and on 2026-11-08 it failed with `not_git_worktree` when the primary's pane sat outside the repository.
+
+### 5. A worker is recorded, found again and closed by id
+
+- `new` writes `<gitdir>/herdr-worker`, lines `key=value` read without sourcing: `agent`, `placement`, `label`, `workspace` (the linked workspace's id), `primary` and `tab` (the worker tab).
+  The ids are hints.
+  `new` also writes `herdr-tab` with the worker tab, as today, so that an older copy of the tasks on another machine still closes the tab.
+- At cleanup (`rm`, and `done` through it) the worker is found again:
+  - the linked workspace is the `open_workspace_id` of the worktree's path in `herdr worktree list`, and it counts as opened by the tasks when the record exists (the path identifies it, so a renumbered id does not matter);
+  - under `main`, the worker tab is the tab of `herdr agent get <name>`; when the name does not resolve (a restart cleared it), the candidates are the tabs of the primary workspace whose panes all have their working directory in the worktree: exactly one is closed, several are listed and left;
+  - a worktree with only `herdr-tab` (made before this change) closes that tab as today, after a check that it still exists.
+- Before anything is closed, `rm` prints what each place holds (tabs, panes, agent names and states), and refuses while an agent in a place to close is `working` or `blocked`, unless `--force`.
+- The order in `rm`: refusals (dirty, unmerged, the name of a kept branch, then agents), the project hook `pre-remove` (decision 6), the worker tab (under `main`) by id, the linked workspace by `herdr workspace close <id>`, the hook `post-remove`, untrust, `git worktree remove`, the branch (decision 7), `git worktree prune`.
+  The agent is stopped before git removes its directory, and `post-remove` sees a worktree that nothing writes into.
+- Never closed: the primary workspace (`source_workspace_id`), a workspace that is not open on this path, a linked workspace with no record (a warning names it and the removal goes on, which is no regression from today), and the tab or workspace of the pane that runs the task (a warning, as today for the tab).
+  Never `--group`, never `herdr worktree remove`.
+  A closing that fails is a warning, as today, and the removal goes on.
+- `--keep-tab` keeps every herdr place.
+- Alternatives considered: trusting stored ids (the fleet measured them stale after a pane move), and a lookup by path only with no record (it cannot tell a workspace or tab the tasks opened from one the user opened).
+
+### 6. A project hook can refuse the removal
+
+- New generic hook `scm:worktree:hook:pre-remove`, run inside the worktree with the removal variables of decision 8 after the refusals and before anything is closed; a non-zero status refuses the removal (exit 1, the worktree untouched, nothing closed, the hook's message shown).
+  Like `post-remove`, it is skipped with a warning when the worktree's mise configuration is untrusted and `--force` is given, and the removal refuses without `--force`.
+- This repository's hook (`scripts/worktree-hooks.sh pre-remove`, called by the task of `mise.toml`) refuses unless `<worktree>/.state/export-commit` exists and holds either `none` or a commit that is an ancestor of `origin/main`.
+  The orchestrator writes it after the worker's session is exported, committed and pushed; `none` is for a worker with nothing to export.
+  `WT_FORCE` does not bypass it: writing `none` is the deliberate way out.
+- Why: `done` now closes the worker's workspace, so a merged branch whose agent session was never exported would lose it; the manual order "export, then close, then `done`" is what `AGENTS.md` asks today and nothing enforced it.
+- Alternatives considered: a hook that only checks that the marker file exists (it proves nothing about the export), and no hook here, with the orchestrator keeping the order by hand (the failure this change removes).
+
+### 7. A merged branch kept under a rename
+
+- A project variable `scm_keep_merged_as` and a flag `--keep-merged-as <pattern>` on `rm` and `done`; the flag wins; the placeholders are `{branch}` (for example `feat/x`) and `{stem}`; an empty flag is the same as no flag.
+  The fleet repository sets `merged/{branch}`.
+- It applies only to a branch that is merged by the proofs of decision 1 (or the main checkout's `HEAD` in `rm`); a forced removal of an unmerged branch still deletes it.
+- Before anything is removed, the new name is checked: valid (`git check-ref-format --branch`), not an existing branch, and free of a directory-and-file conflict with an existing branch (`merged` as a branch blocks `merged/x`); a failing check refuses the removal and names the conflict.
+- The rename (`git branch -m`) runs after `git worktree remove`; when it fails, the branch stays under its own name and a warning says so (never deleted instead).
+- The remote branch is never touched, as today.
+- Alternatives considered: a project variable only (a one-off cannot override it), and a flag only (forgetting it deletes the branch).
+
+### 8. `WT_FORCE` for the removal hooks
+
+- `rm` exports `WT_FORCE=1` to `pre-remove` and `post-remove` when it ran with `--force`, and leaves it unset otherwise; `done --force` reaches it because `done` passes `--force` to `rm`.
+- `done --all-merged --force` is refused: `--all-merged` removes only worktrees that are clean and merged, so forcing them discards nothing, and every record would still say `forced`.
+- The removal hooks receive the same variables: `WT_PATH`, `WT_BRANCH`, `WT_NAME`, `WT_STEM`, `WT_REPO`, `WT_REASON`, `WT_TAB`, `WT_WORKSPACE` (the linked workspace's id), `WT_AGENT` and `WT_FORCE`.
+  `WT_ENV_FILE` stays a `post-create` variable: nothing writes an environment file at removal; the spec states each hook's list explicitly, which settles the mismatch found at the reading.
+  `post-create` also receives `WT_SOURCE` (the main checkout), already given to `incident`.
+- The `incident` hook does not receive `WT_FORCE`: it reports a checkout fault and is shared with `new`, where force means nothing.
+- Alternatives considered: every hook of `rm` (the shared reporter would carry a variable that is empty elsewhere), and `post-remove` only (the new `pre-remove` could not see a forced removal).
+
+### 9. One writer per worktree
+
+- Helper `scm_agents_in <path>`: the live herdr agents whose `cwd` or `foreground_cwd` is the path or below it, as `name`, `pane`, `tab`, `workspace` and `status` (a pane id stands for a missing name).
+  Shells without an agent are not listed; an agent started outside herdr is not seen, which the spec says.
+- `agent:dispatch` refuses, creating nothing, when `--cwd` is inside a linked worktree that already has an agent, and names it; the main checkout is exempt, since the orchestrator lives there; there is no override.
+- `new` cannot meet the case (the worktree is new); the helper is the shared check for any later start on an existing worktree, `agent:launch` of `add-agent-launch-tasks` first.
+- Alternatives considered: a lock file in the git directory (stale after a crash or a herdr restart, and it needs an unlock), and no enforcement (the rule stays in `AGENTS.md` and the help only).
+
+### 10. Compatibility with today's callers
+
+Everything is additive:
+
+| Caller or interface | After the change |
+| --- | --- |
+| The Neovim configuration repository's session tasks (`new --base --path`, `done` after a release) | Same calls and results; no herdr flag, so no workspace; once it sets `scm_integration_branch = "dev"`, `done` checks `origin/dev` |
+| `new --tab --workspace <id>` | `--agent-in main`: a linked workspace plus the worker tab in the primary workspace; `--workspace` is now a check that must name the primary (refused otherwise, naming both); `HERDR_WORKSPACE_ID` is no longer read |
+| `new --json` | The same keys with the same meaning (`tab` and `pane` are the worker's), plus `workspace` (the linked one) and `placement`; still several lines, since the one-line form and `prompt` belong to `add-agent-launch-tasks` |
+| `ls` table and JSON | The same columns in the same order, then `WORKSPACE` and `AGAINST` (JSON: `workspace` and `against`); `TAB` and `AGENT` come from the live lookup, with `herdr-tab` as a fallback |
+| `rm` and `done` | They close the worker's places (decision 5); `--keep-tab` keeps all of them; `herdr-tab` is still read |
+| `post-remove` variables | The same seven, plus `WT_WORKSPACE`, `WT_AGENT` and `WT_FORCE` |
+| `agent:dispatch` | Same flags and output, plus the refusal of decision 9 |
+
+### 11. What moves from `add-agent-launch-tasks`
+
+- That change has no requirement on grouping or cleanup; the bullet "Grouping and cleanup (added 2026-11-23)" of its proposal moves here, and it keeps the first-prompt delivery and the launch flow.
+- This change edits only its `proposal.md` (decided with the user): the bullet becomes a pointer to this change, and the open questions name the overlaps for its plan lead:
+  - the requirement "A workspace is built out of a worktree" makes a plain workspace, where this change opens a linked one with `herdr worktree open`;
+  - the requirement "Unknown workspace is refused before anything is created" is now `new`'s rule for the primary workspace, and its scenario refers to `--tab` of today;
+  - `new --json` gains `workspace` and `placement`, to keep when that change makes the output one line.
+  The fate of "the tab closing in `scm:worktree:done` when a workspace is the unit", an open question there, is answered by decision 5.
+- Its delta specs are not touched: this change adds a requirement instead of modifying "Dispatching an agent", so the archive order stays free (`add-repo-roadmap` modifies two other requirements and `add-incus-host-setup` adds one).
+
+### 12. This repository's settings and `AGENTS.md`
+
+- `mise.toml` gets `[vars]` with `scm_agent_pattern = "chezmoi-{role}"` (the default placement `linked` is this repository's rule, so `scm_agent_in` stays unset) and the two hook tasks of decisions 6 and 14, which call `scripts/worktree-hooks.sh`.
+- The section Workflow of `AGENTS.md` is rewritten after the deployment and the live check (a task of this change, not before: until then it would describe tasks that are not deployed):
+  - a worker is opened with one `new` call (`--agent-kind`, `--role`, the agent arguments after `--`), and the call prints the path, the workspace and the agent;
+  - the orchestrator writes `.state/export-commit` after the export is committed and pushed, then runs `scm:worktree:done <branch>`, which closes the worker's tab and workspace by id and removes the worktree;
+  - the rules stay: never `--group`, never two agents in one worktree, a finished agent is not left open; the manual `herdr workspace close <id>` stays for a workspace the tasks did not open.
+
+### 13. Tests: the bats suite, the real `mise`, a fake `herdr` and a fake `gh`
+
+- Files: `tests/unit/scm-worktree-*.bats` (one per area), and the helpers `tests/helpers/scm.sh` (scratch repository, bare origin with `main` and `dev`, the tasks copied from `home/dot_config/mise/` into a scratch `MISE_CONFIG_DIR` without the `executable_` prefix and with mode 0755, `env -i`, scratch `MISE_*` directories and `MISE_CEILING_PATHS`), `tests/helpers/fake-herdr` and `tests/helpers/fake-gh`.
+  `usage` joins `DT_KNOWN_TOOLS`; a missing tool skips the test and names it.
+- The fake `herdr` keeps its state in JSON under the test's directory, logs every call, answers with the measured shapes (`.result.worktrees[]`, `.result.source`, `.result.agent`, `.result.tab`, `.result.root_pane`), supports `pane move`, fails the test on any `--group` and on `worktree remove`, and answers `workspace_group_close_required` for a primary that has linked workspaces.
+  The fake `gh` answers `pr list` from a fixture or exits 1.
+- Coverage: the 20 existing scenarios first (green on the current code, the safety net under the rewrite), then every new scenario; a few mutants in `tests/mutants/scm/` (`--group` added, the integration ref ignored, `WT_FORCE` always set, the rename skipped, the one-writer check removed).
+  `tests/README.md` gets a second scenario table for `global-mise-tasks`, and the spec's preamble (scratch directories under `/tmp/opencode`) is rewritten at the archive to the suite's rule (the test's own temporary directory), since a delta cannot change a preamble.
+- The live check is manual, with the user present, because it creates real workspaces in his herdr session: `manual-steps.md` (one throwaway branch of this repository: `--open`, then `rm`; an agent under `main`, a `herdr pane move` by hand, then `rm`; read-only checks before and after that the primary workspace, its tabs and the orchestrator's agent are unchanged).
+  The read-only `test:live` does not run it.
+- Alternatives considered: only the new scenarios (the same files are rewritten with no net under them), and a stub `mise` (the project variables, the trust and the hooks, which the requests depend on, would never run for real).
+
+### 14. A new worktree is pre-seeded without a download
+
+- Generic: `new` passes `WT_SOURCE` (the main checkout) to the `post-create` hook, documented in its protocol.
+- Project: `tests/deps.sh --from <checkout>` copies `<checkout>/tests/.lib/<name>` into `tests/.lib/<name>` for each library that sits there at the commit `tests/deps.txt` pins and has a clean work tree; it uses no network, copies with `cp -R` (the umask decides the modes, not the source's 0775), moves the copy into place only after checking its commit, prints which libraries it seeded and which it left, and exits 0 so that the creation goes on.
+  A library that it left (a pin changed on the branch, a library missing from the source) is fetched by `mise run test:deps` as today.
+- This repository's hook task `scm:worktree:hook:post-create` runs `scripts/worktree-hooks.sh post-create`, which is `tests/deps.sh --from "$WT_SOURCE"`.
+- The pin check is the one `deps.sh` already does per library, so a pin that changed on the branch is detected without new code.
+- Alternatives considered: a generic list of paths to copy (it cannot tell whether the copy matches the branch's pins, so a stale copy brings the download back), links into the main checkout's `tests/.lib` (the worktree follows `main`'s pins silently, and a fetch in one tree replaces the library of the other), and an online fetch in the hook (network for every worktree, and still a download).
+
+## Specifications
+
+- `global-mise-tasks`: modified "Creating a worktree", "Merge test", "Removing a worktree", "Cleaning merged worktrees", "Listing worktrees" and "Project hooks"; added "The integration ref comes from project settings", "A linked workspace opens only on request", "The primary workspace is resolved first", "The agent runs in the linked or the main workspace", "Labels and agent names come from patterns", "A worker is recorded and found again", "A worker is closed by id", "A forced removal tells the removal hooks", "A merged branch can be kept under a rename" and "One writer per worktree".
+  "Dispatching an agent" is not modified, so the archive order with `add-agent-launch-tasks` is free.
+- `shell-test-harness`: added "A new worktree is seeded without the network" and "The global tasks are tested".
+- `spec-workflow`: added "A worker is closed only after its session export".
+
+## Tests
+
+- Unit (bats, scratch home): the helpers of `scm.sh` and the five tasks, on a scratch repository with a bare origin, `main` and `dev`, a project variable in a scratch `mise.toml`, the fake `herdr` and the fake `gh`; the options of `tests/deps.sh`; `scripts/worktree-hooks.sh` in a scratch worktree.
+- Static: `shellcheck -x` on `scm.sh`, the tasks, the new script and the helpers; `bash -n`.
+- Mutants: each makes at least one test fail (`mise run test:mutants`).
+- Manual: the live check of `manual-steps.md`, with the user present, after the deployment.
+
+## Risks / Trade-offs
+
+- [Risk] A mistake in `scm.sh` breaks every worktree task on every machine at the next apply. → The 20 existing scenarios run first, green, on the unchanged code; the helper and the five tasks are deployed together as single targets with `--exclude=scripts` after a diff review; rollback is the revert and the same apply.
+- [Risk] Closing a workspace or a tab that is not the worker's. → The primary workspace, a workspace not open on the worktree's path, and the pane that runs the task are never closed; under `main` only tabs whose panes are all in the worktree are candidates, one at a time; the fake `herdr` fails on `--group` and `worktree remove`; the live check compares the primary workspace's tabs and the orchestrator's agent before and after.
+- [Risk] A callers' `new --tab` now needs the primary workspace to be known to herdr, and a workspace whose root pane sits outside the repository does not qualify (seen on 2026-11-08). → `new` resolves it first and refuses before creating anything, naming what to do; `AGENTS.md` already asks for a workspace on the main checkout.
+- [Risk] `herdr worktree list` for a repository that no workspace holds is not measured (an error or an empty source). → Both count as "no primary workspace"; the live check records the answer.
+- [Trade-off] Under `linked` the linked workspace has two tabs (the shell and the worker). → One close by id removes both; the agent always gets its environment.
+- [Risk] A local integration ref lets `done` clean an unpushed merge. → Only a repository that sets `scm_integration_local` has it, and it is that repository's decision; the default keeps the guard.
+- [Risk] The export guard of this repository blocks a removal that has nothing to export. → `none` in `.state/export-commit` is the written way out; the refusal says so.
+- [Risk] A linked workspace opened by hand before this change has no record and stays open after `done`. → A warning names it; the manual close by id stays in `AGENTS.md`.
+- [Risk] An agent name is lost after a herdr restart, so the worker tab is found by its panes' working directory. → Several candidates are listed and none closed, never guessed.
+- [Limit] An agent started outside herdr is invisible to the one-writer check. → Stated in the spec; the rule in `AGENTS.md` remains.
+- [Limit] The `--env` pairs reach only the worker tab, not the linked workspace's root shell. → Documented in the help.
+- [Risk] Every test starts the real `mise` (about a second) and makes a scratch repository, so the new files add minutes to `mise run test`. → `run.sh` already runs files in parallel; the build session measures the added time at group 2 and reports it with the baseline.
+- [Risk] The tasks and `herdr` versions drift (field names of `worktree list`). → The fake follows the measured shapes of 0.9.5, and the helpers read through `jq` with defaults that end in "no worker found", never in a close.
+
+## Migration Plan
+
+1. Build in a worktree: tests first for each group (`tests/run.sh <file>` fails), then the code, then green; `mise run test` and `mise run test:mutants` green; `shellcheck -x` and `bash -n` on every changed file.
+2. Deploy the helper and the five tasks together, one `chezmoi apply --exclude=scripts` per target after a diff review and with the user's go; the repository-only files (`tests/`, `scripts/`, `mise.toml`) have no target.
+   For the time between the deployment and the merge the live files are ahead of `main`: the build session asks for a quick merge, and touches no brew package.
+3. Live check with the user present (`manual-steps.md`), then the rewrite of the section Workflow of `AGENTS.md`.
+4. Existing worktrees: those made before the change have `herdr-tab` only (or a hand-opened linked workspace with no record) and are cleaned as before, with a warning for the workspace.
+5. Rollback: revert the commits and apply the same targets again; a worktree made by the new `new` also has the `herdr-tab` file, so the old `rm` closes its worker tab; its linked workspace stays open and is closed by id by hand.
+6. At the archive: fix the Purpose and the preamble of `global-mise-tasks` by hand (the three earlier archives dropped or moved them), and tick the cem checklist line if the orchestrator names one (none is known for this change).
+
+## Open Questions
+
+- The answer of `herdr worktree list --cwd <checkout>` for a repository that no workspace holds (an error or an empty source): the live check records it with the user present; the code treats both as "no primary workspace".
+- Whether the Neovim configuration repository's own copy of these variables (`scm_integration_branch`) needs a note when it adopts `scm_integration_local`: the orchestrator answers the requesting repositories.
+- Whether `ls --all` should read the worktrees root from a project variable: noted by the first request, not asked, left out.
+
+<!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
