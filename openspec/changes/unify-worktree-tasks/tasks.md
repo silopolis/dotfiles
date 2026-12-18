@@ -51,11 +51,11 @@ The safety net first: the helper and the five tasks are rewritten by the groups 
 
 ## 6. Herdr helpers in `scm.sh`
 
-- [ ] 6.1 `tests/unit/scm-herdr-helpers.bats`, failing: each helper below on the fake herdr, including a herdr whose answer is empty, an error or not JSON (`tests/run.sh tests/unit/scm-herdr-helpers.bats` fails)
-- [ ] 6.2 `scm_herdr_available`; `scm_primary_workspace <main>` (the source workspace of `herdr worktree list --cwd`, status 1 and a message when there is none, never a creation); `scm_worktree_workspace <main> <path>` (`open_workspace_id` of the path); `scm_agents_in <path>` (live agents whose `cwd` or `foreground_cwd` is the path or below it, with a trailing-slash test so that `<path>-other` does not match) (`tests/run.sh tests/unit/scm-herdr-helpers.bats`)
-- [ ] 6.3 `scm_worker_write <path> key=value...` and `scm_worker_get <path> <key>` for `<gitdir>/herdr-worker`, read line by line and never sourced or evaluated (a value with a quote, a dollar or a newline is stored and read back as text) (`tests/run.sh tests/unit/scm-herdr-helpers.bats`)
-- [ ] 6.4 `scm_expand_pattern <pattern> repo=.. name=.. stem=.. task=.. role=..` (a missing value for a placeholder that the pattern uses returns the placeholder's name for the message) and `scm_agent_name` (lowercase, validation, the unchanged derivation when no pattern is set) (`tests/run.sh tests/unit/scm-herdr-helpers.bats`)
-- [ ] 6.5 Whole suite green; commit group 6 (`mise run test`)
+- [x] 6.1 `tests/unit/scm-herdr-helpers.bats`, failing: each helper below on the fake herdr, including a herdr whose answer is empty, an error or not JSON (`tests/run.sh tests/unit/scm-herdr-helpers.bats` fails)
+- [x] 6.2 `scm_herdr_available`; `scm_primary_workspace <main>` (the source workspace of `herdr worktree list --cwd`, status 1 and a message when there is none, never a creation); `scm_worktree_workspace <main> <path>` (`open_workspace_id` of the path); `scm_agents_in <path>` (live agents whose `cwd` or `foreground_cwd` is the path or below it, with a trailing-slash test so that `<path>-other` does not match) (`tests/run.sh tests/unit/scm-herdr-helpers.bats`)
+- [x] 6.3 `scm_worker_write <path> key=value...` and `scm_worker_get <path> <key>` for `<gitdir>/herdr-worker`, read line by line and never sourced or evaluated (a value with a quote, a dollar or a newline is stored and read back as text) (`tests/run.sh tests/unit/scm-herdr-helpers.bats`)
+- [x] 6.4 `scm_expand_pattern <pattern> repo=.. name=.. stem=.. task=.. role=..` (a missing value for a placeholder that the pattern uses returns the placeholder's name for the message) and `scm_agent_name` (lowercase, validation, the unchanged derivation when no pattern is set) (`tests/run.sh tests/unit/scm-herdr-helpers.bats`)
+- [x] 6.5 Whole suite green; commit group 6 (`mise run test`)
 
 ## 7. `new`: the linked workspace, placement, names and record
 

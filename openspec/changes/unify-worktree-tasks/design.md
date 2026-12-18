@@ -332,4 +332,20 @@ Part 2 (the git side: groups 3, 4 and 5):
 - The name is checked before the trust check, `pre-remove` and every herdr call, and the check holds for `--force` too; `done` makes no check of its own, it passes the flag to `rm`, so a taken name stops `done <stem>` after its merge proof is printed and `done --all-merged` skips that worktree.
 - The final line of `rm` says `branch kept as <name>` when the rename worked, and `kept branch '<old>' as '<new>'` is printed before it.
 
+Part 3 (opening a worker: groups 6 and 7):
+
+- Group 6, the helpers that read herdr are read only and never end in a close: each prints `error: ...` on standard error and returns (never exits), so `x=$(...) || exit 1` works, and none reads an answer that is empty, an error or not JSON as "nothing there".
+  `scm_herdr_available` is `command -v herdr` and nothing else: `agent:dispatch` also accepts `HERDR_ENV=1`, which proves nothing about the binary that the tasks call by name.
+  `scm_primary_workspace` is status 1 for a missing primary and for an unreadable answer alike (the design counts both as "no primary workspace"), with a different message for each.
+  `scm_worktree_workspace` has three outcomes, because part 4 closes by it: status 0 and the id, status 1 and nothing when herdr answered and no workspace is open on the path, status 2 and a message when herdr could not be read.
+  It compares the path as given and in its physical form, so a link in `WORKTREES_ROOT` does not hide a workspace.
+  `scm_agents_in` prints one tab-separated line per agent (`name`, `pane`, `tab`, `workspace`, `status`; the pane id for an agent with no name) and is status 1 when herdr could not be read, which a caller that refuses on a found agent must not take for "none".
+- The record of a worker (`scm_worker_write`, `scm_worker_get`, task 6.3) is `<gitdir>/herdr-worker`, one `key=value` line per key with a key of `[a-z][a-z0-9_]*`; in a value a backslash is written `\\` and a newline `\n`, everything else as it is, and nothing is ever sourced or evaluated.
+  A write replaces the file whole (written aside, then moved), keys in the order given, so `new` writes it again as the worker grows; a read takes the last line of a key, ignores a line with no equals sign, and prints the value without a newline (a command substitution drops the trailing newlines of a value, so a caller that must keep them adds a character and cuts it, as the tests do).
+- `scm_expand_pattern` is one pass over the pattern, not a series of `${pattern//\{task\}/$value}`: a value is never looked at again (a `{task}` inside a repository name stays text) and an `&` in a value is an `&` with bash 5.2 and later, where it would otherwise be replaced by the placeholder.
+  Beyond the tasks, a `{word}` that is not one of the five placeholders is refused (status 2, the word printed), like a mistyped placeholder in a kept-branch pattern: `{taks}` would otherwise end up in a label; other braces are plain text.
+  A missing value is status 1 and the name of the placeholder is printed, and an empty value counts as missing.
+- `scm_agent_name` takes the pattern first (empty means "derive as before") and returns 1 and 2 as the expansion does, and 3 with the name the pattern made when that name is not valid, so the task can name the pattern and the result; `scm_valid_agent_name` is the rule `[a-z][a-z0-9_-]{0,31}` alone, for an explicit `--agent-name`, which is validated and not lowercased, as before.
+- `scm_kept_branch_name` keeps its unquoted substitutions: the brief leaves that flaw to part 4.
+
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->

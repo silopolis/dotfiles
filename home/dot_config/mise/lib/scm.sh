@@ -377,3 +377,255 @@ scm_workspace_id() {
   [[ -n $ids && $(wc -l <<<"$ids") -eq 1 ]] || return 1
   printf '%s' "$ids"
 }
+
+# Status 0 when herdr resolves on PATH: the tasks call it by name, and never through HERDR_ENV or
+# HERDR_BIN_PATH. A herdr that is installed but not answering shows at the first call.
+scm_herdr_available() {
+  command -v herdr >/dev/null 2>&1
+}
+
+# The primary workspace of the repository whose main checkout is $1: the source workspace of
+# `herdr worktree list --cwd`, the one whose pane sits in the main checkout. Prints its id. Status 1
+# and an `error:` line when there is none, or when herdr fails, prints nothing or prints what is not
+# JSON: all of these count as "no primary workspace" (an unmeasured answer is no reason to guess).
+# Read only: it never makes a workspace, and never lets herdr make a source workspace of its own.
+scm_primary_workspace() { # main
+  local main=$1 out id
+  if ! out=$(herdr worktree list --cwd "$main" 2>/dev/null) || [[ -z $out ]]; then
+    echo "error: herdr did not answer a worktree list of $main, so its primary workspace is unknown" >&2
+    return 1
+  fi
+  if ! id=$(jq -r '.result.source.source_workspace_id | select(type == "string" and length > 0)' <<<"$out" 2>/dev/null); then
+    echo "error: herdr's worktree list of $main could not be read, so its primary workspace is unknown" >&2
+    return 1
+  fi
+  if [[ -z $id ]]; then
+    echo "error: herdr has no workspace open on the main checkout $main; open one whose pane sits in $main, then retry" >&2
+    return 1
+  fi
+  printf '%s' "$id"
+}
+
+# The workspace open on the worktree at $2 (repository $1), from `herdr worktree list`: its
+# `open_workspace_id`. The path is matched as given and in its physical form, so a link in the path
+# does not hide the workspace. Prints the id (status 0). Status 1 and nothing printed when herdr
+# answered and no workspace is open there; status 2 and an `error:` line when herdr failed, printed
+# nothing or printed what is not a worktree list (a lookup that failed is not an empty one: a caller
+# that closes by it must treat the two differently).
+scm_worktree_workspace() { # main path
+  local main=$1 path=${2%/} phys out id
+  phys=$(cd -P -- "$path" 2>/dev/null && pwd -P) || phys=$path
+  if ! out=$(herdr worktree list --cwd "$main" 2>/dev/null) || [[ -z $out ]] \
+    || ! id=$(jq -r --arg a "$path" --arg b "$phys" '
+        (.result.worktrees | arrays) // error("no worktree list")
+        | map(select(.path == $a or .path == $b)) | .[0].open_workspace_id
+        | select(type == "string" and length > 0)' <<<"$out" 2>/dev/null); then
+    echo "error: herdr could not tell which workspace is open on $path" >&2
+    return 2
+  fi
+  [[ -n $id ]] || return 1
+  printf '%s' "$id"
+}
+
+# The live herdr agents whose working directory, or foreground working directory, is the path $1 or
+# below it. Prints one line per agent, fields separated by a tab: name (the pane id when the agent
+# has none), pane, tab, workspace and status. A path that only shares a prefix (<path>-other) is not
+# below it. Status 0 with nothing printed when there is none; status 1 and an `error:` line when
+# herdr failed, printed nothing or printed what is not an agent list (never read that as "no agent");
+# status 2 for an empty path. An agent started outside herdr is not seen.
+scm_agents_in() { # path
+  local path=${1%/} phys out
+  if [[ -z $path ]]; then
+    echo "error: scm_agents_in needs a path" >&2
+    return 2
+  fi
+  phys=$(cd -P -- "$path" 2>/dev/null && pwd -P) || phys=$path
+  if ! out=$(herdr agent list 2>/dev/null) || [[ -z $out ]]; then
+    echo "error: herdr could not list its agents, so the agents in $path are unknown" >&2
+    return 1
+  fi
+  jq -r --arg a "$path" --arg b "$phys" '
+    def below($p): . == $p or startswith($p + "/");
+    (.result.agents | arrays) // error("no agent list")
+    | .[] | select(type == "object")
+    | select(((.cwd // "") | below($a) or below($b)) or ((.foreground_cwd // "") | below($a) or below($b)))
+    | [(if (.name // "") == "" then (.pane_id // "") else .name end),
+       (.pane_id // ""), (.tab_id // ""), (.workspace_id // ""), (.agent_status // "unknown")] | @tsv' \
+    <<<"$out" 2>/dev/null || {
+    echo "error: herdr's agent list could not be read, so the agents in $path are unknown" >&2
+    return 1
+  }
+}
+
+# File where scm:worktree:new records the worker it made (inside the worktree's git admin dir).
+scm_worker_file() { # path
+  local gitdir
+  gitdir=$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null) || return 1
+  printf '%s/herdr-worker' "$gitdir"
+}
+
+# The record is one line per key, `key=value`, a key being [a-z][a-z0-9_]*. In a value a backslash is
+# written `\\` and a newline `\n`; everything else is written as it is. The file is read line by line
+# and never sourced or evaluated, so a quote, a dollar or a backtick in a value is only text.
+_scm_worker_encode() { # text
+  local s=$1 out='' c i bs=$'\\'
+  for ((i = 0; i < ${#s}; i++)); do
+    c=${s:i:1}
+    case $c in
+      "$bs") out+="$bs$bs" ;;
+      $'\n') out+="${bs}n" ;;
+      *) out+=$c ;;
+    esac
+  done
+  printf '%s' "$out"
+}
+
+_scm_worker_decode() { # text
+  local s=$1 out='' c i bs=$'\\'
+  for ((i = 0; i < ${#s}; i++)); do
+    c=${s:i:1}
+    if [[ $c == "$bs" ]]; then
+      case ${s:i+1:1} in
+        "$bs")
+          out+=$bs
+          i=$((i + 1))
+          ;;
+        n)
+          out+=$'\n'
+          i=$((i + 1))
+          ;;
+        *) out+=$bs ;;
+      esac
+    else
+      out+=$c
+    fi
+  done
+  printf '%s' "$out"
+}
+
+# Write the record of the worker of the worktree $1: the keys given as key=value arguments, in that
+# order, replacing the file whole (written aside, then moved). A key that is not [a-z][a-z0-9_]* or an
+# argument with no equals sign is refused (status 2) before anything is written; status 1 and an
+# `error:` line when $1 is not a git worktree or the file cannot be written.
+scm_worker_write() { # path key=value...
+  local path=$1 file tmp kv
+  shift
+  file=$(scm_worker_file "$path") || {
+    echo "error: $path is not a git worktree, so no worker record can be written there" >&2
+    return 1
+  }
+  for kv in "$@"; do
+    if [[ $kv != *=* || ! ${kv%%=*} =~ ^[a-z][a-z0-9_]*$ ]]; then
+      echo "error: scm_worker_write: '$kv' is not key=value with a key of [a-z][a-z0-9_]*" >&2
+      return 2
+    fi
+  done
+  tmp=$file.tmp.$$
+  if ! {
+    for kv in "$@"; do
+      printf '%s=%s\n' "${kv%%=*}" "$(_scm_worker_encode "${kv#*=}")"
+    done
+  } >"$tmp" || ! mv -f -- "$tmp" "$file"; then
+    rm -f -- "$tmp"
+    echo "error: could not write $file" >&2
+    return 1
+  fi
+}
+
+# Print the value of the key $2 in the record of the worker of the worktree $1, as it was given to
+# scm_worker_write (no newline added: a command substitution drops the trailing newlines of a value,
+# so a caller that must keep them reads into a file, or adds a character and cuts it). Status 1 and
+# nothing printed when there is no record, no such key or $1 is not a worktree; an empty value is
+# status 0. The last line of a key wins, and a line with no equals sign is ignored.
+scm_worker_get() { # path key
+  local file line hit=1 value=''
+  file=$(scm_worker_file "$1") || return 1
+  [[ -f $file ]] || return 1
+  while IFS= read -r line || [[ -n $line ]]; do
+    [[ $line == *=* ]] || continue
+    if [[ ${line%%=*} == "$2" ]]; then
+      value=${line#*=}
+      hit=0
+    fi
+  done <"$file"
+  ((hit == 0)) || return 1
+  _scm_worker_decode "$value"
+}
+
+# Expand the placeholders {repo}, {name}, {stem}, {task} and {role} of the pattern $1 with the values
+# given as key=value arguments, in one pass over the pattern: a value is never looked at again, so a
+# placeholder inside a value stays text, and an ampersand in a value stays an ampersand (the shell's
+# own pattern substitution replaces it by the match with bash 5.2 and later). Prints the result
+# (status 0). Status 1 and the name of the first placeholder with no value (or an empty one) on
+# standard output; status 2 and the name of the first unknown {placeholder}. Braces that do not
+# make a {word} are plain text.
+scm_expand_pattern() { # pattern key=value...
+  local rest=$1 out='' kv name value
+  local -A values=()
+  local re='^([A-Za-z_][A-Za-z0-9_]*)\}'
+  shift
+  for kv in "$@"; do
+    values[${kv%%=*}]=${kv#*=}
+  done
+  while [[ $rest == *'{'* ]]; do
+    out+=${rest%%\{*}
+    rest=${rest#*\{}
+    if [[ $rest =~ $re ]]; then
+      name=${BASH_REMATCH[1]}
+      rest=${rest#"$name}"}
+      case $name in
+        repo | name | stem | task | role) ;;
+        *)
+          printf '%s' "$name"
+          return 2
+          ;;
+      esac
+      value=${values[$name]-}
+      if [[ -z $value ]]; then
+        printf '%s' "$name"
+        return 1
+      fi
+      out+=$value
+    else
+      out+='{'
+    fi
+  done
+  printf '%s' "$out$rest"
+}
+
+# Status 0 when $1 is a valid herdr agent name: [a-z][a-z0-9_-]{0,31}.
+scm_valid_agent_name() {
+  [[ $1 =~ ^[a-z][a-z0-9_-]{0,31}$ ]]
+}
+
+# The name of the agent to start. With no pattern ($1 empty) it is derived from the worktree name
+# (name=...) as always: lowercased, anything but a-z 0-9 _ - turned into a dash, cut to 32 characters,
+# prefixed w- when it starts with a digit. With a pattern it is the expansion (scm_expand_pattern,
+# same arguments), lowercased, and it must then be a valid name. Prints the name (status 0). Status 1
+# and 2 as scm_expand_pattern (the placeholder's name is printed; with no pattern and no name=, name);
+# status 3 and the name that the pattern made when it is not valid.
+scm_agent_name() { # pattern key=value...
+  local pattern=$1 agent='' rc kv
+  shift
+  if [[ -z $pattern ]]; then
+    for kv in "$@"; do
+      [[ $kv != name=* ]] || agent=${kv#name=}
+    done
+    if [[ -z $agent ]]; then
+      printf 'name'
+      return 1
+    fi
+    agent=$(tr '[:upper:]' '[:lower:]' <<<"$agent" | tr -c 'a-z0-9_\n-' '-' | cut -c1-32)
+    [[ $agent =~ ^[a-z] ]] || agent="w-$agent"
+    printf '%s' "${agent:0:32}"
+    return 0
+  fi
+  agent=$(scm_expand_pattern "$pattern" "$@") || {
+    rc=$?
+    printf '%s' "$agent"
+    return "$rc"
+  }
+  agent=${agent,,}
+  printf '%s' "$agent"
+  scm_valid_agent_name "$agent" || return 3
+}
