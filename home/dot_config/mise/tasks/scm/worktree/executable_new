@@ -1,6 +1,7 @@
 #!/usr/bin/env -S usage bash
 #MISE description="Create a git worktree for a new branch, optionally with a herdr tab and an agent"
 #MISE alias="scm:wt:new"
+#USAGE long_about "Project hook scm:worktree:hook:post-create runs inside the new worktree with WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO, WT_ENV_FILE and WT_SOURCE (the main checkout); the KEY=VALUE lines it writes to WT_ENV_FILE become tab environment."
 #USAGE arg "<branch>" help="New branch, <type>/<name>; the worktree directory is <prefix>-<name>"
 #USAGE flag "--base <ref>" help="Commit the branch starts from (default: the integration ref, origin/main unless the mise vars scm_integration_branch and scm_integration_local say otherwise)"
 #USAGE flag "--path <dir>" help="Worktree directory (default: $WORKTREES_ROOT or ~/Work/trees, then <prefix>-<name>)"
@@ -18,8 +19,8 @@
 # Generic: nothing here is specific to one repository. A project can add behaviour
 # with the tasks scm:worktree:hook:post-create and scm:worktree:hook:incident.
 # Hook protocol: post-create runs inside the new worktree with WT_PATH, WT_BRANCH,
-# WT_NAME, WT_STEM, WT_REPO and WT_ENV_FILE; KEY=VALUE lines it writes to
-# WT_ENV_FILE become tab environment.
+# WT_NAME, WT_STEM, WT_REPO, WT_ENV_FILE and WT_SOURCE (the main checkout); KEY=VALUE
+# lines it writes to WT_ENV_FILE become tab environment.
 # shellcheck shell=bash
 set -euo pipefail
 
@@ -86,7 +87,7 @@ fi
 # Project hook: may write KEY=VALUE lines to WT_ENV_FILE (tab environment).
 env_file=$(mktemp)
 trap 'rm -f "$env_file"' EXIT
-hook_env=("WT_PATH=$path" "WT_BRANCH=$branch" "WT_NAME=$name" "WT_STEM=$stem" "WT_REPO=${repo:-$(basename "$main")}" "WT_ENV_FILE=$env_file")
+hook_env=("WT_PATH=$path" "WT_BRANCH=$branch" "WT_NAME=$name" "WT_STEM=$stem" "WT_REPO=${repo:-$(basename "$main")}" "WT_ENV_FILE=$env_file" "WT_SOURCE=$main")
 ((${#env_pairs[@]})) && hook_env+=("${env_pairs[@]}")
 if ! scm_run_hook "$path" scm:worktree:hook:post-create "${hook_env[@]}"; then
   scm_die "post-create hook failed; the worktree is left at $path (remove it with: mise run scm:worktree:rm $stem --force)"

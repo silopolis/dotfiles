@@ -193,11 +193,24 @@ scm_merged_hint() {
 
 # Run the project hook task $2 (if the project at $1 defines it) with the
 # remaining arguments as VAR=value environment entries. Returns the task's status.
+# WT_FORCE is removed from the inherited environment first: only a forced removal sets it
+# (scm_removal_env), so a caller's own WT_FORCE never reaches a hook.
 scm_run_hook() {
   local dir=$1 task=$2
   shift 2
   scm_has_task "$dir" "$task" || return 0
-  env "$@" mise -C "$dir" run "$task" >&2
+  env -u WT_FORCE "$@" mise -C "$dir" run "$task" >&2
+}
+
+# Build in the array named $1 the environment of the removal hooks pre-remove and post-remove,
+# as VAR=value entries for scm_run_hook: WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO,
+# WT_REASON (rm or done), WT_TAB, WT_WORKSPACE and WT_AGENT, and WT_FORCE=1 only when $11 is
+# not empty (a forced removal). WT_ENV_FILE is not one of them: nothing writes it at removal.
+scm_removal_env() { # array path branch name stem repo reason tab workspace agent force
+  local -n _scm_env=$1
+  _scm_env=("WT_PATH=$2" "WT_BRANCH=$3" "WT_NAME=$4" "WT_STEM=$5" "WT_REPO=$6" "WT_REASON=$7"
+    "WT_TAB=$8" "WT_WORKSPACE=$9" "WT_AGENT=${10}")
+  [[ -z ${11:-} ]] || _scm_env+=("WT_FORCE=1")
 }
 
 # Report the core.worktree incident on the checkout $1 (value $2) and exit with status 3.

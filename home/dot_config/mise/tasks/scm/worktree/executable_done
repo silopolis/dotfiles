@@ -3,7 +3,7 @@
 #MISE alias="scm:wt:done"
 #USAGE arg "[target]" help="Stem, name, branch or path; omit with --all-merged"
 #USAGE flag "--all-merged" help="Clean every clean worktree whose branch has commits of its own, merged into the integration ref (origin/main unless scm_integration_branch and scm_integration_local say otherwise)"
-#USAGE flag "--force" help="Skip the checks of a target and discard (same as scm:worktree:rm --force)"
+#USAGE flag "--force" help="Skip the checks of a target and discard (same as scm:worktree:rm --force: the hooks pre-remove and post-remove get WT_FORCE=1); refused with --all-merged"
 #USAGE flag "--keep-tab" help="Do not close the herdr tab"
 # Merged: the branch tip is in the integration ref (origin/main, or origin/<branch> when the
 # mise var scm_integration_branch is set, or the local <branch> when scm_integration_local is
@@ -22,6 +22,10 @@ here=$(dirname "$(readlink -f "$0")")
 rm_task=$here/rm
 [[ -x $rm_task ]] || rm_task=$here/executable_rm
 [[ -x $rm_task ]] || scm_die "cannot find the sibling task scm:worktree:rm"
+
+# --all-merged removes only clean, merged worktrees, so there is nothing to force.
+[[ -z ${usage_all_merged:-} || -z ${usage_force:-} ]] \
+  || scm_die "--all-merged and --force cannot be used together: --all-merged removes only clean worktrees whose branch is merged, so nothing is forced (name the worktree to force one)"
 
 src=$(scm_origin_dir)
 main=$(scm_preflight "$src")
@@ -70,7 +74,11 @@ if [[ -n ${usage_all_merged:-} ]]; then
               skip "$name" "'$branch' is not in $integ_ref and has no merged pull request with the same head$(scm_merged_hint "$rc")"
             else
               scm_info "$name: merged ($proof)"
-              clean_one "$path" && done_count=$((done_count + 1))
+              if clean_one "$path"; then
+                done_count=$((done_count + 1))
+              else
+                skip "$name" "the removal was refused or failed (see the messages above)"
+              fi
             fi
           fi
         fi

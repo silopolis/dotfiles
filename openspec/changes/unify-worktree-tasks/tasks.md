@@ -33,13 +33,13 @@ The safety net first: the helper and the five tasks are rewritten by the groups 
 
 ## 4. Hooks and WT_FORCE
 
-- [ ] 4.1 Tests first, failing: "The removal hooks receive their variables", "post-create knows the main checkout", "No hook defined", "A refusing pre-remove hook stops the removal", the `pre-remove`/`post-remove` part of "Order of the steps", "A forced removal", "A normal removal", "done --force", "Forcing all merged is refused" (`tests/run.sh tests/unit/scm-worktree-hooks.bats` fails on the current tasks)
-- [ ] 4.2 `new`: `WT_SOURCE` joins the `post-create` variables; the help and the hook protocol comment list them (`tests/run.sh tests/unit/scm-worktree-hooks.bats`)
-- [ ] 4.3 `scm.sh`: `scm_removal_env`, one function that builds the array of variables for `pre-remove` and `post-remove` (`WT_PATH`, `WT_BRANCH`, `WT_NAME`, `WT_STEM`, `WT_REPO`, `WT_REASON`, `WT_TAB`, `WT_WORKSPACE`, `WT_AGENT`, and `WT_FORCE=1` only when forced); `WT_TAB` comes from `herdr-tab` and the other two are empty until group 8 (`shellcheck -x home/dot_config/mise/lib/scm.sh`)
-- [ ] 4.4 `rm`: run `pre-remove` after the refusals and before anything else (refuse with its message when it fails; skipped with a warning when the configuration is untrusted and `--force` is given), run `post-remove` with the same array, no `WT_ENV_FILE` (`tests/run.sh tests/unit/scm-worktree-hooks.bats`)
-- [ ] 4.5 `done`: refuse `--all-merged` with `--force` naming both options; help text of `--force` says what it passes (`tests/run.sh tests/unit/scm-worktree-hooks.bats`)
-- [ ] 4.6 Mutant `scm-force-always`: a row and `tests/mutants/scm/force-always.sed` on `home/dot_config/mise/lib/scm.sh` (`WT_FORCE=1` always set); "A normal removal" fails (`tests/mutants/run.sh scm-force-always`)
-- [ ] 4.7 Whole suite green; commit group 4 (`mise run test`)
+- [x] 4.1 Tests first, failing: "The removal hooks receive their variables", "post-create knows the main checkout", "No hook defined", "A refusing pre-remove hook stops the removal", the `pre-remove`/`post-remove` part of "Order of the steps", "A forced removal", "A normal removal", "done --force", "Forcing all merged is refused" (`tests/run.sh tests/unit/scm-worktree-hooks.bats` fails on the current tasks)
+- [x] 4.2 `new`: `WT_SOURCE` joins the `post-create` variables; the help and the hook protocol comment list them (`tests/run.sh tests/unit/scm-worktree-hooks.bats`)
+- [x] 4.3 `scm.sh`: `scm_removal_env`, one function that builds the array of variables for `pre-remove` and `post-remove` (`WT_PATH`, `WT_BRANCH`, `WT_NAME`, `WT_STEM`, `WT_REPO`, `WT_REASON`, `WT_TAB`, `WT_WORKSPACE`, `WT_AGENT`, and `WT_FORCE=1` only when forced); `WT_TAB` comes from `herdr-tab` and the other two are empty until group 8 (`shellcheck -x home/dot_config/mise/lib/scm.sh`)
+- [x] 4.4 `rm`: run `pre-remove` after the refusals and before anything else (refuse with its message when it fails; skipped with a warning when the configuration is untrusted and `--force` is given), run `post-remove` with the same array, no `WT_ENV_FILE` (`tests/run.sh tests/unit/scm-worktree-hooks.bats`)
+- [x] 4.5 `done`: refuse `--all-merged` with `--force` naming both options; help text of `--force` says what it passes (`tests/run.sh tests/unit/scm-worktree-hooks.bats`)
+- [x] 4.6 Mutant `scm-force-always`: a row and `tests/mutants/scm/force-always.sed` on `home/dot_config/mise/lib/scm.sh` (`WT_FORCE=1` always set); "A normal removal" fails (`tests/mutants/run.sh scm-force-always`)
+- [x] 4.7 Whole suite green; commit group 4 (`mise run test`)
 
 ## 5. A merged branch kept under a rename
 

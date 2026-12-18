@@ -2,11 +2,14 @@
 #MISE description="Remove a git worktree and its local branch (low-level; scm:worktree:done checks the merge first)"
 #MISE alias="scm:wt:rm"
 #USAGE arg "<target>" help="Stem, name, branch or path of the worktree"
-#USAGE flag "--force" help="Remove a dirty worktree and discard an unmerged branch"
+#USAGE flag "--force" help="Remove a dirty worktree and discard an unmerged branch; the hooks pre-remove and post-remove then get WT_FORCE=1"
 #USAGE flag "--keep-tab" help="Do not close the herdr tab"
 #USAGE flag "--reason <why>" default="rm" hide=#true help="Passed to the hook: rm or done"
-# Order: refuse (dirty, unmerged) -> project hook scm:worktree:hook:post-remove (inside the
-# worktree, still trusted) -> untrust -> git worktree remove -> branch -> prune -> close tab.
+# Order: refuse (dirty, unmerged) -> project hook scm:worktree:hook:pre-remove (inside the
+# worktree; a failure refuses the removal) -> project hook scm:worktree:hook:post-remove
+# (inside the worktree, still trusted; a failure only warns) -> untrust -> git worktree remove
+# -> branch -> prune -> close tab. Both hooks get WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO,
+# WT_REASON (rm or done), WT_TAB, WT_WORKSPACE and WT_AGENT, and WT_FORCE=1 when --force is given.
 # The remote branch is never touched. Afterwards the source checkout must still have
 # no core.worktree setting (exit status 3 otherwise).
 # shellcheck shell=bash
@@ -50,14 +53,19 @@ tab_file=$(scm_tab_file "$path" || true)
 
 if [[ -n $force ]]; then
   mise -C "$path" trust --show 2>&1 | grep -q ': untrusted$' \
-    && scm_warn "the mise config of $path is not trusted: its post-remove hook is skipped"
+    && scm_warn "the mise config of $path is not trusted: its pre-remove and post-remove hooks are skipped"
 else
-  scm_require_trusted "$path" "so its post-remove hook would be skipped and leave data behind (or use --force)"
+  scm_require_trusted "$path" "so its pre-remove and post-remove hooks would be skipped and leave data behind (or use --force)"
 fi
 repo=$(scm_repo_name "$main")
-scm_run_hook "$path" scm:worktree:hook:post-remove \
-  "WT_PATH=$path" "WT_BRANCH=$branch" "WT_NAME=$name" "WT_STEM=$stem" \
-  "WT_REPO=${repo:-$(basename "$main")}" "WT_REASON=$reason" "WT_TAB=$tab_id" \
+# WT_WORKSPACE and WT_AGENT are empty until the herdr side of the change fills them.
+hook_env=()
+scm_removal_env hook_env "$path" "$branch" "$name" "$stem" "${repo:-$(basename "$main")}" "$reason" "$tab_id" "" "" "$force"
+# pre-remove runs after the refusals and before anything is closed or removed: a failing hook
+# refuses the removal, even with --force: WT_FORCE only tells the hook that the removal is forced.
+scm_run_hook "$path" scm:worktree:hook:pre-remove "${hook_env[@]}" \
+  || scm_die "the pre-remove hook refused the removal of $path; nothing was closed or removed"
+scm_run_hook "$path" scm:worktree:hook:post-remove "${hook_env[@]}" \
   || scm_warn "post-remove hook failed; continuing with the removal"
 
 # Untrust while the directory still exists (mise keys trust on the real path).
