@@ -380,6 +380,67 @@ make_worktree() { # branch -> prints the path
   assert_equal "$(fq '.result.tabs | length' tab list)" ""
 }
 
+@test "FAKE_HERDR_FAIL takes a count: after=N lets the first N matching calls through, and only the calls that match are counted" {
+  FH_EXTRA=(FAKE_HERDR_FAIL="workspace list:garbage:after=2")
+  run fh workspace list
+  assert_equal "$(jq -r '.result.type' <<< "$output")" workspace_list
+  run fh tab list
+  assert_success
+  run fh workspace list
+  assert_equal "$(jq -r '.result.type' <<< "$output")" workspace_list
+  run fh workspace list
+  assert_success
+  assert_equal "$output" "this is not json"
+  run fh workspace list
+  assert_equal "$output" "this is not json"
+  # the mode keeps its meaning: an error with a code is still an error with that code, after the count
+  FH_EXTRA=(FAKE_HERDR_FAIL="agent get:error=custom_code:after=1")
+  run --separate-stderr fh agent get nobody
+  assert_failure 1
+  assert_equal "$(printf '%s' "$stderr" | jq -r '.error.code')" agent_not_found
+  run --separate-stderr fh agent get nobody
+  assert_failure 1
+  assert_equal "$(printf '%s' "$stderr" | jq -r '.error.code')" custom_code
+}
+
+@test "FAKE_HERDR_FAIL takes a count: times=N fails the first N matching calls and lets the next ones through" {
+  FH_EXTRA=(FAKE_HERDR_FAIL="workspace list:error:times=2")
+  run fh workspace list
+  assert_failure 1
+  run fh workspace list
+  assert_failure 1
+  run fh workspace list
+  assert_success
+  assert_equal "$(jq -r '.result.type' <<< "$output")" workspace_list
+  # every item has its own count
+  FH_EXTRA=(FAKE_HERDR_FAIL="tab list:empty:times=1,pane list:error:after=1")
+  run fh pane list
+  assert_success
+  run fh tab list
+  assert_success
+  assert_equal "$output" ""
+  run fh tab list
+  assert_success
+  assert_equal "$(jq -r '.result.type' <<< "$output")" tab_list
+  run fh pane list
+  assert_failure 1
+}
+
+@test "FAKE_HERDR_FAIL takes a count: fake init starts the counts again, and a count that is not after=N or times=N is a usage error" {
+  FH_EXTRA=(FAKE_HERDR_FAIL="workspace list:error:times=1")
+  run fh workspace list
+  assert_failure 1
+  run fh workspace list
+  assert_success
+  fh fake init
+  run fh workspace list
+  assert_failure 1
+  FH_EXTRA=(FAKE_HERDR_FAIL="workspace list:error:often=3")
+  run --separate-stderr fh workspace list
+  assert_failure 2
+  assert_equal "$(printf '%s' "$stderr" | jq -r '.error.code')" fake_usage
+}
+
 @test "the worktree list follows git: a worktree made or removed by git shows up or goes, with no state to update" {
   local wt
   wt=$(make_worktree feat/one)

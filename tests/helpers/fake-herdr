@@ -28,11 +28,15 @@
 # and with status 2 a subcommand or an option it does not know (code fake_unsupported).
 #
 # FAKE_HERDR_FAIL=<item>[,<item>...] makes calls fail on request; an item is "<group> <verb>" or "<group>" (every
-# verb of the group), with an optional ":<mode>":
+# verb of the group), with an optional ":<mode>" and then an optional ":<count>":
 #   (none) or :error      status 1, a JSON error with the code fake_failure, nothing changes
 #   :error=<code>         the same with that code (agent_pane_busy, agent_not_found, ...)
 #   :empty                status 0, nothing printed, nothing changes
 #   :garbage              status 0, "this is not json" printed, nothing changes
+#   <mode>:after=N        the first N calls that match the item go through, the next ones fail
+#   <mode>:times=N        the first N calls that match fail, the next ones go through
+# Only a call that matches the item is counted, and each item has its own count (the files fail-count.* of the
+# fake's directory; `fake init` and a new directory start them again).
 # The refusals above come first: a failure switch never lets a refused call through.
 #
 # Control calls for the test, never logged and never made by a task (the real herdr has no `fake` command):
@@ -254,8 +258,8 @@ drop_tab() {
 
 # --- the failure switches
 
-fail_mode() { # the mode for this call, or status 1 when it is not named
-  local toks tok name mode
+fail_mode() { # the mode for this call, or status 1 when it is not named (or its count says the call goes through)
+  local toks tok name rest mode opt n counter
   IFS=',' read -ra toks <<< "${FAKE_HERDR_FAIL:-}"
   for tok in "${toks[@]}"; do
     tok=${tok# }
@@ -263,9 +267,27 @@ fail_mode() { # the mode for this call, or status 1 when it is not named
     [ -n "$tok" ] || continue
     name=${tok%%:*}
     mode=error
-    [[ $tok == *:* ]] && mode=${tok#*:}
+    opt=
+    if [[ $tok == *:* ]]; then
+      rest=${tok#*:}
+      mode=${rest%%:*}
+      [[ $rest == *:* ]] && opt=${rest#*:}
+    fi
     case "$group $verb" in
       "$name" | "$name "*)
+        if [ -n "$opt" ]; then
+          counter=$dir/fail-count.${tok//[^A-Za-z0-9]/_}
+          n=$(($(cat -- "$counter" 2> /dev/null || printf 0) + 1))
+          printf '%s\n' "$n" > "$counter"
+          case $opt in
+            after=[0-9]*) [ "$n" -gt "${opt#after=}" ] || continue ;;
+            times=[0-9]*) [ "$n" -le "${opt#times=}" ] || continue ;;
+            *)
+              printf 'badcount=%s' "$opt"
+              return 0
+              ;;
+          esac
+        fi
         printf '%s' "$mode"
         return 0
         ;;
@@ -317,7 +339,7 @@ ctl_workspace() { # LABEL [CWD]
 if [ "${1:-}" = fake ]; then
   shift
   case "${1:-}" in
-    init) rm -f -- "$state" && init_state ;;
+    init) rm -f -- "$state" "$dir"/fail-count.* && init_state ;;
     agent)
       shift
       ctl_agent "$@"
@@ -387,6 +409,7 @@ if mode=$(fail_mode); then
       exit 0
       ;;
     error=*) error "${mode#error=}" "the fake was asked to fail: $group $verb" ;;
+    badcount=*) error fake_usage "FAKE_HERDR_FAIL: the count '${mode#badcount=}' is neither after=N nor times=N" 2 ;;
     *) error fake_failure "the fake was asked to fail: $group $verb" ;;
   esac
 fi

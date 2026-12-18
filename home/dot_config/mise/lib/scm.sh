@@ -457,6 +457,25 @@ scm_agents_in() { # path
   }
 }
 
+# Whether a live herdr agent holds the name $1, from `herdr agent get`. Status 0: one does. Status 1:
+# none does, and only the error code agent_not_found says so. Status 2 and an `error:` line when herdr
+# failed with another error, printed nothing or printed what is not an agent: the name may be taken
+# or free, and a caller that is about to make something must not guess.
+scm_agent_taken() { # name
+  local name=$1 out code
+  if out=$(herdr agent get "$name" 2>&1); then
+    if jq -e --arg n "$name" '.result.agent.name == $n' >/dev/null 2>&1 <<<"$out"; then
+      return 0
+    fi
+    echo "error: herdr's answer about an agent named '$name' could not be read, so it is not known whether the name is free" >&2
+    return 2
+  fi
+  code=$(jq -r '.error.code // empty' <<<"$out" 2>/dev/null) || code=''
+  [[ $code != agent_not_found ]] || return 1
+  echo "error: herdr could not tell whether an agent named '$name' exists${out:+ ($out)}" >&2
+  return 2
+}
+
 # File where scm:worktree:new records the worker it made (inside the worktree's git admin dir).
 scm_worker_file() { # path
   local gitdir

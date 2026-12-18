@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Proves the herdr helpers of home/dot_config/mise/lib/scm.sh that the task new (group 7), rm and done (group 8), ls
 # (group 9) and agent:dispatch (group 10) build on: scm_herdr_available, scm_primary_workspace, scm_worktree_workspace,
-# scm_agents_in (tasks 6.2), the record of a worker scm_worker_write and scm_worker_get (6.3), and the patterns
+# scm_agents_in (tasks 6.2) and, added by group 7 for the task new, scm_agent_taken, the record of a worker scm_worker_write and scm_worker_get (6.3), and the patterns
 # scm_expand_pattern, scm_valid_agent_name and scm_agent_name (6.4).
 #
 # Each helper runs in the world of tests/helpers/scm.sh, against the fake herdr: a herdr that fails, prints nothing or
@@ -13,6 +13,7 @@
 #   scm_primary_workspace MAIN          prints the source workspace id; 1 and `error:` when none or unreadable
 #   scm_worktree_workspace MAIN PATH    prints the workspace open on PATH; 1 none is open, 2 herdr could not be read
 #   scm_agents_in PATH                  lines name, pane, tab, workspace, status (tab separated); 1 when unreadable
+#   scm_agent_taken NAME                0 a live agent holds the name, 1 none does (herdr says agent_not_found), 2 unknown
 #   scm_worker_write PATH KEY=VALUE...  replaces <gitdir>/herdr-worker; scm_worker_get PATH KEY prints a value, or 1
 #   scm_expand_pattern PATTERN K=V...   the expansion; 1 a placeholder has no value (its name is printed), 2 unknown
 #   scm_agent_name PATTERN K=V...       the agent name; 1 and 2 as above, 3 the result is not a valid name (printed)
@@ -252,6 +253,39 @@ set_foreground() {
   run --separate-stderr agents_in ''
   assert_failure 2
   assert_output ''
+}
+
+# --- scm_agent_taken
+
+@test "scm_agent_taken: status 0 when a live agent holds the name, status 1 when none does, both silent, and one call that asks for the name alone" {
+  dt_scm_herdr fake agent demo-t idle "$DT_SCM_CLONE" > /dev/null
+  run --separate-stderr helper scm_agent_taken demo-t
+  assert_success
+  assert_output ''
+  assert_equal "$stderr" ''
+  run --separate-stderr helper scm_agent_taken other
+  assert_failure 1
+  assert_output ''
+  assert_equal "$stderr" ''
+  assert_equal "$(dt_scm_calls)" "$(printf 'agent get demo-t\nagent get other')"
+}
+
+@test "scm_agent_taken: a herdr that fails with another error, prints nothing or prints garbage is status 2 with a message, never a free name" {
+  local mode
+  dt_scm_herdr fake agent demo-t idle "$DT_SCM_CLONE" > /dev/null
+  for mode in 'agent get' 'agent get:empty' 'agent get:garbage' 'agent get:error=agent_pane_busy'; do
+    run --separate-stderr helper "FAKE_HERDR_FAIL=$mode" scm_agent_taken demo-t
+    assert_failure 2
+    assert_output ''
+    [[ $stderr == error:* ]]
+    [[ $stderr == *demo-t* ]]
+  done
+}
+
+@test "scm_agent_taken: the error code agent_not_found is what herdr says for a free name" {
+  run --separate-stderr helper "FAKE_HERDR_FAIL=agent get:error=agent_not_found" scm_agent_taken demo-t
+  assert_failure 1
+  assert_equal "$stderr" ''
 }
 
 # --- the record of a worker

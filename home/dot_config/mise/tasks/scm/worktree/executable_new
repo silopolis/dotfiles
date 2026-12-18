@@ -1,17 +1,21 @@
 #!/usr/bin/env -S usage bash
-#MISE description="Create a git worktree for a new branch, optionally with a herdr tab and an agent"
+#MISE description="Create a git worktree for a new branch, optionally as a herdr linked workspace with a worker tab and an agent"
 #MISE alias="scm:wt:new"
-#USAGE long_about "Project hook scm:worktree:hook:post-create runs inside the new worktree with WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO, WT_ENV_FILE and WT_SOURCE (the main checkout); the KEY=VALUE lines it writes to WT_ENV_FILE become tab environment."
+#USAGE long_about "Project hook scm:worktree:hook:post-create runs inside the new worktree with WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO, WT_ENV_FILE and WT_SOURCE (the main checkout); the KEY=VALUE lines it writes to WT_ENV_FILE become worker tab environment. herdr is called only with --open, --agent-kind or --tab: the worktree then opens as a linked workspace of the primary workspace (the one whose pane sits in the main checkout; there must be one), and the agent runs in a worker tab of the linked workspace (--agent-in linked, the default) or of the primary one (--agent-in main). The placement is --agent-in, else --tab (main), else the mise var scm_agent_in, else linked. The label of the workspace and the tab is --label, else the mise var scm_label_pattern; the agent name is --agent-name, else the mise var scm_agent_pattern, else derived from the worktree name; patterns take {repo} {name} {stem} {task} {role}, default {name}."
 #USAGE arg "<branch>" help="New branch, <type>/<name>; the worktree directory is <prefix>-<name>"
 #USAGE flag "--base <ref>" help="Commit the branch starts from (default: the integration ref, origin/main unless the mise vars scm_integration_branch and scm_integration_local say otherwise)"
 #USAGE flag "--path <dir>" help="Worktree directory (default: $WORKTREES_ROOT or ~/Work/trees, then <prefix>-<name>)"
 #USAGE flag "--prefix <prefix>" help="Name prefix (else $WORKTREES_PREFIX, var scm_worktrees_prefix, {repo})"
-#USAGE flag "--tab" help="Open a herdr tab in the worktree"
-#USAGE flag "--workspace <label>" help="herdr workspace label or id for --tab (default: $HERDR_WORKSPACE_ID)"
-#USAGE flag "--label <text>" help="Tab label (default: the worktree name)"
-#USAGE flag "--env <kv>" var=#true help="KEY=VALUE for the tab and the post-create hook (repeatable)"
-#USAGE flag "--agent-kind <kind>" help="Start this herdr agent kind (for example opencode) in the tab"
-#USAGE flag "--agent-name <name>" help="herdr agent name, [a-z][a-z0-9_-]{0,31}, server-wide"
+#USAGE flag "--open" help="Open the worktree as a linked herdr workspace of the primary workspace, and do nothing more in herdr"
+#USAGE flag "--tab" help="Same as --open --agent-in main: also a worker tab in the primary workspace (refused with --agent-in linked)"
+#USAGE flag "--workspace <label>" help="A check: this herdr workspace (label or id) must be the primary workspace, else new refuses; it never names another"
+#USAGE flag "--label <text>" help="Label of the linked workspace and the worker tab (else var scm_label_pattern, default {name})"
+#USAGE flag "--env <kv>" var=#true help="KEY=VALUE for the post-create hook and the worker tab (repeatable); the linked workspace's own shell does not get it"
+#USAGE flag "--agent-kind <kind>" help="Start this herdr agent kind (for example opencode) in a worker tab; implies --open"
+#USAGE flag "--agent-name <name>" help="herdr agent name, [a-z][a-z0-9_-]{0,31}, server-wide (else var scm_agent_pattern, else derived from the worktree name)"
+#USAGE flag "--agent-in <where>" help="Where the agent runs: linked (a tab of the linked workspace) or main (a tab of the primary workspace); else --tab means main, else var scm_agent_in, else linked"
+#USAGE flag "--task <id>" help="Value of {task} in the label and agent name patterns"
+#USAGE flag "--role <role>" help="Value of {role} in the label and agent name patterns"
 #USAGE flag "--prompt <text>" help="First prompt sent to the agent"
 #USAGE flag "--generic" help="Run even in a repository that defines its own worktree:new or worktree:rm"
 #USAGE flag "--json" help="Print the result as JSON on stdout"
@@ -20,7 +24,13 @@
 # with the tasks scm:worktree:hook:post-create and scm:worktree:hook:incident.
 # Hook protocol: post-create runs inside the new worktree with WT_PATH, WT_BRANCH,
 # WT_NAME, WT_STEM, WT_REPO, WT_ENV_FILE and WT_SOURCE (the main checkout); KEY=VALUE
-# lines it writes to WT_ENV_FILE become tab environment.
+# lines it writes to WT_ENV_FILE become worker tab environment.
+# herdr: everything that can be refused (herdr missing, no primary workspace, a --workspace that is
+# not the primary, the placement, the label and the agent name, a name that is taken) is refused
+# before the first git step; then, after the hook, the linked workspace is opened, the record
+# <gitdir>/herdr-worker is written as soon as it exists and completed as the worker grows, the
+# worker tab is made, the agent started, the first prompt sent. A failure after the worktree
+# exists says what exists and leaves it. Never --trust-repository, never a close.
 # shellcheck shell=bash
 set -euo pipefail
 
@@ -57,6 +67,86 @@ path=${usage_path:-$(scm_worktrees_root)/$name}
 path=${path/#\~/$HOME}
 repo=$(scm_repo_name "$main")
 
+# --- herdr, resolved before anything is created: the refusals come from here, and a call that uses
+# no herdr flag meets none of them, reads no setting of herdr and calls nothing.
+want_herdr='' want_tab='' placement='' primary='' label='' agent='' default_pattern='{name}'
+[[ -z ${usage_open:-}${usage_tab:-}${usage_agent_kind:-} ]] || want_herdr=1
+[[ -z ${usage_tab:-}${usage_agent_kind:-} ]] || want_tab=1
+
+# expand_or_die WHAT VAR PATTERN: the expansion of a label or agent name pattern, or a refusal that names it
+expand_args=("repo=${repo:-$(basename "$main")}" "name=$name" "stem=$stem" "task=${usage_task:-}" "role=${usage_role:-}")
+expand_or_die() {
+  local what=$1 var=$2 pattern=$3 out rc=0
+  out=$(scm_expand_pattern "$pattern" "${expand_args[@]}") || rc=$?
+  case $rc in
+    0) printf '%s' "$out" ;;
+    1) scm_die "the $what pattern '$pattern' (the mise var $var) uses {$out}, so --$out is needed" ;;
+    *) scm_die "the $what pattern '$pattern' (the mise var $var) holds {$out}, which is not a placeholder ({repo}, {name}, {stem}, {task} and {role} are)" ;;
+  esac
+}
+
+agent_in=${usage_agent_in:-}
+if [[ -n $agent_in && $agent_in != linked && $agent_in != main ]]; then
+  scm_die "--agent-in is '$agent_in': it must be linked or main"
+fi
+[[ -z ${usage_tab:-} || $agent_in != linked ]] || scm_die "--tab means --agent-in main, so it cannot be used with --agent-in linked"
+
+if [[ -n $want_herdr ]]; then
+  scm_herdr_available || scm_die "herdr is not available (it is not on PATH), and --open, --agent-kind and --tab need it"
+  primary=$(scm_primary_workspace "$main") || exit 1
+  if [[ -n ${usage_workspace:-} ]]; then
+    given=$(scm_workspace_id "$usage_workspace") || scm_die "herdr workspace '$usage_workspace' not found (or ambiguous, or herdr did not answer)"
+    [[ $given == "$primary" ]] \
+      || scm_die "--workspace '$usage_workspace' is the workspace $given, not the primary workspace $primary of $main: a linked workspace opens under the primary one (name it, or drop --workspace)"
+  fi
+
+  if [[ -n $want_tab ]]; then
+    if [[ -n $agent_in ]]; then
+      placement=$agent_in
+    elif [[ -n ${usage_tab:-} ]]; then
+      placement=main
+    else
+      placement=$(scm_var "$main" scm_agent_in)
+      placement=${placement:-linked}
+      [[ $placement == linked || $placement == main ]] \
+        || scm_die "the mise var scm_agent_in is '$placement': it must be linked or main"
+    fi
+  fi
+
+  if [[ -n ${usage_label:-} ]]; then
+    label=$usage_label
+  else
+    pattern=$(scm_var "$main" scm_label_pattern)
+    label=$(expand_or_die label scm_label_pattern "${pattern:-$default_pattern}")
+  fi
+
+  if [[ -n ${usage_agent_kind:-} ]]; then
+    if [[ -n ${usage_agent_name:-} ]]; then
+      agent=$usage_agent_name
+      scm_valid_agent_name "$agent" || scm_die "bad agent name '$agent': it must match [a-z][a-z0-9_-]{0,31}"
+    else
+      pattern=$(scm_var "$main" scm_agent_pattern)
+      rc=0
+      agent=$(scm_agent_name "$pattern" "${expand_args[@]}") || rc=$?
+      case $rc in
+        0) ;;
+        1) scm_die "the agent name pattern '$pattern' (the mise var scm_agent_pattern) uses {$agent}, so --$agent is needed" ;;
+        2) scm_die "the agent name pattern '$pattern' (the mise var scm_agent_pattern) holds {$agent}, which is not a placeholder ({repo}, {name}, {stem}, {task} and {role} are)" ;;
+        *) scm_die "the agent name pattern '$pattern' (the mise var scm_agent_pattern) made '$agent', which is not a herdr agent name ([a-z][a-z0-9_-]{0,31})" ;;
+      esac
+    fi
+    # A name that a live agent holds is refused now, not when the agent starts: by then the worktree
+    # and the workspace exist. A herdr that cannot answer refuses as well.
+    rc=0
+    scm_agent_taken "$agent" || rc=$?
+    case $rc in
+      0) scm_die "a herdr agent named '$agent' already exists (pick another --agent-name)" ;;
+      1) ;;
+      *) exit 1 ;;
+    esac
+  fi
+fi
+
 # Refuse duplicates: nothing is created when anything exists.
 git -C "$main" show-ref --verify --quiet "refs/heads/$branch" && scm_die "branch '$branch' already exists locally"
 git -C "$main" show-ref --verify --quiet "refs/remotes/origin/$branch" && scm_die "branch '$branch' already exists on origin"
@@ -84,7 +174,7 @@ if scm_trusted "$main"; then
   mise trust "$path" >&2
 fi
 
-# Project hook: may write KEY=VALUE lines to WT_ENV_FILE (tab environment).
+# Project hook: may write KEY=VALUE lines to WT_ENV_FILE (worker tab environment).
 env_file=$(mktemp)
 trap 'rm -f "$env_file"' EXIT
 hook_env=("WT_PATH=$path" "WT_BRANCH=$branch" "WT_NAME=$name" "WT_STEM=$stem" "WT_REPO=${repo:-$(basename "$main")}" "WT_ENV_FILE=$env_file" "WT_SOURCE=$main")
@@ -93,44 +183,69 @@ if ! scm_run_hook "$path" scm:worktree:hook:post-create "${hook_env[@]}"; then
   scm_die "post-create hook failed; the worktree is left at $path (remove it with: mise run scm:worktree:rm $stem --force)"
 fi
 
-tab_id='' pane_id='' agent=''
-if [[ -n ${usage_tab:-} ]]; then
-  workspace=${usage_workspace:-${HERDR_WORKSPACE_ID:-}}
-  [[ -n $workspace ]] || scm_die "--tab needs --workspace or HERDR_WORKSPACE_ID"
-  workspace=$(scm_workspace_id "$workspace") || scm_die "herdr workspace '$workspace' not found (or ambiguous)"
-  tab_env=()
-  for kv in "${env_pairs[@]}"; do tab_env+=(--env "$kv"); done
-  while IFS= read -r kv; do
-    [[ $kv == *=* ]] && tab_env+=(--env "$kv")
-  done <"$env_file"
-  created=$(herdr tab create --workspace "$workspace" --cwd "$path" --label "${usage_label:-$name}" "${tab_env[@]}" --no-focus) \
-    || scm_die "herdr could not create the tab (the worktree exists at $path)"
-  tab_id=$(jq -r '.result.tab.tab_id' <<<"$created")
-  pane_id=$(jq -r '.result.root_pane.pane_id' <<<"$created")
-  printf '%s\n' "$tab_id" >"$(scm_tab_file "$path")"
-  scm_info "tab: $tab_id (pane $pane_id)"
+workspace='' tab_id='' pane_id='' agent_started=''
+# record: the worker record as it stands, written again at each step so that a failure leaves what
+# exists on record (rm finds the linked workspace by its path once the record says the tasks made it)
+record() {
+  scm_worker_write "$path" "agent=$agent_started" "placement=$placement_made" "label=$label" \
+    "workspace=$workspace" "primary=$primary" "tab=$tab_id" \
+    || scm_die "could not write the worker record of $path (the worktree and, if any, its workspace exist)"
+}
+placement_made=''
 
-  if [[ -n ${usage_agent_kind:-} ]]; then
-    agent=${usage_agent_name:-}
-    if [[ -z $agent ]]; then
-      agent=$(tr '[:upper:]' '[:lower:]' <<<"$name" | tr -c 'a-z0-9_\n-' '-' | cut -c1-32)
-      [[ $agent =~ ^[a-z] ]] || agent="w-$agent"
-      agent=${agent:0:32}
+if [[ -n $want_herdr ]]; then
+  # What exists when herdr fails from here on, for the message.
+  left="the worktree exists at $path ($branch)"
+  if ! opened=$(herdr worktree open --workspace "$primary" --path "$path" --label "$label" --no-focus 2>&1); then
+    scm_die "herdr could not open the worktree as a workspace: ${opened:-no message}; $left (the tasks never pass --trust-repository: if herdr asks for it, decide in herdr and open the worktree by hand)"
+  fi
+  # The workspace is open: record it before anything else can fail (the id is read back below).
+  record
+  workspace=$(scm_worktree_workspace "$main" "$path") \
+    || scm_die "herdr opened a workspace on the worktree but could not tell which one; $left, with a workspace open on it (find it with: herdr worktree list --cwd $main)"
+  record
+  scm_info "workspace: $workspace (label $label, under $primary)"
+
+  if [[ -n $want_tab ]]; then
+    tab_workspace=$workspace
+    [[ $placement != main ]] || tab_workspace=$primary
+    left="$left, its workspace $workspace is open"
+    tab_env=()
+    for kv in "${env_pairs[@]}"; do tab_env+=(--env "$kv"); done
+    while IFS= read -r kv; do
+      [[ $kv == *=* ]] && tab_env+=(--env "$kv")
+    done <"$env_file"
+    created=$(herdr tab create --workspace "$tab_workspace" --cwd "$path" --label "$label" "${tab_env[@]}" --no-focus) \
+      || scm_die "herdr could not create the worker tab in $tab_workspace; $left"
+    tab_id=$(jq -r '.result.tab.tab_id // empty' <<<"$created" 2>/dev/null) || tab_id=''
+    pane_id=$(jq -r '.result.root_pane.pane_id // empty' <<<"$created" 2>/dev/null) || pane_id=''
+    if [[ -z $tab_id || -z $pane_id ]]; then
+      tab_id='' pane_id=''
+      scm_die "herdr answered the tab creation with something that has no tab or pane id; $left, and a worker tab may exist in $tab_workspace"
     fi
-    [[ $agent =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || scm_die "bad agent name '$agent'"
-    scm_start_agent "$agent" "$usage_agent_kind" "$pane_id" "${agent_args[@]}" \
-      || scm_die "herdr could not start agent '$agent' (the worktree and tab $tab_id are left in place)"
-    scm_info "agent: $agent ($usage_agent_kind ${agent_args[*]})"
-    if [[ -n ${usage_prompt:-} ]]; then
-      scm_prompt_agent "$agent" "$usage_prompt" || scm_warn "could not send the prompt to '$agent' (it is running; send it by hand)"
+    placement_made=$placement
+    printf '%s\n' "$tab_id" >"$(scm_tab_file "$path")"
+    record
+    scm_info "tab: $tab_id (pane $pane_id)"
+
+    if [[ -n ${usage_agent_kind:-} ]]; then
+      left="$left, its worker tab $tab_id exists"
+      scm_start_agent "$agent" "$usage_agent_kind" "$pane_id" "${agent_args[@]}" \
+        || scm_die "herdr could not start agent '$agent'; $left"
+      agent_started=$agent
+      record
+      scm_info "agent: $agent ($usage_agent_kind ${agent_args[*]})"
+      if [[ -n ${usage_prompt:-} ]]; then
+        scm_prompt_agent "$agent" "$usage_prompt" || scm_warn "could not send the prompt to '$agent' (it is running; send it by hand)"
+      fi
     fi
   fi
 fi
 
 if [[ -n ${usage_json:-} ]]; then
   jq -n --arg path "$path" --arg branch "$branch" --arg name "$name" --arg tab "$tab_id" \
-    --arg pane "$pane_id" --arg agent "$agent" \
-    '{path: $path, branch: $branch, name: $name, tab: $tab, pane: $pane, agent: $agent}'
+    --arg pane "$pane_id" --arg agent "$agent_started" --arg workspace "$workspace" --arg placement "$placement_made" \
+    '{path: $path, branch: $branch, name: $name, tab: $tab, pane: $pane, agent: $agent, workspace: $workspace, placement: $placement}'
 else
   printf '%s\n' "$path"
 fi
