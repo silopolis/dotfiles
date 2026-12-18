@@ -45,6 +45,48 @@ scm_var() {
   mise -C "$1" vars --json 2>/dev/null | jq -r --arg k "$2" '.[$k] // empty' 2>/dev/null || true
 }
 
+# True when $1 is a valid short branch name: `git check-ref-format --branch` (which refuses a
+# leading dash and would expand @{-1}) and the refs/heads/ form (which refuses @{ anywhere).
+scm_valid_branch_name() {
+  git check-ref-format --branch "$1" >/dev/null 2>&1 && git check-ref-format "refs/heads/$1" >/dev/null 2>&1
+}
+
+# The integration branch of the project at $1, the branch that task branches merge into: the
+# mise var scm_integration_branch (a project value wins over a global one), default main.
+# A value that is not a valid branch name is refused (status 1, naming the variable). The
+# message goes to standard error, so a caller in $(...) still shows it: `ref=$(...) || exit 1`.
+scm_integration_branch() { # main
+  local branch
+  branch=$(scm_var "$1" scm_integration_branch)
+  branch=${branch:-main}
+  if ! scm_valid_branch_name "$branch"; then
+    echo "error: the mise var scm_integration_branch is '$branch', which is not a valid branch name" >&2
+    return 1
+  fi
+  printf '%s' "$branch"
+}
+
+# Status 0 when the integration branch is merged and read locally, to be pushed later: the
+# mise var scm_integration_local is true or 1; anything else, or unset, means origin/<branch>.
+scm_integration_local() { # main
+  case $(scm_var "$1" scm_integration_local) in
+    true | 1) return 0 ;;
+  esac
+  return 1
+}
+
+# The integration ref of the project at $1: origin/<branch>, or <branch> when it is local.
+# Status 1 (and a message) when the branch name is invalid.
+scm_integration_ref() { # main
+  local branch
+  branch=$(scm_integration_branch "$1") || return 1
+  if scm_integration_local "$1"; then
+    printf '%s' "$branch"
+  else
+    printf 'origin/%s' "$branch"
+  fi
+}
+
 # Repository name from the origin URL of $1 (empty without origin).
 scm_repo_name() {
   local url name
@@ -112,17 +154,22 @@ scm_own_commits() { # main path branch
 }
 
 # Whether the branch $2 of the repository $1 is merged; prints the proof. Proofs, in order:
-# its tip is an ancestor of origin/main or of one of the extra refs; else GitHub has a merged
-# pull request from that branch into main whose head commit is the local tip (squash and
-# rebase merges). The tip must match, so commits added after the merge keep the branch, and
-# a pull request from a fork that reuses the branch name does not count.
+# its tip is an ancestor of the integration ref (scm_integration_ref) or of one of the extra
+# refs, and the proof names the ref that matched (in origin/dev, in dev, in HEAD); else GitHub
+# has a merged pull request from that branch into the integration branch whose head commit is
+# the local tip (squash and rebase merges). The tip must match, so commits added after the
+# merge keep the branch, and a pull request from a fork that reuses the branch name does not
+# count. A bad integration setting is status 1 with its message: callers check it first
+# (`scm_integration_ref "$main" >/dev/null || exit 1`), since $(...) hides an exit.
 # Status 0: merged; 1: not merged; 2: not merged by git, and the pull request lookup was not
 # available (gh missing, offline, not logged in, not a GitHub repository).
 scm_merged() { # main branch [extra-ref...]
-  local main=$1 branch=$2 tip ref prs number
+  local main=$1 branch=$2 tip ref prs number integration ibranch
   shift 2
+  integration=$(scm_integration_ref "$main") || return 1
+  ibranch=$(scm_integration_branch "$main") || return 1
   tip=$(git -C "$main" rev-parse --verify --quiet "refs/heads/$branch^{commit}") || return 1
-  for ref in origin/main "$@"; do
+  for ref in "$integration" "$@"; do
     git -C "$main" rev-parse --verify --quiet "$ref^{commit}" >/dev/null || continue
     if git -C "$main" merge-base --is-ancestor "$tip" "$ref"; then
       printf 'in %s\n' "$ref"
@@ -130,7 +177,7 @@ scm_merged() { # main branch [extra-ref...]
     fi
   done
   command -v gh >/dev/null 2>&1 || return 2
-  prs=$(cd "$main" && timeout 15 gh pr list --head "$branch" --base main --state merged \
+  prs=$(cd "$main" && timeout 15 gh pr list --head "$branch" --base "$ibranch" --state merged \
     --json number,headRefOid </dev/null 2>/dev/null) || return 2
   number=$(jq -r --arg tip "$tip" 'first(.[] | select(.headRefOid == $tip) | .number) // empty' \
     <<<"$prs" 2>/dev/null) || return 2

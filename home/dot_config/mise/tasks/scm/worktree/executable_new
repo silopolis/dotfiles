@@ -2,7 +2,7 @@
 #MISE description="Create a git worktree for a new branch, optionally with a herdr tab and an agent"
 #MISE alias="scm:wt:new"
 #USAGE arg "<branch>" help="New branch, <type>/<name>; the worktree directory is <prefix>-<name>"
-#USAGE flag "--base <ref>" default="origin/main" help="Commit the branch starts from"
+#USAGE flag "--base <ref>" help="Commit the branch starts from (default: the integration ref, origin/main unless the mise vars scm_integration_branch and scm_integration_local say otherwise)"
 #USAGE flag "--path <dir>" help="Worktree directory (default: $WORKTREES_ROOT or ~/Work/trees, then <prefix>-<name>)"
 #USAGE flag "--prefix <prefix>" help="Name prefix (else $WORKTREES_PREFIX, var scm_worktrees_prefix, {repo})"
 #USAGE flag "--tab" help="Open a herdr tab in the worktree"
@@ -27,7 +27,7 @@ set -euo pipefail
 source "${MISE_CONFIG_DIR:-$HOME/.config/mise}/lib/scm.sh"
 
 branch=${usage_branch:?}
-base=${usage_base:-origin/main}
+base=${usage_base:-}
 env_pairs=()
 agent_args=()
 [[ -n ${usage_env:-} ]] && eval "env_pairs=(${usage_env})"
@@ -36,6 +36,10 @@ agent_args=()
 src=$(scm_origin_dir)
 main=$(scm_preflight "$src")
 scm_require_trusted "$main" "so its project hooks and settings cannot be found"
+
+# The flag wins; else the integration ref of the project (a bad setting is refused here, before
+# anything is created, and one that --base overrides is never read).
+[[ -n $base ]] || base=$(scm_integration_ref "$main") || exit 1
 
 if [[ -z ${usage_generic:-} ]]; then
   for own in worktree:new worktree:rm; do

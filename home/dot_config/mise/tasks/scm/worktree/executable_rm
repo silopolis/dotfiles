@@ -35,10 +35,12 @@ if [[ -z $force ]]; then
     scm_die "worktree $path has uncommitted or untracked files (commit them, or use --force to discard)"
   fi
   if [[ -n $branch ]]; then
-    # Merged into origin/main, into the main checkout's HEAD, or through a merged pull request.
+    # Merged into the integration ref, into the main checkout's HEAD, or through a merged pull
+    # request. A bad integration setting is refused here; --force reads no integration setting.
+    integ_ref=$(scm_integration_ref "$main") || exit 1
     rc=0
     scm_merged "$main" "$branch" HEAD >/dev/null || rc=$?
-    ((rc == 0)) || scm_die "branch '$branch' has commits that are not in origin/main and no merged pull request with the same head$(scm_merged_hint "$rc") (merge it first, or use --force to discard)"
+    ((rc == 0)) || scm_die "branch '$branch' has commits that are not in $integ_ref and no merged pull request with the same head$(scm_merged_hint "$rc") (merge it first, or use --force to discard)"
   fi
 fi
 

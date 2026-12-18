@@ -310,4 +310,15 @@ Part 1 (the harness, the fakes and the 20 existing scenarios):
   So group 12 applies the helper, the five tasks and these five directories with `chezmoi apply --exclude=scripts`, and the test is then green; nothing is applied to make it green earlier.
 - The scenarios of the unchanged spec say `rg` and `/tmp/opencode`; the tests use `grep -F` (`rg` is a mise shim, not a tool the suite resolves) and the test's own temporary directory.
 
+Part 2 (the git side: groups 3, 4 and 5):
+
+- Group 3, the scenario "The default is main" is stated through the `against` key of `ls --json`, and `ls` is group 9: `scm-worktree-integration.bats` proves the default on `scm_integration_branch`, `scm_integration_local` and `scm_integration_ref` (`main`, not local, `origin/main`) and on the base of `new`; the `ls` form is to be added to task 9.1.
+- A setting is read only where something needs it, so a bad `scm_integration_branch` is refused "before anything is created or removed" where a ref is wanted, and not elsewhere: `new` does not read it when `--base` is given (decision 10: the callers that pass `--base` keep working whatever the setting says), and `rm --force` without a kept-branch pattern reads no integration setting (the forced removal stays the way out of a broken configuration).
+  `new` without `--base`, `done` (target and `--all-merged`), `rm` without `--force`, and `scm_merged` refuse it, naming `scm_integration_branch`.
+- `scm_valid_branch_name` is `git check-ref-format --branch` and also `git check-ref-format refs/heads/<name>`: the first accepts `@{-1}` in a repository that has a previous branch, the second refuses `@{`.
+- `scm_merged` resolves the integration ref and branch itself (one `scm_var` per variable, so three `mise vars` calls per proof), so its signature is unchanged; it returns 1 on a bad setting, which a `$(...)` caller cannot tell from "not merged", so each task resolves the ref in its own shell first (`ref=$(scm_integration_ref "$main") || exit 1`).
+- `done` and `rm` read the setting of the main checkout with `scm_var`, which prints nothing for an untrusted configuration (`mise vars` fails): for such a repository the ref falls back to `origin/main` silently, where `new` refuses an untrusted main checkout.
+  This is not changed here (a refusal would be a new rule for `done` and `rm`, which today never read the project's settings); the live check may want to see it.
+- The messages: `done` says "the integration ref '<ref>' does not exist (the mise vars scm_integration_branch and scm_integration_local decide which ref it is)" and "could not fetch origin; checking against the local <ref>"; `rm` and `done` say "not in <ref>".
+
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->

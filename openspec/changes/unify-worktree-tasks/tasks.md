@@ -23,13 +23,13 @@ The safety net first: the helper and the five tasks are rewritten by the groups 
 
 ## 3. The integration ref
 
-- [ ] 3.1 `tests/unit/scm-worktree-integration.bats`, failing: the scenarios of "The integration ref comes from project settings", "A base that does not exist", "The proof names the ref" (`tests/run.sh tests/unit/scm-worktree-integration.bats` fails on the current tasks)
-- [ ] 3.2 `scm.sh`: `scm_integration_branch`, `scm_integration_local` (true or 1) and `scm_integration_ref`, read with `scm_var`, the branch checked with `git check-ref-format --branch`, a bad value refused naming `scm_integration_branch` (the scenarios "The default is main", "A bad branch name is refused")
-- [ ] 3.3 `scm_merged`: ancestry against `scm_integration_ref`, then the extra refs; `gh pr list --head <branch> --base <integration branch>`; the proof text names the ref (the scenarios "Merge proof against the integration branch", "The pull request proof names the integration branch")
-- [ ] 3.4 `new`: take `default="origin/main"` out of the `#USAGE` line of `--base`, default the base to `scm_integration_ref`, keep the fetch for `origin/*` only, check that the base exists, refresh the help text (the scenarios "The integration branch comes from a project setting", "The flag still wins", "A global setting is the default of every repository", "A local integration branch", "A base that does not exist")
-- [ ] 3.5 `done` and `rm`: no fetch when the ref is local, the existence check and every message name the ref (the scenarios "A local merge is cleaned without a push", "A missing integration ref is refused", "The proof names the ref")
-- [ ] 3.6 Mutant `scm-integration-ignored`: a row of `tests/mutants/README.md` and `tests/mutants/scm/integration-ignored.sed` on `home/dot_config/mise/lib/scm.sh` (`scm_integration_ref` always prints `origin/main`); the integration tests fail, at least as many as the row says (`tests/mutants/run.sh scm-integration-ignored`)
-- [ ] 3.7 `tests/run.sh tests/unit/scm-worktree-*.bats` is green; `shellcheck -x` clean on `scm.sh` and the tasks; commit group 3 (`mise run test`)
+- [x] 3.1 `tests/unit/scm-worktree-integration.bats`, failing: the scenarios of "The integration ref comes from project settings", "A base that does not exist", "The proof names the ref" (`tests/run.sh tests/unit/scm-worktree-integration.bats` fails on the current tasks)
+- [x] 3.2 `scm.sh`: `scm_integration_branch`, `scm_integration_local` (true or 1) and `scm_integration_ref`, read with `scm_var`, the branch checked with `git check-ref-format --branch`, a bad value refused naming `scm_integration_branch` (the scenarios "The default is main", "A bad branch name is refused")
+- [x] 3.3 `scm_merged`: ancestry against `scm_integration_ref`, then the extra refs; `gh pr list --head <branch> --base <integration branch>`; the proof text names the ref (the scenarios "Merge proof against the integration branch", "The pull request proof names the integration branch")
+- [x] 3.4 `new`: take `default="origin/main"` out of the `#USAGE` line of `--base`, default the base to `scm_integration_ref`, keep the fetch for `origin/*` only, check that the base exists, refresh the help text (the scenarios "The integration branch comes from a project setting", "The flag still wins", "A global setting is the default of every repository", "A local integration branch", "A base that does not exist")
+- [x] 3.5 `done` and `rm`: no fetch when the ref is local, the existence check and every message name the ref (the scenarios "A local merge is cleaned without a push", "A missing integration ref is refused", "The proof names the ref")
+- [x] 3.6 Mutant `scm-integration-ignored`: a row of `tests/mutants/README.md` and `tests/mutants/scm/integration-ignored.sed` on `home/dot_config/mise/lib/scm.sh` (`scm_integration_ref` always prints `origin/main`); the integration tests fail, at least as many as the row says (`tests/mutants/run.sh scm-integration-ignored`)
+- [x] 3.7 `tests/run.sh tests/unit/scm-worktree-*.bats` is green; `shellcheck -x` clean on `scm.sh` and the tasks; commit group 3 (`mise run test`)
 
 ## 4. Hooks and WT_FORCE
 

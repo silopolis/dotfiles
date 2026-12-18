@@ -33,6 +33,7 @@ Expected failures: `exactly N` for a mutant whose failures are counted one by on
 | env-history-merge-unchecked | tests/unit/history.bats | home/dot_config/shell/rc.d/320-shell_history.sh | sed env/history-merge-unchecked.sed | at least 1 |
 | env-umask-in-startup | tests/smoke/environment-umask.bats | home/dot_config/shell/rc.d/020-env_defaults.sh | sed env/umask-in-startup.sed | at least 3 |
 | nvim-dev-no-refusal | tests/unit/nvim-dev.bats | home/dot_local/bin/executable_nvim-dev | sed nvim-dev/no-refusal.sed | exactly 3 |
+| scm-integration-ignored | tests/unit/scm-worktree-integration.bats | home/dot_config/mise/lib/scm.sh | sed scm/integration-ignored.sed | at least 17 |
 
 The wrapper mutant replaces the `opencode` function with `opencode() { command env opencode "$@"; }`, which hands the whole environment to the binary.
 Three checks fail in each of the three shells: the synthetic set is not removed, a variable added later is not removed, and the secret-named names do not disappear from the list of what the stub sees.
@@ -68,5 +69,8 @@ The install-script mutants and what they break:
 
 The development command mutant and what it breaks:
 - `nvim-dev-no-refusal` removes the `exit 1` of `nvim-dev`, so a missing profile prints its message and then starts `nvim` anyway: the three checks of a refusal fail, the missing profile, the dangling symlink and the profile that exists only outside `XDG_CONFIG_HOME` (3).
+
+The global worktree task mutants and what they break (they change `lib/scm.sh` or a task of `home/dot_config/mise/tasks/scm/worktree/`, and run the `scm-worktree-*.bats` files that name the behaviour):
+- `scm-integration-ignored` makes `scm_integration_ref` print `origin/main` and return at once, whatever the project and global settings say: every check that sets `scm_integration_branch` or `scm_integration_local` fails, the base of `new` (project, global and local settings), the proof of `done` and `rm` against `origin/dev` and against a local `dev`, the refusal of a missing or a bad ref, and the messages that name the ref (17).
 
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->

@@ -1,14 +1,17 @@
 #!/usr/bin/env -S usage bash
-#MISE description="Clean up merged worktrees: verify the merge into main (git or a merged pull request), then run scm:worktree:rm"
+#MISE description="Clean up merged worktrees: verify the merge into the integration branch (git or a merged pull request), then run scm:worktree:rm"
 #MISE alias="scm:wt:done"
 #USAGE arg "[target]" help="Stem, name, branch or path; omit with --all-merged"
-#USAGE flag "--all-merged" help="Clean every clean worktree whose branch has commits of its own, merged into main"
+#USAGE flag "--all-merged" help="Clean every clean worktree whose branch has commits of its own, merged into the integration ref (origin/main unless scm_integration_branch and scm_integration_local say otherwise)"
 #USAGE flag "--force" help="Skip the checks of a target and discard (same as scm:worktree:rm --force)"
 #USAGE flag "--keep-tab" help="Do not close the herdr tab"
-# Merged: the branch tip is in origin/main, or GitHub has a merged pull request from the
-# branch into main whose head commit is the local tip (squash and rebase merges).
+# Merged: the branch tip is in the integration ref (origin/main, or origin/<branch> when the
+# mise var scm_integration_branch is set, or the local <branch> when scm_integration_local is
+# true or 1), or GitHub has a merged pull request from the branch into the integration branch
+# whose head commit is the local tip (squash and rebase merges). origin is fetched first,
+# unless the integration ref is local.
 # A branch with no commits of its own since its start is never cleaned as merged: it would
-# look merged, being an ancestor of origin/main; remove it with scm:worktree:rm.
+# look merged, being an ancestor of the integration ref; remove it with scm:worktree:rm.
 # shellcheck shell=bash
 set -euo pipefail
 
@@ -23,8 +26,12 @@ rm_task=$here/rm
 src=$(scm_origin_dir)
 main=$(scm_preflight "$src")
 
-git -C "$main" fetch --quiet origin 2>/dev/null || scm_warn "could not fetch origin; checking against the local origin/main"
-git -C "$main" rev-parse --verify --quiet origin/main >/dev/null || scm_die "origin/main does not exist"
+integ_ref=$(scm_integration_ref "$main") || exit 1
+if ! scm_integration_local "$main"; then
+  git -C "$main" fetch --quiet origin 2>/dev/null || scm_warn "could not fetch origin; checking against the local $integ_ref"
+fi
+git -C "$main" rev-parse --verify --quiet "$integ_ref^{commit}" >/dev/null \
+  || scm_die "the integration ref '$integ_ref' does not exist (the mise vars scm_integration_branch and scm_integration_local decide which ref it is)"
 
 rm_args=(--reason "done")
 [[ -n ${usage_force:-} ]] && rm_args+=(--force)
@@ -60,7 +67,7 @@ if [[ -n ${usage_all_merged:-} ]]; then
             rc=0
             proof=$(scm_merged "$main" "$branch") || rc=$?
             if ((rc != 0)); then
-              skip "$name" "'$branch' is not in origin/main and has no merged pull request with the same head$(scm_merged_hint "$rc")"
+              skip "$name" "'$branch' is not in $integ_ref and has no merged pull request with the same head$(scm_merged_hint "$rc")"
             else
               scm_info "$name: merged ($proof)"
               clean_one "$path" && done_count=$((done_count + 1))
@@ -89,7 +96,7 @@ if [[ -z ${usage_force:-} ]]; then
   ((own != 1)) || scm_die "branch '$branch' has no commits of its own, so there is nothing merged to clean; remove it with: mise run scm:worktree:rm $(basename "$path")"
   rc=0
   proof=$(scm_merged "$main" "$branch") || rc=$?
-  ((rc == 0)) || scm_die "branch '$branch' is not in origin/main and has no merged pull request with the same head$(scm_merged_hint "$rc"): merge it first (or use --force to discard)"
+  ((rc == 0)) || scm_die "branch '$branch' is not in $integ_ref and has no merged pull request with the same head$(scm_merged_hint "$rc"): merge it first (or use --force to discard)"
   scm_info "$(basename "$path"): merged ($proof)"
 fi
 clean_one "$path"
