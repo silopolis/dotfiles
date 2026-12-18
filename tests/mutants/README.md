@@ -35,6 +35,7 @@ Expected failures: `exactly N` for a mutant whose failures are counted one by on
 | nvim-dev-no-refusal | tests/unit/nvim-dev.bats | home/dot_local/bin/executable_nvim-dev | sed nvim-dev/no-refusal.sed | exactly 3 |
 | scm-integration-ignored | tests/unit/scm-worktree-integration.bats | home/dot_config/mise/lib/scm.sh | sed scm/integration-ignored.sed | at least 17 |
 | scm-force-always | tests/unit/scm-worktree-hooks.bats | home/dot_config/mise/lib/scm.sh | sed scm/force-always.sed | at least 4 |
+| scm-rename-skipped | tests/unit/scm-worktree-keep.bats | home/dot_config/mise/tasks/scm/worktree/executable_rm | sed scm/rename-skipped.sed | at least 12 |
 
 The wrapper mutant replaces the `opencode` function with `opencode() { command env opencode "$@"; }`, which hands the whole environment to the binary.
 Three checks fail in each of the three shells: the synthetic set is not removed, a variable added later is not removed, and the secret-named names do not disappear from the list of what the stub sees.
@@ -74,5 +75,6 @@ The development command mutant and what it breaks:
 The global worktree task mutants and what they break (they change `lib/scm.sh` or a task of `home/dot_config/mise/tasks/scm/worktree/`, and run the `scm-worktree-*.bats` files that name the behaviour):
 - `scm-integration-ignored` makes `scm_integration_ref` print `origin/main` and return at once, whatever the project and global settings say: every check that sets `scm_integration_branch` or `scm_integration_local` fails, the base of `new` (project, global and local settings), the proof of `done` and `rm` against `origin/dev` and against a local `dev`, the refusal of a missing or a bad ref, and the messages that name the ref (17).
 - `scm-force-always` makes `scm_removal_env` add `WT_FORCE=1` whether or not the removal is forced, so the hooks of a normal removal see a forced one: the two checks of the nine variables (no `WT_FORCE` among them), the check of a normal removal and the check of a `done` without `--force` fail (4); the checks of a forced removal still pass.
+- `scm-rename-skipped` makes `rm` take the deleting branch whatever the pattern says, so a merged branch is deleted although its new name was chosen and checked: every check that expects the kept branch fails, with the project setting, the flag, `done` passing the flag down, `done --all-merged`, a forced removal, the failed-rename warning and the checks that the branch is still checked out while the hooks run (12); the refusals, which stop before the rename, still pass.
 
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->

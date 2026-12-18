@@ -191,6 +191,46 @@ scm_merged_hint() {
   return 0
 }
 
+# Name under which the merged branch $2 of the repository $1 is kept, from the pattern $3:
+# {branch} is the branch (feat/x) and {stem} the part after its first slash, slashes turned
+# into dashes (x), as in the worktree name. Prints the name (status 0). Status 1 and the
+# conflict on standard error when the name cannot be created: a placeholder that is neither
+# of the two is left over, it is not a valid branch name, a branch of that name exists, a
+# branch holds one of its directory parts (merged blocks merged/x), or branches exist below
+# it (merged/x blocks merged). Nothing is created here.
+scm_kept_branch_name() { # main branch pattern
+  local main=$1 branch=$2 name stem parent
+  stem=${branch#*/}
+  stem=${stem//\//-}
+  name=${3//\{branch\}/$branch}
+  name=${name//\{stem\}/$stem}
+  if [[ $name == *[{}]* ]]; then
+    echo "'$name' holds a placeholder that is neither {branch} nor {stem}" >&2
+    return 1
+  fi
+  if ! scm_valid_branch_name "$name"; then
+    echo "'$name' is not a valid branch name" >&2
+    return 1
+  fi
+  if git -C "$main" show-ref --verify --quiet "refs/heads/$name"; then
+    echo "a branch named '$name' already exists" >&2
+    return 1
+  fi
+  parent=$name
+  while [[ $parent == */* ]]; do
+    parent=${parent%/*}
+    if git -C "$main" show-ref --verify --quiet "refs/heads/$parent"; then
+      echo "'$name' cannot be a branch: '$parent' is a branch, not a directory of branch names" >&2
+      return 1
+    fi
+  done
+  if [[ -n $(git -C "$main" for-each-ref --count=1 --format=x "refs/heads/$name") ]]; then
+    echo "'$name' cannot be a branch: branches exist under '$name/'" >&2
+    return 1
+  fi
+  printf '%s' "$name"
+}
+
 # Run the project hook task $2 (if the project at $1 defines it) with the
 # remaining arguments as VAR=value environment entries. Returns the task's status.
 # WT_FORCE is removed from the inherited environment first: only a forced removal sets it

@@ -43,11 +43,11 @@ The safety net first: the helper and the five tasks are rewritten by the groups 
 
 ## 5. A merged branch kept under a rename
 
-- [ ] 5.1 `tests/unit/scm-worktree-keep.bats`, failing: the five scenarios of "A merged branch can be kept under a rename" (`tests/run.sh tests/unit/scm-worktree-keep.bats` fails on the current tasks)
-- [ ] 5.2 `scm.sh`: `scm_kept_branch_name <main> <branch> <pattern>` expands `{branch}` and `{stem}` and checks the name (valid, not an existing branch, no file and directory conflict with existing branch names), printing the conflict when it fails (`tests/run.sh tests/unit/scm-worktree-keep.bats`)
-- [ ] 5.3 `rm` and `done`: the flag `--keep-merged-as <pattern>` (an empty value counts as none), the variable `scm_keep_merged_as`, the name checked before anything is removed, the merge test run once when a pattern is set even with `--force`, `git branch -m` after `git worktree remove`, a failed rename kept as a warning, `done` passes the flag down (`tests/run.sh tests/unit/scm-worktree-keep.bats`)
-- [ ] 5.4 Mutant `scm-rename-skipped`: a row and `tests/mutants/scm/rename-skipped.sed` on `home/dot_config/mise/tasks/scm/worktree/executable_rm` (the branch is deleted as before); the keep scenarios fail (`tests/mutants/run.sh scm-rename-skipped`)
-- [ ] 5.5 Whole suite green; commit group 5 (`mise run test`)
+- [x] 5.1 `tests/unit/scm-worktree-keep.bats`, failing: the five scenarios of "A merged branch can be kept under a rename" (`tests/run.sh tests/unit/scm-worktree-keep.bats` fails on the current tasks)
+- [x] 5.2 `scm.sh`: `scm_kept_branch_name <main> <branch> <pattern>` expands `{branch}` and `{stem}` and checks the name (valid, not an existing branch, no file and directory conflict with existing branch names), printing the conflict when it fails (`tests/run.sh tests/unit/scm-worktree-keep.bats`)
+- [x] 5.3 `rm` and `done`: the flag `--keep-merged-as <pattern>` (an empty value counts as none), the variable `scm_keep_merged_as`, the name checked before anything is removed, the merge test run once when a pattern is set even with `--force`, `git branch -m` after `git worktree remove`, a failed rename kept as a warning, `done` passes the flag down (`tests/run.sh tests/unit/scm-worktree-keep.bats`)
+- [x] 5.4 Mutant `scm-rename-skipped`: a row and `tests/mutants/scm/rename-skipped.sed` on `home/dot_config/mise/tasks/scm/worktree/executable_rm` (the branch is deleted as before); the keep scenarios fail (`tests/mutants/run.sh scm-rename-skipped`)
+- [x] 5.5 Whole suite green; commit group 5 (`mise run test`)
 
 ## 6. Herdr helpers in `scm.sh`
 

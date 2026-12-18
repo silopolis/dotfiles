@@ -4,11 +4,13 @@
 #USAGE arg "<target>" help="Stem, name, branch or path of the worktree"
 #USAGE flag "--force" help="Remove a dirty worktree and discard an unmerged branch; the hooks pre-remove and post-remove then get WT_FORCE=1"
 #USAGE flag "--keep-tab" help="Do not close the herdr tab"
+#USAGE flag "--keep-merged-as <pattern>" help="Keep a merged branch under this name instead of deleting it; {branch} is the branch, {stem} the part after its first slash (else the mise var scm_keep_merged_as; an empty value is the same as no flag)"
 #USAGE flag "--reason <why>" default="rm" hide=#true help="Passed to the hook: rm or done"
 # Order: refuse (dirty, unmerged) -> project hook scm:worktree:hook:pre-remove (inside the
 # worktree; a failure refuses the removal) -> project hook scm:worktree:hook:post-remove
 # (inside the worktree, still trusted; a failure only warns) -> untrust -> git worktree remove
-# -> branch -> prune -> close tab. Both hooks get WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO,
+# -> branch (deleted, or renamed when it is merged and a pattern is set) -> prune -> close tab.
+# Both hooks get WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO,
 # WT_REASON (rm or done), WT_TAB, WT_WORKSPACE and WT_AGENT, and WT_FORCE=1 when --force is given.
 # The remote branch is never touched. Afterwards the source checkout must still have
 # no core.worktree setting (exit status 3 otherwise).
@@ -33,6 +35,7 @@ name=$(basename "$path")
 stem=${branch#*/}
 stem=${stem//\//-}
 
+merged=
 if [[ -z $force ]]; then
   if [[ -n $(git -C "$path" status --porcelain 2>/dev/null) ]]; then
     scm_die "worktree $path has uncommitted or untracked files (commit them, or use --force to discard)"
@@ -44,6 +47,29 @@ if [[ -z $force ]]; then
     rc=0
     scm_merged "$main" "$branch" HEAD >/dev/null || rc=$?
     ((rc == 0)) || scm_die "branch '$branch' has commits that are not in $integ_ref and no merged pull request with the same head$(scm_merged_hint "$rc") (merge it first, or use --force to discard)"
+    merged=1
+  fi
+fi
+
+# A merged branch is kept under another name (--keep-merged-as, else the mise var
+# scm_keep_merged_as) instead of being deleted. With a pattern the merge test runs once, here
+# for a forced removal and above otherwise; a branch that it does not accept is deleted as
+# before. The new name is checked now, before anything is closed or removed.
+kept=
+if [[ -n $branch ]]; then
+  keep_pattern=${usage_keep_merged_as:-}
+  [[ -n $keep_pattern ]] || keep_pattern=$(scm_var "$main" scm_keep_merged_as)
+  if [[ -n $keep_pattern ]]; then
+    if [[ -z $merged ]]; then
+      scm_integration_ref "$main" >/dev/null || exit 1
+      rc=0
+      scm_merged "$main" "$branch" HEAD >/dev/null || rc=$?
+      ((rc != 0)) || merged=1
+    fi
+    if [[ -n $merged ]]; then
+      kept=$(scm_kept_branch_name "$main" "$branch" "$keep_pattern") \
+        || scm_die "the merged branch '$branch' cannot be kept under the pattern '$keep_pattern', so nothing was closed or removed (give another --keep-merged-as, or move the branch that is in the way)"
+    fi
   fi
 fi
 
@@ -76,8 +102,18 @@ if [[ -n $force ]]; then
 else
   git -C "$main" worktree remove "$path" >&2
 fi
+branch_note=${branch:-none}
 if [[ -n $branch ]]; then
-  git -C "$main" branch -D "$branch" >&2 || scm_warn "could not delete local branch '$branch'"
+  if [[ -n $kept ]]; then
+    if git -C "$main" branch -m "$branch" "$kept" >&2; then
+      branch_note="kept as $kept"
+      scm_info "kept branch '$branch' as '$kept'"
+    else
+      scm_warn "could not rename branch '$branch' to '$kept'; it stays under its own name"
+    fi
+  else
+    git -C "$main" branch -D "$branch" >&2 || scm_warn "could not delete local branch '$branch'"
+  fi
 fi
 git -C "$main" worktree prune
 
@@ -90,4 +126,4 @@ if [[ -n $tab_id && -z ${usage_keep_tab:-} ]]; then
 fi
 
 scm_check_source "$main"
-scm_info "removed $path (branch ${branch:-none}); the remote branch is kept"
+scm_info "removed $path (branch $branch_note); the remote branch is kept"

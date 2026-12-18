@@ -5,6 +5,7 @@
 #USAGE flag "--all-merged" help="Clean every clean worktree whose branch has commits of its own, merged into the integration ref (origin/main unless scm_integration_branch and scm_integration_local say otherwise)"
 #USAGE flag "--force" help="Skip the checks of a target and discard (same as scm:worktree:rm --force: the hooks pre-remove and post-remove get WT_FORCE=1); refused with --all-merged"
 #USAGE flag "--keep-tab" help="Do not close the herdr tab"
+#USAGE flag "--keep-merged-as <pattern>" help="Passed to scm:worktree:rm: keep the merged branch under this name ({branch}, {stem}) instead of deleting it (else the mise var scm_keep_merged_as)"
 # Merged: the branch tip is in the integration ref (origin/main, or origin/<branch> when the
 # mise var scm_integration_branch is set, or the local <branch> when scm_integration_local is
 # true or 1), or GitHub has a merged pull request from the branch into the integration branch
@@ -12,6 +13,9 @@
 # unless the integration ref is local.
 # A branch with no commits of its own since its start is never cleaned as merged: it would
 # look merged, being an ancestor of the integration ref; remove it with scm:worktree:rm.
+# --keep-merged-as <pattern> is passed to scm:worktree:rm, which keeps the merged branch under
+# that name ({branch}, {stem}) instead of deleting it (the mise var scm_keep_merged_as is read
+# there when the flag is not given).
 # shellcheck shell=bash
 set -euo pipefail
 
@@ -40,6 +44,7 @@ git -C "$main" rev-parse --verify --quiet "$integ_ref^{commit}" >/dev/null \
 rm_args=(--reason "done")
 [[ -n ${usage_force:-} ]] && rm_args+=(--force)
 [[ -n ${usage_keep_tab:-} ]] && rm_args+=(--keep-tab)
+[[ -n ${usage_keep_merged_as:-} ]] && rm_args+=(--keep-merged-as "$usage_keep_merged_as")
 
 clean_one() { # path
   "$rm_task" "$1" "${rm_args[@]}" </dev/null
