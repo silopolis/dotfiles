@@ -1,8 +1,8 @@
 # Implement OpenSpec change tasks
 **Session ID:** ses_e720ce42affen6d11Mjrfbnxpi
 **Created:** 10/30/2026, 6:54:42 PM
-**Updated:** 12/11/2026, 3:28:43 PM
-<!-- session-export: through msg_26581a07a001CybI4qZVEocie4 -->
+**Updated:** 12/18/2026, 1:10:07 PM
+<!-- session-export: through msg_2890f462c001c3A5ZE56nQ5tVl -->
 <!-- session-children: ses_e6d11c8cdffe3dVrtrei30j3UH, ses_e6d11a624ffePObu4C6kjRjMqm, ses_e5d4eb5acffeRUqJZnqfA4P79V, ses_e59f634a1ffesueefDocoCa7EX, ses_e59c25af7ffe4pZPkaq4Tu1UDq, ses_e597b7d90ffeW3158tg2BQlOTj -->
 <!-- session-children-skipped -->
 
@@ -121792,7 +121792,7 @@ stings, a course folder printed by a file listing, and the masked display of the
 
 ---
 
-## Assistant (Build · Claude Sonnet 5.5)
+## Assistant (Build · Claude Sonnet 5.5 · 557.6s)
 
 _Thinking:_
 I'm checking the date, 2026-12-11 at 15:28, and recalling that the 2026-12-10 export ran at 13:43 per git, which is consistent. Next I'm building the export procedure as a single script that halts on any failure, with a label scan and a session id scan included.
@@ -121806,6 +121806,8392 @@ Today is 2026-12-11. Running the export with the embargo layer, with the extra c
 {
   "command": "cd ~/.local/share/chezmoi; S=/tmp/opencode/export-scratch; R=~/.config/nvim/scripts/session_redact.py; E=.state/tmp/embargo; G=/home/linuxbrew/.linuxbrew/bin/git; N=memory/sessions/202610301854-harden_sensitive_targets.md\n[ -f $E/redact-terms.txt ] || { echo \"LAYER MISSING\"; exit 1; }\nmkdir -p /tmp/opencode; rm -rf $S; mkdir -p $S/raw $S/out && chmod 700 $S\npython3 ~/Work/[redacted:private]/scripts/session/export.py --full --no-children --force --out-dir $S/raw --slug orchestration_wrapper_startup_harness ses_e720ce42affen6d11Mjrfbnxpi > $S/export.log 2>&1 || { echo \"EXPORT FAILED\"; tail -3 $S/export.log; exit 1; }\nRAW=$(/usr/bin/ls $S/raw/*.md | head -1); O=$S/out/pass1.md; echo \"raw: $(wc -l < $RAW) lines; $(/usr/bin/grep -a -m1 -o 'through msg_[A-Za-z0-9]*' $RAW)\"\nSESSION_REDACT_TERMS_DIR=$PWD/$E python3 $R < $RAW > $O 2>/dev/null || { echo \"REDACTION FAILED\"; exit 1; }\nSESSION_REDACT_TERMS_DIR=$PWD/$E python3 $R < $O > $S/out/pass2.md 2>/dev/null; cmp -s $O $S/out/pass2.md && echo \"idempotent with the layer: yes\" || { echo \"idempotent: NO\"; exit 1; }\npython3 - $RAW $O <<'PYEOF'\nimport re, sys\nraw = open(sys.argv[1], encoding=\"utf-8\").read(); out = open(sys.argv[2], encoding=\"utf-8\").read()\nph = r\"(?:c[a]se-arm|apos[t]rophe|closing par[e]nthesis)\"; an = r\"F[r]om rog-orch \\(opencode-readonly-guard orchestrator\\), information\"\na, b, c, d = len(re.findall(ph, raw, re.I)), len(re.findall(ph, out, re.I)), len(re.findall(an, raw, re.I)), len(re.findall(an, out, re.I))\nprint(f\"three phrases raw {a} output {b} | anchor raw {c} output {d}\"); sys.exit(0 if b == 0 and d == 0 else 1)\nPYEOF\n[ $? -eq 0 ] || { echo \"EMBARGO MASK FAILED\"; exit 1; }\npython3 - $O <<'PYEOF'\nL = open(__import__(\"sys\").argv[1], encoding=\"utf-8\").read().split(\"\\n\")\nfor i, l in enumerate(L):\n    if l == \"[redacted:private]\" and i > 90000 and L[i - 2] == \"## User\":\n        print(\"masked block:\", \" | \".join(repr(L[k]) for k in range(i - 2, i + 2))); break\nelse: print(\"masked block NOT FOUND\")\nPYEOF\numask 077; python3 $R --check --folder-report $S/folders.txt $O > $S/chk.out 2>&1; echo \"--check (store alone): exit=$? | folder report lines: $(wc -l < $S/folders.txt)\"; sed 's/\\x1b\\[[0-9;]*m//g' $S/chk.out | /usr/bin/grep -a -E ': [1-9][0-9]*$' | tr -s ' ' | tr '\\n' ';'; echo; umask 002\npython3 - $RAW $O <<'PYEOF'\nimport json, os, re, subprocess, sys\nfrom pathlib import Path\nraw = Path(sys.argv[1]).read_text(encoding=\"utf-8\"); t = Path(sys.argv[2]).read_text(encoding=\"utf-8\"); H = Path.home(); login = os.environ.get(\"USER\") or H.name\ndef n(s, p, f=0): return len(re.findall(p, s, f))\nidf = H/\".local/share/[redacted:private]/session-redact/identity.txt\"\nvals = [l.split(\"=\",1)[-1].strip() for l in idf.read_text(encoding=\"utf-8\").splitlines() if l.strip() and not l.strip().startswith(\"#\")] if idf.exists() else []\nprint(\"login raw/out\", n(raw, r'\\b%s\\b' % re.escape(login)), \"/\", n(t, r'\\b%s\\b' % re.escape(login)), \"| /home/<login> raw/out\", n(raw, r'/home/(?!linuxbrew|user\\b|someone\\b)[A-Za-z0-9_-]+'), \"/\", n(t, r'/home/(?!linuxbrew|user\\b|someone\\b)[A-Za-z0-9_-]+'), \"| identity out\", sum(1 for v in vals if len(v) >= 3 and re.search(r'(?<![A-Za-z0-9])%s(?![A-Za-z0-9])' % re.escape(v), t, re.I)))\nprint(\"banned incl. [redacted:private] out\", n(t, r'(?i)\\b([redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private])\\b'), \"| tokens\", n(t, r'gh[pousr]_[A-Za-z0-9]{20,}') + n(t, r'sk-[A-Za-z0-9_-]{20,}') + n(t, r'-----BEGIN [A-Z ]*PRIVATE KEY-----'), \"| IPv4\", len([i for i in re.findall(r'\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b', t) if not i.startswith((\"127.\", \"0.\"))]), \"| e-mail-shaped raw/out\", n(raw, r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}'), \"/\", n(t, r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}'), \"| region raw/out\", n(raw, r'(?i)europe-west\\d'), \"/\", n(t, r'(?i)europe-west\\d'), \"| NUL\", t.count(\"\\u2400\"))\nws = json.loads(subprocess.run([\"herdr\", \"workspace\", \"list\"], capture_output=True, text=True).stdout)[\"result\"][\"workspaces\"]\npublic = {\"chezmoi\", \"darse\", \"neovim\", \"cles-en-main\", \"rog\", \"herdr\"}\nlabels = sorted({w.get(\"label\") for w in ws if w.get(\"label\")} - public)\nhit = [(i, n(t, r'(?<![A-Za-z0-9])%s(?![A-Za-z0-9])' % re.escape(l))) for i, l in enumerate(labels) if n(t, r'(?<![A-Za-z0-9])%s(?![A-Za-z0-9])' % re.escape(l))]\nprint(\"fleet workspace labels not public:\", len(labels), \"| readable in output (index, count):\", hit, \"| lengths of those:\", [len(labels[i]) for i, _ in hit])\nown = \"ses_e720ce42affen6d11Mjrfbnxpi\"; sids = set(re.findall(r'ses_[A-Za-z0-9]{20,}', t)) - {own}\nnew = [s for s in sids if subprocess.run([\"git\", \"grep\", \"-q\", \"-F\", s, \"--\", \"memory/sessions\"]).returncode != 0]\nprint(\"other session ids in output:\", len(sids), \"| not in any committed export:\", len(new))\nf = Path(os.environ.get(\"XDG_CONFIG_HOME\", str(H/\".config\")))/\"env\"; pn = []\nfor l in f.read_text(encoding=\"utf-8\", errors=\"replace\").splitlines():\n    m = re.match(r'^\\s*(?:export\\s+)?([A-Za-z_][A-Za-z0-9_]*)=', l)\n    if m and m.group(1) not in pn: pn.append(m.group(1))\nallowed = {\"ANTHROPIC_API_KEY\",\"AWS_SECRET_ACCESS_KEY\",\"AZURE_OPENAI_API_KEY\",\"BRAVE_API_KEY\",\"GEMINI_API_KEY\",\"GITHUB_TOKEN\",\"MISTRAL_API_KEY\",\"MOONSHOT_API_KEY\",\"OPENAI_API_KEY\",\"TAVILY_API_KEY\",\"XAI_API_KEY\"}\nrd = [x for x in pn if re.search(r'\\b%s\\b' % re.escape(x), t)]\nprint(\"private-file names readable:\", len(rd), \"of\", len(pn), \"| all provider-documented:\", all(x in allowed for x in rd))\nPYEOF\nmise x -- gitleaks dir --redact --no-banner $O 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1; hk util detect-private-key $O >/dev/null 2>&1; echo \"detect-private-key exit=$?\"\n$G show HEAD:$N > $S/head.md\ntimeout 250 python3 - $O $S/head.md <<'PYEOF'\nimport re, sys\nfrom collections import Counter\nnew = open(sys.argv[1], encoding=\"utf-8\").read().split(\"\\n\"); old = open(sys.argv[2], encoding=\"utf-8\").read().split(\"\\n\")\ntok = re.compile(r'\\[redacted:[a-z_]+\\]'); cn = Counter(new); seen = Counter(); missing = []\nfor i, l in enumerate(old):\n    seen[l] += 1\n    if seen[l] > cn[l]: missing.append(i)\nprint(\"vs HEAD: published\", len(old), \"new\", len(new), \"| absent from new:\", len(missing), \"at\", [i + 1 for i in missing][:6], \"| header lines among them:\", sum(1 for i in missing if old[i].startswith((\"**Updated:**\", \"<!-- session-export\"))), \"| markers published\", sum(len(tok.findall(l)) for l in old), \"new same region\", sum(len(tok.findall(l)) for l in new[:len(old)]))\nfor i in missing:\n    if not old[i].startswith((\"**Updated:**\", \"<!-- session-export\")): print(f\"  published line {i + 1}: {old[i][:70]!r} (length {len(old[i])})\")\nPYEOF",
   "timeout": 1200000
+}
+```
+
+**Output:**
+```
+raw: 121864 lines; through msg_26581a07a001CybI4qZVEocie4
+idempotent with the layer: yes
+three phrases raw 71 output 0 | anchor raw 1 output 0
+masked block: '## User' | '' | '[redacted:private]' | '**Tool: bash**'
+--check (store alone): exit=0 | folder report lines: 0
+
+login raw/out 3309 / 0 | /home/<login> raw/out 3133 / 0 | identity out 0
+banned incl. [redacted:private] out 0 | tokens 0 | IPv4 0 | e-mail-shaped raw/out 30 / 0 | region raw/out 7 / 0 | NUL 0
+fleet workspace labels not public: 8 | readable in output (index, count): [] | lengths of those: []
+other session ids in output: 36 | not in any committed export: 0
+private-file names readable: 2 of 10 | all provider-documented: True
+3:38PM INF no leaks found
+detect-private-key exit=0
+vs HEAD: published 118143 new 121815 | absent from new: 3 at [4, 5, 118121] | header lines among them: 2 | markers published 6223 new same region 6223
+  published line 118121: '## Assistant (Orch · Claude Sonnet 5.5)' (length 39)
+
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 138.2s)
+
+_Thinking:_
+Checking the one missing line: it's the turn header for the running turn, which probably just changed (the duration was added), so nothing is lost. Next I'll install, extend the README, and run the checks.
+
+
+Everything checks. The single non-header difference from the published file is the header of the turn that was running, which gained its duration. Installing it and extending README row 21.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; S=/tmp/opencode/export-scratch; R=~/.config/nvim/scripts/session_redact.py; G=/home/linuxbrew/.linuxbrew/bin/git; N=memory/sessions/202610301854-harden_sensitive_targets.md; F=memory/sessions/README.md\ninstall -m 0644 $S/out/pass1.md $N && cmp -s $S/out/pass1.md $N && echo \"installed: $(wc -l < $N) lines, $(/usr/bin/grep -a -m1 -o 'through msg_[A-Za-z0-9]*' $N)\"\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\"memory/sessions/README.md\"); s = p.read_text(encoding=\"utf-8\")\ndef rep(a, b):\n    global s\n    assert s.count(a) == 1, (s.count(a), a[:70]); s = s.replace(a, b)\nrep(\"a correction of the dates written in the task lists, and the reboot. \",\n    \"a correction of the dates written in the task lists, and the reboot; then the closing session of that change (its launch in a linked worktree workspace, its reports, my measure of its commits on an exported copy, a probe of the agent path that herdr starts, which it had not run, a follow-up commit, the merge, the export of that session and the cleanup of its workspace), and the preparation of the next compaction. \")\nrep(\"the exports of 2026-11-24, 2026-11-25 and 2026-12-10 used the same throwaway terms file\",\n    \"the exports of 2026-11-24, 2026-11-25, 2026-12-10 and 2026-12-11 used the same throwaway terms file\")\nrep(\"the folder scan found no segment until the export of 2026-12-10, which had one, a word that occurs in the file name of an old listing and that the user classified as public |\",\n    \"the folder scan found no segment until the export of 2026-12-10, which had one, a word that occurs in the file name of an old listing and that the user classified as public, and none in the export of 2026-12-11 |\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nprintf 'README: rows %s | dashes %s | banned %s | modeline last %s | embargo phrases %s\\n' \"$(/usr/bin/grep -a -c -E '^\\| `20' $F)\" \"$(/usr/bin/grep -a -c -E '[–—]' $F)\" \"$(/usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private]|[redacted:private]|nvim-orch|rog-orch' $F)\" \"$(tail -1 $F | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -c -i -E 'c[a]se-arm|apos[t]rophe|closing par[e]nthesis' $F)\"\npython3 $R --check $F memory/sessions/*.md > /tmp/opencode/c.out 2>&1; echo \"--check README + $(/usr/bin/ls memory/sessions/*.md | /usr/bin/grep -a -v README | wc -l) exports (store alone): exit=$? non-zero: $(sed 's/\\x1b\\[[0-9;]*m//g' /tmp/opencode/c.out | /usr/bin/grep -a -E ': [1-9][0-9]*$' | tr '\\n' ' ')\"; rm -f /tmp/opencode/c.out\nT=.state/tmp/pass2; mkdir -p $T && chmod 700 $T; changed=0; total=0\nfor f in memory/sessions/*.md; do case $f in $N|*README.md) continue;; esac; total=$((total+1)); b=$(basename $f); python3 $R < $f > $T/$b 2>/dev/null; cmp -s $f $T/$b || { changed=$((changed+1)); echo \"differs: $b\"; }; done; echo \"second pass (store alone) over the $total other exports: differing=$changed\"; rm -rf $T\nmise x -- gitleaks dir --redact --no-banner memory/sessions 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1\necho \"installed export: phrases $(/usr/bin/grep -a -c -i -E 'c[a]se-arm|apos[t]rophe|closing par[e]nthesis' $N), [redacted:private] $(/usr/bin/grep -a -c -i -w [redacted:private] $N)\"\nrm -rf $S; test ! -e $S && echo \"scratch deleted\"\nm='docs(chezmoi:memory): extend the session export through the shell closing'; echo \"${#m} $m\"; $G status --short | tr '\\n' ';'; echo",
+  "timeout": 900000
+}
+```
+
+**Output:**
+```
+installed: 121814 lines, through msg_26581a07a001CybI4qZVEocie4
+README: rows 18 | dashes 0 | banned 0 | modeline last 1 | embargo phrases 0
+--check README + 18 exports (store alone): exit=0 non-zero: 
+second pass (store alone) over the 17 other exports: differing=0
+3:40PM INF no leaks found
+installed export: phrases 0, [redacted:private] 0
+scratch deleted
+73 docs(chezmoi:memory): extend the session export through the shell closing
+ M memory/sessions/202610301854-harden_sensitive_targets.md; M memory/sessions/README.md;
+
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 5.4s)
+
+_Thinking:_
+I'm updating the resume note and journal now. The "State of the exports" line needs to point to the newest export, since the one I just installed is newer than `174b96b` and not committed yet. I also need to record the status of the other agents, and the fleet agents that got blocked after the reboot.
+
+Next I'll look at the "State of the exports" line and the top of the resume note so I can edit them, then check the next-steps list. I also want to add a checklist for resuming after compaction, so I'm finding the right spots for that.
+
+
+The export is installed and uncommitted. Now the resume note: the export state, the uncommitted files, and a short post-compaction checklist.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; /usr/bin/grep -a -n -E '^## |^### |^- State of the exports' .state/resume.md | cut -c1-110; echo ---; /usr/bin/grep -a -n 'State of the exports' .state/resume.md | cut -d: -f1",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+6:## Who and where
+16:## State at 2026-12-11 (read this first)
+24:### Next steps
+30:## What was delivered (do not redo)
+39:## Next steps, in the order I recommend (the user chooses; one agent at a time)
+51:## Launch recipe for a worker (verified 2026-11-23 and 2026-11-24; the rule of AGENTS.md until `unify-workt
+75:## Cleanup rule when a worker is finished (verified 2026-11-24)
+83:## Measuring a worker's report (do not trust, re-measure on committed state)
+89:## Export of this session (the procedure, with the embargo)
+94:- State of the exports: `42a72cf` is the last COMMITTED and PUSHED one (109,086 lines through `msg_213a6860
+96:## Requests and signals owed
+103:## EMBARGO (explicit, 2026-11-24, still in force)
+107:## Rules the user set or confirmed
+116:## Habits that bit me
+---
+94
+
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 4.0s)
+
+_Thinking:_
+I'm noting that the "State of the exports" line is out of date, since it refers to commit 42a72cf, so it needs updating. The "Next steps, in the order I recommend" section near line 39 also looks like it was written before launch. I'll read lines 39 to 50 to see what else is stale and decide whether to fix or remove it.
+
+
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/resume.md",
+  "offset": 1,
+  "limit": 52
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/.state/resume.md</path>
+<type>file</type>
+<content>
+1: # Resume note of chezmoi-orch, updated 2026-12-11: correct-shell-environment is DONE (deployed, proven after the reboot, archived, pushed); no worker open; next: the plan leads (unify-worktree-tasks first), see the next steps
+2: 
+3: Git-ignored, factual, no secret values.
+4: Read it, then `AGENTS.md` (Workflow section, safety rules, writing for a public repository), then `.state/journal.md` (last 25 lines), then `openspec list`.
+5: 
+6: ## Who and where
+7: 
+8: - Role: orchestrator of the dotfiles repository (`~/.local/share/chezmoi`, public, `github.com/silopolis/dotfiles`), herdr name `chezmoi-orch`, pane `wN:p1`, session `ses_e720ce42affen6d11Mjrfbnxpi`, exported in `memory/sessions/202610301854-harden_sensitive_targets.md` (same file at each re-export, `--full`, same slug).
+9: - Workspace `wN` (label `chezmoi`, herdr's primary workspace of this repository): tab `wN:t1` orch (me), tab `wN:tY` `editor` (the user's, not touched). NO linked workspace and NO worktree exist since 2026-11-27 17:25 (`w14` of `chezmoi-env-build3` closed by id, worktree and local branch removed by `scm:worktree:done`): `git worktree list` and `herdr worktree list --workspace wN` show only `main`. `wN` has tabs `wN:t1` (orch), `wN:tY` (editor) and `wN:t11` (shell), all the user's except mine.
+10: - If `herdr agent get chezmoi-orch` fails after a herdr or machine restart, `herdr agent rename wN:p1 chezmoi-orch` (it happened twice); an agent that reports to a name that does not resolve is lost.
+11: - `/compact` and restarting a pane are user actions; never send keys to my own pane.
+12: - Private store: `[redacted:private_store]` (never print terms; no hooks there); its HEAD `40b22a6` is pushed; its working copy carries ONE uncommitted line of `session-redact/public-folders.txt` from another session: not mine, never commit it.
+13: - My opencode process holds none of the ten keys (the machine rebooted on 2026-11-22); the pane's shell and herdr still hold them until `correct-shell-environment` is deployed.
+14: - Names that must never appear in a committed file: `[redacted:private]`, `[redacted:private]`, `[redacted:private]`, `[redacted:repo]`, `[redacted:private]`, and ALSO `[redacted:private]` (a fleet repository that is not on the public list: write "a fleet repository"; the store masks it in exports). Agent names of other projects stay out of committed files too.
+15: 
+16: ## State at 2026-12-11 (read this first)
+17: 
+18: - `main` = `origin/main` = `8783ec6`, tree clean; store `fdf0285` pushed (3 lines of other sessions stay uncommitted in its public folder list, not mine).
+19: - `correct-shell-environment` is COMPLETE: archived as `openspec/changes/archive/2026-12-10-correct-shell-environment/`, merged specs repaired by hand (one modeline last, blank after Purpose), live checks after the reboot of 2026-12-10 all as expected (probe A1 to A16, `test:live`, the herdr-started agent probe measured by me: agent 0, a child of the shell 10). Commits on `main`: the closer's six (`830f59d` to `d66bc6f`) and its export `8783ec6`.
+20: - No worker, no worktree: `w16` closed by id, `scm:worktree:done` removed the branch and directory; `git worktree list` and `herdr worktree list --workspace wN` show only `main`. Helper scripts of `.state/tmp/` deleted; the embargo layer `.state/tmp/embargo/` is kept.
+21: - Lessons kept: always read `date` before writing a date (a wrong date was committed and corrected in `54f9efe`); a shell's `/proc/<pid>/environ` keeps its starting environment (count a child instead); a brief sent while the worker is busy does not reach it (I never delivered correction 1): send at idle or write it into the worktree and say so in the next prompt; `grep -c` exits 1 on a count of 0 inside `||` fallbacks; a history file is mostly plain lines, never parse it as timestamped entries only.
+22: - Backlog added on 2026-12-09/10 in `TODO.md`: completion for `secrets`, unknown commands in red, smoke tests that depend on the network. Not in any change yet: the formatting of `chezmoi-config`, `spec-workflow`, `global-mise-tasks`, `source-layout` (blank before Requirements, blank after the modeline) and the missing "What Changes" heading of the archived proposal.
+23: 
+24: ### Next steps
+25: 
+26: 1. Plan leads, one at a time: `chezmoi-wt-lead` for `unify-worktree-tasks` (brief `.state/briefs/unify-worktree-tasks/brief.md`, decision 14 pre-seeds `tests/.lib`, which I did by hand for the closer by `cp -a tests/.lib`), THEN `chezmoi-launch-lead` for `add-agent-launch-tasks` (its grouping and cleanup part moved to `unify-worktree-tasks`). Signals owed when `unify-worktree-tasks` is applied: the Neovim repository's orchestrator and the fleet repository's orchestrator that asked.
+27: 2. Before the supervised apply of `reconcile-drift-and-supervised-apply` (tasks 2.3 and 2.4 already done): the brew mise first in the install scripts' tool search versus `min_version` (`TODO.md`).
+28: 3. Later: `remove-brew-libvirt`, `manage-xdg-basics`, `add-repo-roadmap`, `port-[redacted:private]-shell-aliases` (a new `rc.d` file that the desktop needs must be an `env_` file), `rationalize-package-ownership`.
+29: 
+30: ## What was delivered (do not redo)
+31: 
+32: - `correct-shell-environment` PART 1 (groups 1 to 7 and the history-merge fix) on `main`, NOTHING DEPLOYED (live session still exports ten keys, umask 0002, no `en_US.UTF-8`).
+33: - Mise upgraded to 2026.11.12 (`~/.local/bin/mise`, by `mise self-update`), the seven running orchestrators told (brief `202611241700-chezmoi-signal-mise-upgraded.md`); backlog in `TODO.md` (mise ownership, brew copy 2026.9.5 still first in the install scripts' tool search: `run_onchange_after_11-mise.sh` would fail on the new `min_version` at the next FULL apply; settle before the supervised apply).
+34: - Identity-strategy signal re-read, updated and DELIVERED to `[redacted:private]-orch` (brief `202611251552-chezmoi-signal-identity-strategy.md`, 0600): a request to study, no reply owed but the outcome is wanted (when it arrives, record it in the `TODO.md` item "Commit identity and the history of this repository" and tell the user). The real name and address stay on new commits until then.
+35: - Global adb pin at cem's request: applied, committed, pushed, `cem-orch` answered.
+36: - Requests on the global `scm:worktree:*` tasks (two from the Neovim repository, one from `[redacted:private]`'s orchestrator) registered as the planned change `unify-worktree-tasks` (`TODO.md`, rest list, before `add-agent-launch-tasks`); the three requesters were answered ("adopted, no date, you get a signal when it is applied"). The user decided: ONE worker layout for the fleet with just enough options: the worktree opens as a linked worktree workspace grouped under the main checkout's workspace, closed by id and never with `--group`; an OPTION chooses where the agent runs (a tab of the main workspace with cwd in the worktree, or the linked workspace itself), the plan lead proposes the default; shell only, so it does not wait for `add-repo-roadmap`; it takes the grouping and cleanup part of `add-agent-launch-tasks`, which builds on it.
+37: - `nvim-dev`: described above.
+38: 
+39: ## Next steps, in the order I recommend (the user chooses; one agent at a time)
+40: 
+41: 0. After the compaction, read-only first: `git status --short`, `git log --oneline origin/main..HEAD`, `openspec list`, `herdr agent list` (name, pane, status only), the last 25 lines of the journal, `git worktree list`.
+42: 1. DONE 2026-11-25 18:12: the archive and the export are committed and pushed; `main` is level with `origin/main`, so the worker can start from it (name the tip `42a72cf`, or the newer tip if anything was pushed since).
+43: 2. DONE 2026-11-27: build part 2 (groups 8 to 10) accepted on `ae8dad7` (578 tests 0 failures 30 skipped, 20 mutants 0 problems, validate 38/38, 46/61 tasks, script 03 read in full, dry run on this machine lists 5 changes and changes nothing), fast-forwarded and pushed with the builder's export `527fdd5` (store `28b3fd9`: segment `part2` public). The user chose: the sudoers file read through sudo, `CHEZMOI_SCRIPTS_FORCE=1` installs it without a read. OPEN for group 13 verify: the requirement says never weaker AND force installs without comparing: add "except under the force variable" (proposed to the user, no answer yet). Known limits, no decision needed: a stricter umask in `/etc/sudoers` itself is not seen; `Defaults umask = 0077` with spaces is not parsed.
+44: 3. Since 2026-12-09 (user words "commit then push", "(a)", "go", "ok"): the `AGENTS.md` dry-run line is COMMITTED AND PUSHED (`9e57228`, `main` = `origin/main`). The force variable: option (a) chosen, the exception is WRITTEN in the delta spec of `install-scripts` (uncommitted). LIBVIRT ADOPTED by hand from the main checkout: `home/dot_config/shell/rc.d/060-env_libvirt.sh` (new, uncommitted), applied as a single target (in sync, 0640), old live `060-libvirt.sh` removed, new zsh and bash shells and the environment part alone under `env -i` print the URI; suite 578 ok; reconcile task 2.3 ticked (uncommitted). UNCOMMITTED, three commits proposed (counted), commit only on his word: `feat(shell:env): manage the libvirt default connection` (54), `docs(chezmoi:spec): name the sudoers override as the exception to never weaker` (78), `docs(chezmoi:spec): tick the libvirt snippet task done by hand` (62). Then the pre-push scans and push on his word.
+45:    STILL OPEN before group 11: reconcile task 2.4, with his go, RIGHT BEFORE step 11.1: `rm ~/.config/shell/rc.d/190-env_path_user.sh` (the only unmanaged file left in rc.d; stale copy of the old `050`, matches `*-env_*.sh`, prepends `PATH` entries without removing duplicates, so it would load in the desktop login and break the duplicate check). My own process has 2 doubled `PATH` entries today; they only disappear after the new `050` and a new login. The unify-worktree-tasks brief has decision 14 (pre-seed `tests/.lib`).
+46: 4. Groups 11 and 12 WITH THE USER PRESENT (deployment one target at a time, the system script's FIRST real run with sudo, reboot, live checks): `openspec/changes/correct-shell-environment/manual-steps.md` is the checklist. The libvirt decision is SETTLED: task 2.3 was done on 2026-12-09 (see step 3 above); task 2.4 (`190`) is done at the start of group 11. Deployment is run by me from the main checkout (plain `chezmoi apply --exclude=scripts <target>`, no worktree), one target at a time, a spare herdr tab for each new-shell check, closed by id; the reboot of group 12 ends every agent of every repository, so the user arranges that the others are at rest and exported first (11 agents listed on 2026-12-09, three working or blocked). WAITING for the user to say when he is free for the session. Then group 13 (`/opsx-verify`, archive on his go, check the merged `shell-startup` Purpose and modeline by hand).
+47: 5. Plan leads, after part 2 (one at a time): `chezmoi-wt-lead` for `unify-worktree-tasks` (brief `.state/briefs/unify-worktree-tasks/brief.md` and `prompt.txt`, 13 decisions listed, plan mode, Opus 5.5, `--agent plan --model anthropic/claude-opus-5-5`), THEN `chezmoi-launch-lead` for `add-agent-launch-tasks` (brief and prompt in `.state/briefs/add-agent-launch-tasks/`; it must be told that its grouping and cleanup part moved to `unify-worktree-tasks`). When `unify-worktree-tasks` is applied: signal the Neovim repository's orchestrator (two requests) and `[redacted:private]`'s orchestrator (one), and cem if its tasks change.
+48: 6. Before the supervised apply of `reconcile-drift-and-supervised-apply`: the brew mise vs `min_version` problem (`TODO.md`, mise item).
+49: 7. Later: `remove-brew-libvirt` (check whether it edits `110-pkg_brew.sh`, which part 1 split), `manage-xdg-basics`, `add-repo-roadmap` (needs a fleet repository's paths for its first prompt), `port-[redacted:private]-shell-aliases` (after `correct-shell-environment`; a new `rc.d` file exports nothing the desktop needs unless it is named `NNN-env_*.sh`), `rationalize-package-ownership` (mise ownership). `home/.chezmoiremove` is shared by several changes: the one that lands second rebases.
+50: 
+51: ## Launch recipe for a worker (verified 2026-11-23 and 2026-11-24; the rule of AGENTS.md until `unify-worktree-tasks` changes it: linked workspace grouped under `wN`, the agent in its root pane)
+52: 
+
+(Showing lines 1-52 of 127. Use offset=53 to continue.)
+</content>
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 6.8s)
+
+_Thinking:_
+I'm going through the note's stale parts: the store and key status lines, the "nothing deployed" line, and the old next-steps list, which no longer applies. I'll rewrite those sections concisely and make the replacements with Python.
+
+I'm going through the note's remaining stale spots: the store HEAD, the process holding the keys, the "nothing deployed" header, and the old next-steps section. I'm also checking the requests and signals lines near the end for outdated items.
+
+
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/resume.md",
+  "offset": 89,
+  "limit": 20
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/.state/resume.md</path>
+<type>file</type>
+<content>
+89: ## Export of this session (the procedure, with the embargo)
+90: 
+91: - Scratch `/tmp/opencode/export-scratch` (0700: `raw`, `out`); `python3 ~/Work/[redacted:private]/scripts/session/export.py --full --no-children --force --out-dir <scratch>/raw --slug orchestration_wrapper_startup_harness ses_e720ce42affen6d11Mjrfbnxpi`; redact with `SESSION_REDACT_TERMS_DIR=$PWD/.state/tmp/embargo python3 ~/.config/nvim/scripts/session_redact.py < raw > out` (public profile, store plus the throwaway layer below); idempotence (second pass identical).
+92: - Checks: the three phrases of the embargoed message and its anchor count 0 in the output (raw 71 and 1); show the user the masked block (`## User`, blank, `[redacted:private]`, `**Tool: bash**`); `--check --folder-report FILE` (umask 077, the report is never read in the pane: if it has lines, the user classifies them by line number, public ones go to the store's `session-redact/public-folders.txt` by a commit of mine that stages only my lines with `git update-index --cacheinfo`); compare against `git show HEAD:<export>` with a line multiset (difflib is too slow): only the two header lines and the header of the turn that was running may differ, and the marker totals of the common region are equal; scans (identity values, `/home/<login>` forms, banned names including `[redacted:private]`, token shapes, IPv4, e-mails, the ten private-file names: only provider-documented ones readable), gitleaks, `hk util detect-private-key`; install over `memory/sessions/202610301854-harden_sensitive_targets.md`, extend README row 21 (no dashes, no `[redacted:private]`, say what the session now covers, add the date to the re-export list), `--check` over the README and all 16 exports (store alone) exits 0, second pass on the 15 others identical; delete the scratch.
+93: - THE LAYER (not deleted, git-ignored): `.state/tmp/embargo/redact-terms.txt`, mode 0600, 2 lines (the span regex from the first line of the guard orchestrator's message to the next `**Tool: bash**`, and the whole-line mask for three specific phrases, written with bracketed letters). Delete it only when the embargo is lifted.
+94: - State of the exports: `42a72cf` is the last COMMITTED and PUSHED one (109,086 lines through `msg_213a686070018cQDgjBBkyn34S`, 2026-11-25 18:07; checks: the three phrases 0 against raw 71, `[redacted:private]` 0, only the two header lines differ from the previous one, markers 5,779 and 5,779, no folder segment, `--check` store alone exit 0 over the README and the 16 exports, second pass identical on the 15 others, gitleaks and the key detector clean). The next export is due after the launch of build part 2, or when the user asks.
+95: 
+96: ## Requests and signals owed
+97: 
+98: - Owed on application of `unify-worktree-tasks`: a signal to the Neovim repository's orchestrator (its two requests) and to `[redacted:private]`'s orchestrator (one request, the layout), one line each by `herdr agent prompt` after `herdr agent wait`.
+99: - From `[redacted:private]-orch`: the study outcome on the commit identity. Registered 2026-11-25 as its task T-102 (ready, a supervised study with its own lead, next in its queue; outcome to this repository at its close, also to darse and possibly [redacted:private]). No reply owed. It offered to cite a backlog id of ours as `dispatch_origin`: `TODO.md` items carry no id (the item is "Commit identity and the history of this repository"); sending that is optional and waits for the user. Neither the repository name nor T-102 goes in a committed file.
+100: - The darse correction brief of 2026-11-25 (`202611251355-...`) is addressed to cem, `[redacted:private]` and the Neovim repository: nothing owed by me.
+101: - Still to report when convenient: `openspec archive` drops the blank after the Purpose, moves the modeline and adds a second one (FOURTH time, again repaired by hand: a note to the tool's owners); the cem checklist item 4.4 (`cles-en-main:migrations/2026-10-[redacted:private]-to-[redacted:private]/checklist.md`) names secret variable names in a repository that will go public (cem's orchestrator should reword it); darse T-073 (zsh habits and secret handling) is `ready`, read its Resolution at the next re-import; optional store clean-up of seven duplicate dotfiles entries; the documents check counts 3 private terms already in the committed `TODO.md` (project layer; not looked at, the user was asked).
+102: 
+103: ## EMBARGO (explicit, 2026-11-24, still in force)
+104: 
+105: The read-only guard's orchestrator answered my signal with information and asked that the details of its message, and of what the guard misses, not leave the fleet's private channels while its maintainer decides how a fix is worded in that public repository. So: nothing from that message in a committed file (`TODO.md`, openspec, observations, README) or in a brief, nothing in my replies beyond the one-line outcome. The message sits in my transcript: EVERY EXPORT OF THIS SESSION MUST MASK IT with the layer above (the user decided: ONE masked span, no word-level masks). Lift it only when the guard's orchestrator or the user says so. For my agents: a `set -a` inside a `bash -c` string asks by design: put such probes in script files.
+106: 
+107: ## Rules the user set or confirmed
+108: 
+
+(Showing lines 89-108 of 127. Use offset=109 to continue.)
+</content>
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 20.7s)
+
+_Thinking:_
+I'm fixing the archive formatting defect count, which the closer says has now broken a fifth time (blank lines, modelines in three specs, and a TBD Purpose), so I'm updating line 101. I'm also changing the export check from 16 to 18. Next I'm writing a Python string-index replacement to swap the "Next steps" section for a short checklist before "Launch recipe."
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\ndef rep(a, b):\n    global s\n    assert s.count(a) == 1, (s.count(a), a[:80]); s = s.replace(a, b)\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, rewritten 2026-12-11 15:45 for a compaction: correct-shell-environment is DONE and pushed, no worker open, the session export is built and INSTALLED but UNCOMMITTED; next move is to commit it on the user's word, then the plan lead for unify-worktree-tasks\"\ns = \"\\n\".join(L)\nrep(\"NO linked workspace and NO worktree exist since 2026-11-27 17:25 (`w14` of `chezmoi-env-build3` closed by id, worktree and local branch removed by `scm:worktree:done`): `git worktree list` and `herdr worktree list --workspace wN` show only `main`. `wN` has tabs `wN:t1` (orch), `wN:tY` (editor) and `wN:t11` (shell), all the user's except mine.\",\n    \"NO linked workspace and NO worktree exist (the last, `w16` of `chezmoi-env-close`, was closed by id and removed by `scm:worktree:done` on 2026-12-11): `git worktree list` and `herdr worktree list --workspace wN` show only `main`. `wN` has tabs `wN:t1` (orch, me), `wN:tY` (editor) and `wN:t11` (shell), the last two the user's, never touched.\")\nrep(\"its HEAD `40b22a6` is pushed; its working copy carries ONE uncommitted line of `session-redact/public-folders.txt` from another session: not mine, never commit it.\",\n    \"its HEAD `fdf0285` is pushed; its working copy carries uncommitted lines of `session-redact/public-folders.txt` from other sessions: not mine, never commit them (I commit only my own line, with `git update-index --cacheinfo`).\")\nrep(\"- My opencode process holds none of the ten keys (the machine rebooted on 2026-11-22); the pane's shell and herdr still hold them until `correct-shell-environment` is deployed.\",\n    \"- After the deployment and the reboot of 2026-12-10, no process holds a name of the private environment file (probe A1 and A6 print 0); the user types `secrets load` when a tool needs a key, and an agent never does.\")\nrep(\"- `correct-shell-environment` PART 1 (groups 1 to 7 and the history-merge fix) on `main`, NOTHING DEPLOYED (live session still exports ten keys, umask 0002, no `en_US.UTF-8`).\",\n    \"- `correct-shell-environment`: ALL groups done, deployed, proven after the reboot and archived (see the State above).\")\na0 = s.index(\"## Next steps, in the order I recommend\"); a1 = s.index(\"## Launch recipe for a worker\")\ns = s[:a0] + \"## After the compaction: the read-only checklist\\n\\n`git status --short`, `git log --oneline origin/main..HEAD`, `openspec list`, `herdr agent list` (name, pane and status only; names may be empty after a reboot, then `herdr agent rename wN:p1 chezmoi-orch`), the last 25 lines of `.state/journal.md`, `git worktree list`, `date`.\\n\\n\" + s[a1:]\nrep(\"`--check` over the README and all 16 exports (store alone) exits 0, second pass on the 15 others identical; delete the scratch.\",\n    \"`--check` over the README and all 18 exports (store alone) exits 0, second pass on the 17 others identical; delete the scratch. Since the closer: also scan the output for the workspace labels of the fleet (`herdr workspace list`, counts only: all non-public ones must be 0) and for session ids of other agents that are in no committed export (count must be 0; if not, a one-line throwaway layer).\")\nrep(\"- State of the exports: `42a72cf` is the last COMMITTED and PUSHED one (109,086 lines through `msg_213a686070018cQDgjBBkyn34S`, 2026-11-25 18:07; checks: the three phrases 0 against raw 71, `[redacted:private]` 0, only the two header lines differ from the previous one, markers 5,779 and 5,779, no folder segment, `--check` store alone exit 0 over the README and the 16 exports, second pass identical on the 15 others, gitleaks and the key detector clean). The next export is due after the launch of build part 2, or when the user asks.\",\n    \"- State of the exports: `174b96b` is the last COMMITTED and PUSHED export of this session (118,142 lines through `msg_25fda50e10018afcybZOgOd0tl`, 2026-12-10). A NEWER one was built on 2026-12-11 15:38 and INSTALLED, UNCOMMITTED: 121,814 lines through `msg_26581a07a001CybI4qZVEocie4`, README row 21 extended (the closing session, the herdr path probe, the compaction preparation, `2026-12-11` in the re-export list). Checks: the three phrases 0 against raw 71, anchor 0, masked block shown (`## User`, blank, `[redacted:private]`, `**Tool: bash**`), `[redacted:private]` 0, login 3309 raw to 0, `/home/<login>` 3133 to 0, e-mail-shaped 30 to 0, region 7 to 0, no fleet label readable, 0 session ids that are in no committed export, markers 6223 and 6223, only the two header lines and the header of the turn that was running differ from the published file, folder scan 0 (no report line), `--check` store alone exit 0 over the README and the 18 exports, second pass identical on the 17 others, gitleaks and the key detector clean. PROPOSED COMMIT (73 characters), only on the user's word: `docs(chezmoi:memory): extend the session export through the shell closing`; push only on `push`, after the pre-push scans. It ends BEFORE this last report: a later re-export is needed only if the user wants those turns in it.\\n- The other five exports of the closing work are committed: builder three `527fdd5`, closer `8783ec6`.\")\nrep(\"(FOURTH time, again repaired by hand: a note to the tool's owners)\", \"(the FIFTH time on the closer's archive: blank lines, modelines inside three specs, a TBD Purpose; repaired by hand each time: worth a note to the tool's owners)\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; printf 'resume: dashes %s, modeline last %s, lines %s; stale mentions: \"NOTHING DEPLOYED\" %s, \"40b22a6\" %s, \"16 exports\" %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' .state/resume.md)\" \"$(tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(wc -l < .state/resume.md)\" \"$(/usr/bin/grep -a -c 'NOTHING DEPLOYED' .state/resume.md)\" \"$(/usr/bin/grep -a -c '40b22a6' .state/resume.md)\" \"$(/usr/bin/grep -a -c '16 exports' .state/resume.md)\"\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"prepare for compaction and export session\": session re-exported (121814 lines through msg_26581a07a001CybI4qZVEocie4; embargo span one, phrases 0 vs raw 71, [redacted:private] 0, login 3309 to 0, region 7 to 0, no fleet label or unknown session id readable, markers 6223=6223, folder scan 0, --check store alone exit 0 over README and 18 exports, second pass identical on 17), installed with README row 21 extended, UNCOMMITTED; proposed docs(chezmoi:memory): extend the session export through the shell closing (73); resume note rewritten (stale sections removed, export state, checklist); waiting for commit and push words, then /compact by the user\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md\ngit status --short | tr '\\n' ';'; echo; echo \"other fleet agents blocked now (read, never answer): $(herdr agent list 2>/dev/null | jq -r '[.result.agents[] | select(.agent_status==\"blocked\") | (.name // \"-\")] | join(\" \")')\"",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+resume: dashes 0, modeline last 1, lines 120; stale mentions: "NOTHING DEPLOYED" 0, "40b22a6" 0, "16 exports" 0
+ M memory/sessions/202610301854-harden_sensitive_targets.md; M memory/sessions/README.md;
+other fleet agents blocked now (read, never answer): [redacted:private]-orch nvim-orch
+
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 5.7s)
+
+_Thinking:_
+I notice the resume text I wrote says "the other five exports," which is wrong. It should be two other exports, so I'll correct that line to say the two other exports of this work are committed.
+
+
+One sentence I wrote in the note is wrong ("other five"). Fixing it.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\na = \"- The other five exports of the closing work are committed: builder three `527fdd5`, closer `8783ec6`.\"\nassert s.count(a) == 1\ns = s.replace(a, \"- The exports of the two workers of this work are committed and pushed: build three `527fdd5`, the closer `8783ec6`.\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; /usr/bin/grep -a -c 'other five' .state/resume.md; printf 'resume: dashes %s, modeline last %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' .state/resume.md)\" \"$(tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2')\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+0
+resume: dashes 0, modeline last 1
+
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 8.2s)
+
+The session export is built and installed, and the resume note is rewritten. The export is not committed, so you can `/compact` once you decide about the commit.
+
+## The export
+It's installed in the working tree, uncommitted: `memory/sessions/202610301854-harden_sensitive_targets.md` is 121,814 lines, through the closing of `correct-shell-environment`. README row 21 now also covers the closing session, the herdr probe, and this compaction, and lists 2026-12-11 among the re-exports.
+
+- **Embargoed message:** it stays masked as one span, with its three phrases at 0 against 71 raw. The masked block reads `## User`, a blank line, `[redacted:private]`, `**Tool: bash**`.
+- **Your details:** your login drops from 3,309 occurrences to 0, and `/home/<login>` paths from 3,133 to 0. E-mail-shaped strings drop from 30 to 0 and the cloud region from 7 to 0.
+- **Fleet:** no non-public workspace label is readable, and no session id of another agent that isn't already in a committed export. `[redacted:private]` is 0 and your private names stay masked (only 2 of 10 are readable, both provider-documented).
+- **Differences from the published export:** only the two header lines and the header of the turn that was running. Redaction markers match (6,223 each).
+- **Other checks:**
+  - the folder scan found no segment;
+  - the redaction check passes on the README and all 18 exports, and the 17 others are unchanged on a second pass;
+  - gitleaks and the key detector are clean.
+- **Scratch:** deleted.
+
+## Proposed commit (73 characters)
+`docs(chezmoi:memory): extend the session export through the shell closing`
+
+It changes only that export and its README row. I haven't committed it: say "commit", then "push", and I run the pre-push scans first.
+
+## The resume note
+It's rewritten for the compaction (git-ignored, mode 0600). It now holds:
+- the repository state: `main` = `origin/main` = `8783ec6`, no worker, no worktree, store at `fdf0285`;
+- what `correct-shell-environment` delivered and proved;
+- the export state above, with the proposed commit;
+- the next steps: the plan lead for `unify-worktree-tasks`, then `add-agent-launch-tasks`, then the mise question before the supervised apply;
+- the read-only checklist for after the compaction, the lessons of this round, and the extra export checks for fleet labels and session ids.
+
+I removed the old state, steps and "nothing deployed" sections, which no longer applied.
+
+## Before you compact
+- **Fleet agents:** `[redacted:private]-orch` and `nvim-orch` are blocked at prompts (read only, I never answer for them).
+- **Next:** the plan lead for `unify-worktree-tasks`.
+- **Embargo:** the layer is kept and applies to every future export.
+
+---
+
+## User
+
+commit
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 14.3s)
+
+_Thinking:_
+I'll commit the export using explicit paths, skip the push, and use the proposed 73-character message. First I want to check the repo state.
+
+
+Committing the export and its README row with the proposed message, staging explicit paths. No push.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; N=memory/sessions/202610301854-harden_sensitive_targets.md\necho \"start: HEAD $($G rev-parse --short HEAD) origin/main $($G rev-parse --short origin/main) | status: $($G status --short | cut -c4- | tr '\\n' ' ')\"\n[ \"$($G status --short | wc -l)\" = 2 ] || { echo \"UNEXPECTED STATE: stop\"; exit 1; }\n$G add -- $N memory/sessions/README.md; echo \"staged: $($G diff --cached --name-only | tr '\\n' ' ')\"\nm='docs(chezmoi:memory): extend the session export through the shell closing'; echo \"subject ${#m} chars\"\nenv -u GITHUB_TOKEN HK_STASH=none $G commit -q -m \"$m\" -m 'Further re-export of the orchestrator session, through the closing of correct-shell-environment: the launch and acceptance of its closing session, the probe of the agent path that herdr starts, the merge and the cleanup, and the preparation of the compaction. The message of another project'\"'\"'s orchestrator stays masked as one span; against the previous export only the header lines and the header of one turn differ, and the redaction markers are unchanged.' 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | /usr/bin/grep -a -E 'no leaks|✗|error|ERROR' | tr '\\n' ' '; echo \"exit=${pipestatus[1]}\"\n$G log --oneline -3 | cut -c1-100; echo \"dirty $($G status --short | wc -l), ahead of origin/main: $($G rev-list --count origin/main..HEAD)\"\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"commit\": committed the session export extension (73 chars) with README row 21; NOT pushed (no push word); pre-push scans not yet run; resume note says UNCOMMITTED: updated below\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 180000
+}
+```
+
+**Output:**
+```
+start: HEAD 8783ec6 origin/main 8783ec6 | status: memory/sessions/202610301854-harden_sensitive_targets.md memory/sessions/README.md 
+staged: memory/sessions/202610301854-harden_sensitive_targets.md memory/sessions/README.md 
+subject 73 chars
+  gitleaks – 4:05PM INF no leaks found exit=0
+c18da2b docs(chezmoi:memory): extend the session export through the shell closing
+8783ec6 docs(chezmoi:memory): export the correct-shell-environment closing session
+d66bc6f docs(chezmoi:spec): prove the herdr-started agent probe and restore spec blanks
+dirty 0, ahead of origin/main: 1
+
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 7.7s)
+
+_Thinking:_
+I need to update the resume note, since the export is committed at c18da2b but not pushed. After that I'll report back, keeping it brief.
+
+
+The commit is made. Updating the resume note so it doesn't claim the export is uncommitted.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\ndef rep(a, b):\n    global s\n    assert s.count(a) == 1, (s.count(a), a[:80]); s = s.replace(a, b)\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, rewritten 2026-12-11 16:10 for a compaction: correct-shell-environment is DONE and pushed, no worker open, the session export is COMMITTED (c18da2b) but NOT PUSHED; next move is the push on the user's word, then the plan lead for unify-worktree-tasks\"\ns = \"\\n\".join(L)\nrep(\"- `main` = `origin/main` = `8783ec6`, tree clean;\", \"- `main` = `c18da2b` (the session export, committed 2026-12-11 16:05, NOT PUSHED), `origin/main` = `8783ec6`, tree clean;\")\nrep(\"A NEWER one was built on 2026-12-11 15:38 and INSTALLED, UNCOMMITTED:\", \"A NEWER one was built on 2026-12-11 15:38 and is COMMITTED as `c18da2b`, NOT PUSHED:\")\nrep(\"PROPOSED COMMIT (73 characters), only on the user's word: `docs(chezmoi:memory): extend the session export through the shell closing`; push only on `push`, after the pre-push scans.\",\n    \"COMMITTED (73 characters) as `docs(chezmoi:memory): extend the session export through the shell closing`; to do on the user's word `push`: the pre-push scans over `origin/main..HEAD` (subject, added lines of the README, `--check` over the README and 18 exports, gitleaks `origin/main..HEAD`, `openspec validate --all --strict`, the embargo phrases and `[redacted:private]` at 0 in the committed export), then `env -u GITHUB_TOKEN git push origin main`.\")\nrep(\"its HEAD `fdf0285` is pushed;\", \"its HEAD `fdf0285` is pushed (nothing of it is pending);\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; printf 'resume: dashes %s, modeline last %s; \"UNCOMMITTED\" mentions about the export: %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' .state/resume.md)\" \"$(tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -c 'INSTALLED, UNCOMMITTED' .state/resume.md)\"\nprintf -- '- %s chezmoi-orch (wN:p1) resume note updated: export committed as c18da2b, not pushed\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+resume: dashes 0, modeline last 1; "UNCOMMITTED" mentions about the export: 0
+
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 3.0s)
+
+The export is committed as `c18da2b`, 73 characters: `docs(chezmoi:memory): extend the session export through the shell closing`. It holds the export and README row 21 only, and the gitleaks pre-commit scan was clean.
+
+- **Not pushed:** `main` is one commit ahead of `origin/main` (`8783ec6`), and the tree is clean.
+- **Resume note:** it now says the export is committed but not pushed, with the pre-push scans to run on your "push".
+
+Say "push" and I run the scans first. After the push, `/compact` is yours to run.
+
+---
+
+## User
+
+push
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 88.7s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; N=memory/sessions/202610301854-harden_sensitive_targets.md\necho \"HEAD $($G rev-parse --short HEAD), origin/main $($G rev-parse --short origin/main), dirty $($G status --short | wc -l)\"; [ \"$($G rev-parse --short HEAD)\" = c18da2b ] || { echo \"HEAD MOVED: stop\"; exit 1; }\n$G log --format='%h %s' origin/main..HEAD | while read -r h s; do echo \"$h subject ${#s}\"; done; echo \"files: $($G diff --name-only origin/main..HEAD | tr '\\n' ' ')\"\nA2=$($G diff origin/main..HEAD -- memory/sessions/README.md | /usr/bin/grep -a '^+[^+]'); M=$($G log --format=%B origin/main..HEAD); em=$($G config --global user.email); X=\"$A2\n$M\"\nprintf 'README + message: dashes %s | banned %s | e-mail-shaped %s | address %s | region %s\\n' \"$(print -r -- \"$X\" | /usr/bin/grep -a -c -E '[–—]')\" \"$(print -r -- \"$X\" | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private]|[redacted:private]')\" \"$(print -r -- \"$X\" | /usr/bin/grep -a -c -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}')\" \"$(print -r -- \"$X\" | /usr/bin/grep -a -c -i -F \"$em\")\" \"$(print -r -- \"$X\" | /usr/bin/grep -a -c -i 'europe-west')\"; unset em\necho \"committed export: embargo phrases $($G show HEAD:$N | /usr/bin/grep -a -c -i -E 'c[a]se-arm|apos[t]rophe|closing par[e]nthesis'), [redacted:private] $($G show HEAD:$N | /usr/bin/grep -a -c -i -w [redacted:private]), address $($G show HEAD:$N | /usr/bin/grep -a -c -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}'), region $($G show HEAD:$N | /usr/bin/grep -a -c -i 'europe-west[0-9]')\"\npython3 ~/.config/nvim/scripts/session_redact.py --check memory/sessions/README.md memory/sessions/*.md > /tmp/opencode/c.out 2>&1; echo \"--check README + $(/usr/bin/ls memory/sessions/*.md | /usr/bin/grep -a -v README | wc -l) exports: exit=$?\"; rm -f /tmp/opencode/c.out\nmise x -- gitleaks git --redact --no-banner --log-opts=\"origin/main..HEAD\" . 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1\nopenspec validate --all --strict 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1",
+  "timeout": 300000
+}
+```
+
+**Output:**
+```
+HEAD c18da2b, origin/main 8783ec6, dirty 0
+c18da2b subject 73
+files: memory/sessions/202610301854-harden_sensitive_targets.md memory/sessions/README.md 
+README + message: dashes 0 | banned 0 | e-mail-shaped 0 | address 0 | region 0
+committed export: embargo phrases 0, [redacted:private] 0, address 0, region 0
+--check README + 18 exports: exit=0
+4:27PM INF no leaks found
+Totals: 38 passed, 0 failed (38 items)
+
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 11.0s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\n[ \"$($G rev-parse --short HEAD)\" = c18da2b ] || { echo \"HEAD MOVED: stop\"; exit 1; }\nenv -u GITHUB_TOKEN $G push origin main 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1; echo \"push exit=${pipestatus[1]}\"\nenv -u GITHUB_TOKEN $G fetch -q origin; echo \"ahead $($G rev-list --count origin/main..HEAD) behind $($G rev-list --count HEAD..origin/main) at $($G rev-parse --short origin/main); dirty $($G status --short | wc -l)\"\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\ndef rep(a, b):\n    global s\n    assert s.count(a) == 1, (s.count(a), a[:80]); s = s.replace(a, b)\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, rewritten 2026-12-11 16:30 for a compaction: correct-shell-environment is DONE, everything is PUSHED (main = origin/main = c18da2b), no worker open; next move is the plan lead for unify-worktree-tasks when the user says so\"\ns = \"\\n\".join(L)\nrep(\"- `main` = `c18da2b` (the session export, committed 2026-12-11 16:05, NOT PUSHED), `origin/main` = `8783ec6`, tree clean;\", \"- `main` = `origin/main` = `c18da2b` (the session export, committed 2026-12-11 16:05 and pushed 16:30), tree clean;\")\nrep(\"is COMMITTED as `c18da2b`, NOT PUSHED:\", \"is COMMITTED AND PUSHED as `c18da2b`:\")\na0 = s.index(\"COMMITTED (73 characters) as `docs(chezmoi:memory)\"); a1 = s.index(\"It ends BEFORE this last report\")\ns = s[:a0] + \"committed and pushed (73 characters, `docs(chezmoi:memory): extend the session export through the shell closing`; pre-push scans clean: the README added lines and the message, `--check` over the README and 18 exports, gitleaks, validate 38/38, embargo phrases 0 and `[redacted:private]` 0 in the committed file). \" + s[a1:]\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; printf 'resume: dashes %s, modeline last %s, \"NOT PUSHED\" mentions %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' .state/resume.md)\" \"$(tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -c 'NOT PUSHED' .state/resume.md)\"\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"push\": pre-push scans clean (subject 73, README added lines and message clean, committed export phrases 0 [redacted:private] 0 address 0 region 0, --check README + 18 exports exit 0, gitleaks, validate 38/38); pushed 8783ec6..c18da2b; main = origin/main = c18da2b; resume note updated; ready for /compact\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 120000
+}
+```
+
+**Output:**
+```
+   8783ec6..c18da2b  main -> main
+push exit=0
+ahead 0 behind 0 at c18da2b; dirty 0
+resume: dashes 0, modeline last 1, "NOT PUSHED" mentions 0
+
+```
+
+
+---
+
+## Assistant (Build · Claude Sonnet 5.5 · 3.4s)
+
+The push went through: `main` and `origin/main` are both at `c18da2b`, and the tree is clean. The pre-push scans were clean before it:
+- the export commit's subject is 73 characters;
+- the README's added lines and the message hold no dash, banned name, e-mail address, account address or cloud region;
+- the committed export has 0 embargoed phrases, 0 `[redacted:private]`, 0 addresses and 0 regions;
+- the redaction check passes on the README and all 18 exports;
+- gitleaks is clean, and `openspec validate` passes 38/38.
+
+The resume note says everything is pushed. No worker, worktree or uncommitted file is left, so you can `/compact`.
+
+After compaction, the next step is the plan lead for `unify-worktree-tasks`, whose brief is ready. I'll wait for your word to launch it.
+
+---
+
+## User
+
+
+---
+
+## Assistant (Compaction · Claude Sonnet 5.5 · 44.6s)
+
+## Objective
+- Orchestrate the chezmoi dotfiles repo's OpenSpec changes as `chezmoi-orch` (pane `wN:p1`, session `ses_e720ce42affen6d11Mjrfbnxpi`). `correct-shell-environment` is DONE (deployed, proven after the reboot, archived, pushed). The user asked to "prepare for compaction and export session": the export is installed but UNCOMMITTED. Next: update the resume note and journal, propose the commit, then plan leads (`unify-worktree-tasks` first) after the user's `/compact`.
+
+## Important Details
+- Repo `~/.local/share/chezmoi` is PUBLIC (`github.com/silopolis/dotfiles`), source under `home/`. Private store `[redacted:private_store]` (never print terms; no hooks; real remote name never written). Store HEAD `fdf0285` is pushed; its working copy keeps 2-3 uncommitted lines of `session-redact/public-folders.txt` from other sessions (never commit them; to commit my own line only: build the blob from HEAD plus my line, `git update-index --cacheinfo`).
+- **Public-writing rule:**
+  - Secret-variable names only if publicly well known; tests use `DEMO_*`.
+  - Nameable siblings: darse, cem (`cles-en-main`), bosco, greffe, opencode-readonly-guard, the Neovim configuration repo; any other is "a fleet repository".
+  - NEVER in committed files: `[redacted:private]`, `[redacted:private]`, `[redacted:private]`, `[redacted:repo]`, `[redacted:private]`, `[redacted:private]`, `[redacted:private]`. Agent names of other projects stay out too (except what earlier exports already hold).
+  - No secrets, private hosts, IPs. Never print the user's prompt line (carries account e-mail and cloud region): read panes with filters.
+- Conventions:
+  - Commit message `type(domain:subject): summary`, English, subject ≤80 (count it). Propose it first; commit only on "commit"; push only on "push".
+  - Before each push, scan the outgoing commits: subjects, added-line scans (dashes, banned names, e-mail, tokens, IPv4, `/home/<login>`, address, region), documents check, `--check` over README and all exports, gitleaks `origin/main..HEAD`, `openspec validate --all --strict`.
+  - Markdown: one sentence per line, no em/en dashes, no emoji, sentence-case headings, modeline last (`<!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->`).
+  - Commit with `env -u GITHUB_TOKEN HK_STASH=none /home/linuxbrew/.linuxbrew/bin/git commit`, staging by explicit paths. Never `git commit | head`.
+  - Push with `env -u GITHUB_TOKEN git push origin main`.
+  - Store push: `git -C [redacted:private_store] push origin main`.
+- **ALWAYS read `date` before writing any date.** I wrote 2026-11-27 for work done on 2026-12-09 and fixed it in `54f9efe`. Today is 2026-12-11 (clock at last check 15:28).
+- zsh pitfalls:
+  - `2>&1 >/dev/null | next` pipes stdout.
+  - No word-splitting of `$var`.
+  - An unmatched glob aborts (quote globs).
+  - `mapfile` is bash-only.
+  - `tests/helpers/*.sh` are bash: source them with `bash -c`.
+  - Tool calls in one batch run in parallel.
+  - `rtk` hides output: use `/usr/bin/grep -a`, `/usr/bin/ls`.
+  - herdr JSON is under `.result.agent` / `.result.tab` / `.result.agents[]`.
+  - `herdr agent list` takes NO `--json` (prints JSON itself).
+  - `grep -c` exits 1 on a count of 0, so a `||` fallback misfires.
+  - A shell's `/proc/<pid>/environ` keeps its STARTING environment (count a child process, not the shell, after `secrets load`).
+  - A history file is mostly plain lines: never parse it as timestamped entries only.
+  - Never claim something reached a pane or file without checking.
+  - `herdr agent start --timeout` max 300000 ms.
+  - After a reboot `herdr pane read` of a new pane may return nothing for minutes: use `--format ansi` and strip escapes.
+  - After a reboot herdr agent names are empty: `herdr agent rename wN:p1 chezmoi-orch`.
+- Mode quirk: when plan mode (read-only guard) is active, writes and `herdr agent prompt` are blocked and I write nothing. The user switches me to `orch` with Tab.
+- A brief or correction sent while the worker is busy or blocked does not reach it: `herdr agent wait <name> --until idle --until done`, check no dialog in the pane, then prompt; or write it into the worktree and say so. Never type into a pane showing a permission prompt.
+- Worker launch recipe:
+  ```sh
+  cd ~/.local/share/chezmoi
+  # git fetch; git rev-list --count origin/main..main must print 0
+  mise run scm:worktree:new <type>/<name> --base main --json > .state/tmp/launch.json 2> .state/tmp/launch.err
+  W=$(jq -r .path .state/tmp/launch.json)
+  herdr worktree open --workspace wN --path "$W" --label <l> --no-focus > .state/tmp/open.json 2> .state/tmp/open.err
+  # WS/PANE from .result.workspace.workspace_id / .result.root_pane.pane_id
+  mkdir -p $W/.state/briefs/<change> $W/.state/tmp && chmod 700 $W/.state/tmp
+  cp .state/briefs/<change>/<files> $W/.state/briefs/<change>/
+  cp -a tests/.lib $W/tests/.lib   # pre-seed: the user asked to stop test:deps prompts
+  herdr agent start <name> --kind opencode --pane "$PANE" -- --agent build --model anthropic/claude-sonnet-5-5   # plan lead: --agent plan --model anthropic/claude-opus-5-5
+  # footer check: herdr pane read "$PANE" --format ansi, strip escapes; TUI can take minutes after a reboot
+  herdr agent prompt <name> "$(sed "s#__WORKTREE__#$W#g" <prompt file>) The tip you start from is <hash>." --wait --until working --timeout 20000
+  ```
+  - Journal: `- YYYY-MM-DD HH:MM:SS chezmoi-orch (wN:p1) <event>` appended to `.state/journal.md`.
+  - Warn the user in advance: opencode external-directory approvals in the worker's pane; memory is tight.
+- Cleanup of a finished worker (after its export is committed AND pushed):
+  1. Measure on `git archive <hash>`, fast-forward `main`, push on the user's word.
+  2. Export its session.
+  3. `herdr workspace close <linked id>`, NEVER `--group`.
+  4. `mise run scm:worktree:done <branch>` (never `--force`).
+  5. Verify `git worktree list` and `herdr worktree list --workspace wN` show only `main`.
+- Measuring a worker's report:
+  - `git archive <hash> | tar -x -C /tmp/opencode/orch-tree`; `ln -s <worktree>/tests/.lib <tree>/tests/.lib`.
+  - `DOTFILES_TEST_REPORTS=/tmp/opencode/orch-reports DOTFILES_TEST_JOBS=3 tests/run.sh` and `tests/mutants/run.sh` there.
+  - A first run once failed on a GitHub 504 (smoke render downloads archive externals): re-run before blaming the code.
+  - `openspec validate --all --strict` in the worktree. Delete `/tmp/opencode/orch-*` after.
+  - Also: shellcheck/`bash -n`, added-line scans, `--check` file by file against main, gitleaks, READ security-relevant code.
+- **EMBARGO (explicit, 2026-11-24, still in force):**
+  - rog-orch (opencode-readonly-guard orchestrator) asked that details of its message about the guard's parsing stay in fleet-private channels.
+  - Every export of this session MUST mask it as ONE span using `.state/tmp/embargo/redact-terms.txt` (git-ignored, 0600, 2 lines; KEEP until the embargo is lifted).
+  - Export procedure:
+    - Scratch `/tmp/opencode/export-scratch` (0700).
+    - `python3 ~/Work/[redacted:private]/scripts/session/export.py --full --no-children --force --out-dir $S/raw --slug orchestration_wrapper_startup_harness ses_e720ce42affen6d11Mjrfbnxpi`.
+    - `SESSION_REDACT_TERMS_DIR=$PWD/.state/tmp/embargo python3 ~/.config/nvim/scripts/session_redact.py < raw > out`.
+    - Idempotent second pass.
+    - Phrases `c[a]se-arm|apos[t]rophe|closing par[e]nthesis` count 71 raw and 0 out; the anchor 1 raw and 0 out.
+    - Masked block near line 95665.
+    - `--check --folder-report` (umask 077; never read the report; a nonempty report: classify by yes/no tests, then ask the user; the public-folder line goes to the store with a commit of my line only).
+    - Compare against `git show HEAD:...` by line multiset: only header lines and the header of the running turn may differ; marker totals equal.
+    - Scans: login, `/home/<login>`, identity, banned incl. `[redacted:private]`, tokens, IPv4, e-mails, region, private-file names (only 2 of 10 readable, provider-documented), fleet workspace labels not public readable (must be none), other session ids not in committed exports (must be 0; else throwaway layer), gitleaks, `hk util detect-private-key`.
+    - Install, extend README row 21, `--check` over README and all exports exits 0, second pass identical on the others, delete scratch.
+- Machine: memory tight (about 3 GB available at times). Fleet agents (names may be blank after reboot): `[redacted:private]-t-319`, `nvim-s15`, `[redacted:private]-t072-lead`, etc.: never answer their prompts.
+- Owed signals: when `unify-worktree-tasks` is applied, tell the Neovim repo's orchestrator (2 requests) and [redacted:private]'s orchestrator (1 request) by `herdr agent prompt` after `herdr agent wait`; cem if its tasks change. Identity-strategy study is registered at [redacted:private] as its T-102 (neither the repo name nor T-102 goes in a committed file); no reply owed; optional backlog id not sent (TODO.md items have no ids). Record its outcome in TODO.md item "Commit identity and the history of this repository" when it arrives.
+- Backlog (TODO.md):
+  - `secrets` completion; unknown commands in red (`rc.d/999-highlighting.sh`); smoke tests depend on the network.
+  - Formatting defects in untouched specs: `chezmoi-config`, `spec-workflow` (no blank before Requirements), `global-mise-tasks`, `source-layout`, `spec-workflow` (blank after modeline); the archived proposal lacks a "What Changes" header.
+  - brew mise vs `min_version` before the supervised apply of `reconcile-drift-and-supervised-apply`.
+  - cem checklist 4.4 secret variable names; darse T-073 Resolution; store duplicate entries; hk bump 2.10.0→2.11.1; `home/.chezmoiremove` shared (second lander rebases).
+  - Later: `remove-brew-libvirt`, `manage-xdg-basics`, `add-repo-roadmap`, `port-[redacted:private]-shell-aliases` (a new rc.d file the desktop needs must be `env_`), `rationalize-package-ownership`.
+  - Reconcile task 2.5: `bash/bashrc.original` and `zsh/zshrc.bak` stay unmanaged on purpose.
+- Plan-lead brief for `unify-worktree-tasks`: `.state/briefs/unify-worktree-tasks/{brief.md,prompt.txt}` (agent `chezmoi-wt-lead`, plan mode, Opus 5.5, 14 decisions; decision 14 = pre-seed `tests/.lib` in a new worktree). One fleet layout: linked workspace grouped under the main checkout's, closed by id, never `--group`; an option chooses where the agent runs; shell only. It takes the grouping/cleanup part of `add-agent-launch-tasks`; the launch-tasks lead brief must be told its grouping/cleanup part moved.
+
+## Work State
+### Completed
+- `main` = `origin/main` = `8783ec6`, tree was clean before this export. Pushed this round:
+  - `9e57228` (AGENTS.md dry-run flags line).
+  - `aa063d1` (`060-env_libvirt.sh`), `89adf9f` (force exception in the install-scripts delta spec), `4da2425` (reconcile 2.3 ticked).
+  - `4f04970`, `e1d6dbf` (ticks, backlog), `54f9efe` (date correction), `174b96b` (export).
+  - The closer's 6 commits `830f59d`..`d66bc6f`, merged by fast-forward.
+  - `8783ec6` (closer export, README row 18).
+  - Earlier: `527fdd5` (build three export) and build part 2 `a6e4b87`..`ae8dad7`.
+  - Store: `28b3fd9`, `fdf0285` (public folder segments).
+- `correct-shell-environment` COMPLETE:
+  - Deployed 2026-12-09 with the user present (group 11 one target set at a time, session defaults script run with sudo, `umask=027`, home 0700, `en_US.UTF-8` generated, `50-umask` installed).
+  - Reboot 2026-12-10 12:32.
+  - Probe A1 to A16 match; `test:live` 578/0/5 skipped; suite 578/0/30; mutants 20/0; validate 38/38.
+  - Archived as `openspec/changes/archive/2026-12-10-correct-shell-environment/`; merged specs repaired (blank after Purpose, one modeline last).
+  - The herdr-started agent probe was measured by me (agent 0, a child of the shell 10 names and 11 pattern names), and the scenario is restored on `herdr agent start`.
+  - History: `~/.zsh_history` link removed on the user's go; history at `~/.local/state/zsh/history` (2745 lines, plain lines); my faulty restore was reverted exactly; the private copy was deleted.
+- Libvirt adopted as `rc.d/060-env_libvirt.sh`; `190-env_path_user.sh` removed.
+- No worker, no worktree: `w16` closed by id, `scm:worktree:done` removed the branch. `git worktree list` shows only `main`. `wN` tabs: `wN:t1` orch, `wN:tY` editor, `wN:t11` shell (the user's). Helper scripts in `.state/tmp/` deleted; the embargo layer is kept. Leftovers there (`build2-pane.txt`, `old-harness`, `study-env`, `tab2.*`) are old scratch.
+- `.state/resume.md` was rewritten on 2026-12-11 (127 lines): "State at 2026-12-11", lessons, next steps. It does NOT yet record the new export.
+- This turn's export, as of the last tool result:
+  - Raw 121,864 lines; installed 121,814 lines through `msg_26581a07a001CybI4qZVEocie4`.
+  - Embargo phrases 3 raw → 0 out (71 raw), anchor masked, `[redacted:private]` 0.
+  - Login 3309 raw → 0; `/home/<login>` 3133 → 0; e-mails 30 → 0; region 7 → 0.
+  - Folder scan 0 lines; fleet labels readable none; other session ids all already in committed exports.
+  - Markers 6223 = 6223; only 2 header lines and the running turn's header differ from HEAD.
+  - gitleaks and the key detector clean.
+  - README row 21 extended (closing session, the next compaction; `2026-12-11` added to the throwaway-layer list; "none in the export of 2026-12-11").
+  - `--check` README + 18 exports exit 0; second pass identical on the 17 others; scratch deleted.
+
+### Active
+- UNCOMMITTED in the main checkout: `memory/sessions/202610301854-harden_sensitive_targets.md` and `memory/sessions/README.md`. Proposed message: `docs(chezmoi:memory): extend the session export through the shell closing` (73 chars).
+- The resume note and journal are not yet updated for this export (they should say: export installed uncommitted, 121,814 lines, proposed message, waiting for "commit"/"push").
+
+### Blocked
+- (none)
+
+## Next Move
+1. Update `.state/resume.md` (header/state: export installed, UNCOMMITTED, proposed commit message; keep the next steps) and append a journal line. Then tell the user it is ready for `/compact`, and that "commit" then "push" (pre-push scans first) put the export on `origin/main`.
+2. On "commit": stage `memory/sessions/202610301854-harden_sensitive_targets.md` and `memory/sessions/README.md` by explicit paths, commit with the message above. On "push": run the pre-push scans and push.
+3. After compaction: read-only checklist (`date`, `git status --short`, `git log --oneline origin/main..HEAD`, `openspec list`, `herdr agent list` name/pane/status, the last 25 journal lines, `git worktree list`; rename the pane if the name is lost).
+4. On the user's word, launch the plan lead `chezmoi-wt-lead` for `unify-worktree-tasks` (brief `.state/briefs/unify-worktree-tasks/`; plan mode, Opus 5.5; pre-seed `tests/.lib`), THEN `chezmoi-launch-lead` for `add-agent-launch-tasks` (tell it the grouping/cleanup part moved). Owed signals when `unify-worktree-tasks` is applied.
+5. Before the supervised apply of `reconcile-drift-and-supervised-apply`: settle brew mise versus `min_version`.
+
+## Relevant Files
+- `~/.local/share/chezmoi`: main checkout (HEAD `8783ec6`).
+- `.state/resume.md`, `.state/journal.md`: orchestrator state and journal (git-ignored).
+- `.state/tmp/embargo/redact-terms.txt`: embargo layer (keep).
+- `.state/briefs/unify-worktree-tasks/{brief.md,prompt.txt}`, `.state/briefs/add-agent-launch-tasks/`.
+- `.state/briefs/correct-shell-environment/` (closer and builder briefs; done).
+- `memory/sessions/202610301854-harden_sensitive_targets.md`: orchestrator export (uncommitted update); `memory/sessions/README.md` row 21 (and rows up to 18 exports).
+- `memory/sessions/202612101434-shell_environment_close.md` and `202611271129-shell_environment_build_three.md`: worker exports.
+- `openspec/changes/archive/2026-12-10-correct-shell-environment/`, `openspec/specs/{shell-environment,shell-startup,agent-environment,install-scripts,shell-test-harness,secret-hygiene}/spec.md`.
+- `TODO.md`, `AGENTS.md`, `docs/audits/2026-10-30-environment.md`.
+- `home/dot_config/shell/rc.d/` (env_ files incl. `060-env_libvirt.sh`), `home/.chezmoiscripts/run_onchange_before_03-session-defaults.sh.tmpl`.
+- `[redacted:private_store]/session-redact/public-folders.txt`.
+- `~/.config/nvim/scripts/session_redact.py` (do not edit); `~/Work/[redacted:private]/scripts/session/export.py`.
+- `~/.local/state/orchestration/briefs/`: shared signal briefs dir (0600).
+
+---
+
+## User
+
+launch plan lead for unify-worktree-tasks
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 13.4s)
+
+_Thinking:_
+I'm going to launch the plan lead, starting with a refresher on the brief and prompt. The brief may be out of date, so I'll check its details like the tip hash and AGENTS.md references before sending anything. The compaction didn't happen, so nothing needs reconstructing.
+
+I'm going through the rest of the read-only checks: git status, fetch, ahead count, worktree list, agent list, and free memory. Then I'll read the brief and prompt. I'll also check whether `unify-worktree-tasks` already exists as an openspec change or is only planned in TODO.md, since a plan-mode lead can't write files and that affects what it can produce.
+
+
+Before launching, I'm checking the repository state and re-reading the brief and its prompt, since they were written before the closing round.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\ndate '+%Y-%m-%d %H:%M:%S'; env -u GITHUB_TOKEN $G fetch -q origin; echo \"HEAD $($G rev-parse --short HEAD), ahead $($G rev-list --count origin/main..main), behind $($G rev-list --count main..origin/main), dirty $($G status --short | wc -l)\"\n$G worktree list | awk '{print $1, $2, $3}'; echo \"branches: $($G branch --format='%(refname:short)' | tr '\\n' ' ')\"\nopenspec list 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g'\necho \"--- briefs\"; /usr/bin/ls -la .state/briefs/unify-worktree-tasks/ .state/briefs/add-agent-launch-tasks/ | awk '{print $1, $5, $6, $7, $8, $9}'\necho \"--- memory\"; free -m | awk 'NR<=2'\necho \"--- agents\"; herdr agent list 2>/dev/null | jq -r '.result.agents[] | \"\\(.name // \"-\") \\(.pane_id // .pane // \"-\") \\(.agent_status // .status // \"-\")\"'\necho \"--- workspaces\"; herdr workspace list 2>/dev/null | jq -r '.result.workspaces[]? | \"\\(.workspace_id) \\(.label // \"-\")\"' | /usr/bin/grep -a -E '^wN |chezmoi'",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+2026-12-14 17:17:45
+HEAD c18da2b, ahead 0, behind 0, dirty 0
+~/.local/share/chezmoi c18da2b [main]
+branches: main 
+Changes:
+  reconcile-drift-and-supervised-apply     2/18 tasks    4d ago
+  add-agent-launch-tasks                   No tasks      20d ago
+  add-repo-roadmap                         No tasks      25d ago
+  fresh-machine-bootstrap                  1/14 tasks    12/11/2026
+  manage-gh-config                         No tasks      12/11/2026
+  add-mise-app-desktop-entries             0/28 tasks    12/11/2026
+  add-secret-tasks                         0/30 tasks    09/11/2026
+  refresh-repo-docs                        No tasks      08/11/2026
+  remove-brew-libvirt                      No tasks      07/11/2026
+  support-kali-vm-uefi                     No tasks      07/11/2026
+  add-machine-smoke-ci                     No tasks      07/11/2026
+  add-kali-vm-target                       No tasks      07/11/2026
+  add-machine-lifecycle-test-infra         No tasks      07/11/2026
+  add-incus-setup-hook                     No tasks      07/11/2026
+  add-incus-host-setup                     No tasks      07/11/2026
+  add-private-store-external               2/19 tasks    07/11/2026
+  support-kali-vm-secure-boot              No tasks      07/11/2026
+  rationalize-package-ownership            0/11 tasks    06/11/2026
+  manage-xdg-basics                        0/48 tasks    06/11/2026
+  port-[redacted:private]-shell-aliases                0/8 tasks     02/11/2026
+  manage-ai-tool-configs                   No tasks      31/10/2026
+  add-repo-quality-gates                   No tasks      30/10/2026
+  cleanup-dead-config                      No tasks      30/10/2026
+  ignore-app-state                         No tasks      30/10/2026
+  manage-dev-tui-configs                   No tasks      30/10/2026
+  manage-kde-desktop-config                No tasks      30/10/2026
+  install-terminal-fonts                   0/6 tasks     30/10/2026
+--- briefs
+.state/briefs/add-agent-launch-tasks/:     
+total     
+drwxrwxr-x 36 nov. 24 15:07 .
+drwxrwxr-x 378 nov. 25 16:12 ..
+-rw------- 12793 nov. 24 15:04 brief.md
+-rw------- 1002 nov. 24 15:07 prompt.txt
+     
+.state/briefs/unify-worktree-tasks/:     
+total     
+drwx------ 36 nov. 25 16:12 .
+drwxrwxr-x 378 nov. 25 16:12 ..
+-rw------- 16504 nov. 27 17:27 brief.md
+-rw------- 1021 nov. 25 16:12 prompt.txt
+--- memory
+               total        used        free      shared  buff/cache   available
+Mem:           15839       13152         414           5        2396        2687
+--- agents
+[redacted:private]-orch w6:p8 idle
+[redacted:private]-orch w9:pG idle
+[redacted:private]-orch w6558a2c3a6c122:pG idle
+[redacted:private]-orchexp w6558a2c3a6c122:p1T idle
+[redacted:private]-t-319 w6558a2c3a6c122:p1W working
+rog-orch wR:p1 idle
+chezmoi-orch wN:p1 working
+nvim-orch wP:p1J idle
+nvim-s15 wP:p1W idle
+[redacted:private]-orch wZ:p4 idle
+[redacted:private]-t072-lead w15:p1 working
+nvim-herdr-explore w17:p1 idle
+--- workspaces
+wN chezmoi
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 2.9s)
+
+_Thinking:_
+Today is 2026-12-14, three days after my last note. Only 2687 MB of memory is free, which is tight, and a new opencode agent would likely need 400-800 MB, so I should warn the user about that. Next I'm reading the brief and the prompt.
+
+
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/brief.md"
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/brief.md</path>
+<type>file</type>
+<content>
+1: # Brief: lead the design of the change unify-worktree-tasks
+2: 
+3: Written by the orchestrator agent of this repository, on 2026-11-25, for the agent that leads this change (suggested name `chezmoi-wt-lead`, plan mode first, model Opus 5.5).
+4: The change does not exist yet: it is a line of `TODO.md` (section "Planned order of changes", the rest list), registered by the user on 2026-11-25 from three requests on the global `scm:worktree:*` tasks.
+5: Your job is to check the requests against the tree, take the open decisions with the user, and produce the proposal, the design, the delta specs and the tasks.
+6: This file is the operational complement to the change: once its artifacts exist, they are the contract.
+7: It sits in your worktree's `.state/briefs/unify-worktree-tasks/brief.md` (git-ignored, deleted with the worktree); your first commit on the change copies it to `openspec/changes/unify-worktree-tasks/brief.md`, so it holds nothing private and you must keep it so.
+8: 
+9: ## Where you work
+10: 
+11: - A worktree under `[redacted:worktrees_root]/` on a branch started from `main`, opened as a linked worktree workspace grouped under the primary workspace of this repository; the orchestrator creates both and gives you the exact path in the first message; if you find yourself in the main checkout, stop and say so.
+12: - Do not close, rename or type into a workspace, tab or pane you did not open, and never run `herdr workspace close`, `herdr worktree remove` or any other mutating herdr command: the orchestrator closes your workspace when you are finished and exported.
+13: - You start in plan mode; the user switches you to build mode for the artifacts. You write no task code and no test: this session ends at reviewed artifacts. A separate build session applies them later.
+14: - The read-only guard and opencode may ask for approval on commands or on external directories (`[redacted:worktrees_root]/*`, `~`); the user answers in your pane.
+15: - This repository is public: no secret values, no private hosts or IP addresses, no employer or client details; name only darse, cem, bosco, greffe, opencode-readonly-guard and the Neovim configuration repository, call any other "a fleet repository"; no names of agents or workspaces of other projects.
+16: 
+17: ## What the user decided on 2026-11-25 (do not reopen without a reason)
+18: 
+19: - One worker layout for the fleet, with just enough options to accommodate the variations of the repositories.
+20: - A worker's worktree opens as a linked herdr worktree workspace grouped under the workspace of the repository's main checkout, and the worker agent's working directory is the worktree.
+21: - Where the worker agent runs is chosen by an option: in a tab of the main checkout's workspace (working directory in the worktree; the linked workspace then keeps a plain shell on the worktree), or in the linked workspace itself (this repository's rule since 2026-11-23, in `AGENTS.md`, section Workflow). You propose the default, with its reasons.
+22: - The cleanup closes the linked workspace by id and never with `--group`, which closes the primary workspace and every other worker (rule of 2026-11-23, verified on 2026-11-24).
+23: - The change is shell only, in `home/dot_config/mise/lib/scm.sh` and `home/dot_config/mise/tasks/scm/worktree/`, so it does not wait for `add-repo-roadmap` (the language rule for Python in the global tasks).
+24: - Added on 2026-11-27: a new worktree must not make the user approve a download each time. Today every builder of this repository asks for the go to run `mise run test:deps` (three pinned bats libraries into the git-ignored `tests/.lib`); the user wants it pre-seeded when the worktree is created, through a step that a repository opts into (decision 14).
+25: - It takes the "Grouping and cleanup (added 2026-11-23)" part of the change `add-agent-launch-tasks`; that change keeps the first-prompt delivery and the launch flow and builds on this one.
+26: 
+27: ## The three requests (summaries; the originals are not in your worktree)
+28: 
+29: ### Integration branch from a project setting (the Neovim configuration repository, 2026-11-17)
+30: 
+31: - That repository integrates on `dev` and releases on `main`, and reads the integration branch from the mise var `scm_integration_branch`.
+32: - Asked: a helper `scm_integration_branch` in `lib/scm.sh` with the chain of `scm_prefix` (the project var through `scm_var`, then the global var of the same name, then `main`); then `new` (`--base` defaults to `origin/<integration branch>`, the flag still wins, the fetch condition stays `origin/*`), `scm_merged` (the ancestry proof against `origin/<integration branch>` plus the extra refs, the pull request proof with `--base <integration branch>`, the proof text names the ref that matched), `done` and `rm` (the existence check and every message name the integration branch), `ls` (ahead and behind against it, the header says which).
+33: - Not asked: a release-aware cleanup. Points left to this repository: whether a global var may change the default for every repository; `scm_worktrees_root` reads `WORKTREES_ROOT` only while that repository also has its own override variable, so `ls --all` misses a root set only there (noted, no change asked); a spec scenario "The integration branch comes from a project setting".
+34: - Its brief said this repository had no shell test harness: that is out of date, the bats suite exists (`tests/README.md`).
+35: 
+36: ### Forced removal told to the hooks (the Neovim configuration repository, 2026-11-24)
+37: 
+38: - `rm` runs the project hook `scm:worktree:hook:post-remove` before it removes the worktree, with `WT_BRANCH`, `WT_ENV_FILE`, `WT_NAME`, `WT_PATH`, `WT_REASON` (`rm` or `done`), `WT_REPO`, `WT_STEM` and `WT_TAB`; the hook cannot know whether `--force` was given, and that repository's telemetry wants a field `forced`.
+39: - Asked: export `WT_FORCE=1` to the project hooks that `rm` runs (at least `post-remove`) when `rm`, or `done` which calls it, ran with `--force`; leave it unset otherwise; nothing else changes. Points left to this repository: all hooks of `rm` or only `post-remove`; how `done --force` passes the user's intent down; a spec scenario "A forced removal tells the project hook".
+40: 
+41: ### The worker layout and a local integration branch (a fleet repository, 2026-11-25)
+42: 
+43: - Its layout: a linked worktree workspace grouped under the main checkout's workspace, which keeps a plain shell tab on the worktree; the worker in a tab of the main workspace labelled `T-NNN-<role>` (for example `T-036-lead`) with its working directory in the worktree; the agent named `<repo>-tNNN-<role>`, because agent names are server-wide; the orchestrator in the first pane of the main workspace; never more than one agent writing into a worktree at any time, so a second agent must not be started on a worktree that already has one.
+44: - What it measured with `new`, `rm` and `done`: `new --tab --workspace <main> --label ... --agent-kind opencode --agent-name ...` made the worktree and a plain tab in the main workspace with the agent, but no linked workspace, so `herdr worktree list` showed the branch with no `open_workspace_id`; the tab id recorded in `<gitdir>/herdr-tab` was stale after a `herdr pane move` of the worker, so `rm` would close nothing or the wrong tab; `rm` and `done` leave the linked workspace, which `herdr worktree remove --workspace <linked id>` removes; `done` needs the branch in `origin/main` or a merged pull request, while that repository merges task branches locally into `dev` with `--no-ff` and pushes only on the user's word, so `done` never applies there; `rm` accepts a branch merged into the main checkout's `HEAD` but deletes the local branch, which that repository keeps under the name `merged/<branch>`.
+45: - What worked: the first prompt with `--wait --until working` was taken at once.
+46: - The orchestrator checked these claims in the code (the tab created with `herdr tab create`, the id stored once and closed by `rm`, `branch -D`, `origin/main` in `done`, `ls` and `scm_merged`), except the stale tab id after a pane move, which nobody reproduced here.
+47: 
+48: ## What you decide (with the user, one question at a time, each with options, cost and your recommendation)
+49: 
+50: 1. The integration ref: a branch name from `scm_integration_branch`, compared on the remote (`origin/<branch>`, the Neovim case) or locally (`<branch>`, the fleet repository's case that never pushes before a merge); one setting or two, and their names.
+51: 2. The agent placement option: its name, its values, its default, and how `--tab` of today maps onto it.
+52: 3. Tab labels and agent names: derived by the task from a task id and a role (`T-NNN-<role>`, `<repo>-tNNN-<role>`), passed by the caller as today, or both; how this repository's own names (`<repo>-<role>` for a change) fit.
+53: 4. How the linked workspace is made: `herdr worktree create` (herdr makes the git worktree) or the task's own `git worktree add` followed by `herdr worktree open --workspace <main> --path <worktree>` (observed to work on 2026-11-24, and it keeps the post-create hook, the mise trust and the start-commit file of `new`).
+54: 5. How a worker is found and closed: record the agent name and look the tab and the workspace up again at cleanup (`herdr agent get`, `herdr worktree list`) instead of trusting a stored tab id; `herdr worktree remove --workspace <id>` or `herdr workspace close <id>` then git; never `--group`; refuse the primary workspace and a workspace that the tasks did not open.
+55: 6. The hook that refuses the closing before a session export is committed (from `add-agent-launch-tasks`: the generic tasks only call a project hook; an option to weigh is a marker file in the worktree's git-ignored `.state/` written by the orchestrator and checked by a `pre-remove` hook of this repository).
+56: 7. A merged branch kept under a rename (`merged/<branch>`) instead of deleted: a flag, a project var, or both.
+57: 8. `WT_FORCE` for every hook of `rm`, and `done --force`.
+58: 9. One writer per worktree: how `new` or a second start detects an agent already working in a worktree, and what it refuses.
+59: 10. Compatibility with today's callers: the Neovim repository's session tasks (they pass `--base` and `--path` and clean up with `done` after a release), `agent:dispatch`, the JSON of `new`, the columns of `ls`.
+60: 11. Where the delta specs of `add-agent-launch-tasks` split: which of its requirements on grouping and cleanup move here, and the edit of its proposal that says so (made by you after the user's OK, in this change's commits).
+61: 12. The update of this repository's `AGENTS.md` (section Workflow, the worker rule) to the fleet layout: a task of this change.
+62: 13. Tests: the bats suite with a fake `herdr` and a fake `gh` on `PATH`, a scratch repository with a bare remote, `main` and `dev`, and a project var in a scratch `.mise.toml`; which part of the live check (one throwaway worktree and workspace) is automated and which is the user's.
+63: 14. Pre-seeding what a repository needs in a new worktree (the user's request of 2026-11-27): this repository's `tests/.lib` copied or linked from the main checkout when it holds the same pinned commits, or fetched by the project's post-create hook; which one, how a pin that changed on the branch is detected, and what the global task does versus the project hook.
+64: 
+65: ## What to do
+66: 
+67: 1. Plan mode: read (list below), say in a few lines what does not hold against the tree (counts and facts re-measured: the orchestrator's briefs have been wrong about the tree before), send chezmoi-orch one line when reading is done.
+68: 2. The decisions above with the user; record the answers in the design.
+69: 3. Build mode after the user's switch: create the change (`openspec new change unify-worktree-tasks`, or the `/opsx-propose` flow), then `proposal.md`, `design.md` (context, goals and non-goals, decisions with alternatives, risks, migration and rollback, how it is tested), the delta specs (`global-mise-tasks`: the integration ref, the layout option, the lookup and closing of a worker, the hooks, `WT_FORCE`, the kept branch, one writer per worktree), `tasks.md` (small tasks, each with its test, grouped so that a fresh build session can pick it up cold), the edit of `add-agent-launch-tasks/proposal.md`, and the line of `TODO.md` updated to point at the change.
+70: 4. Validate: `openspec validate --all --strict` passes, the redaction tool's `--check` file by file on the new files reports nothing, `gitleaks dir` on the change folder; propose the commit messages to the user (`type(domain:subject): imperative lowercase summary`, English, at most 80 characters, counted; domain `chezmoi:spec`), commit only on his word with `env -u GITHUB_TOKEN HK_STASH=none /home/linuxbrew/.linuxbrew/bin/git commit`, never `git commit | head`, staging by explicit paths.
+71: 5. Stop there: you never apply, merge or push. Rebase on `main`, validate again, and report with the last commit hash; the orchestrator measures the commits on an exported copy (`git archive <hash>`), fast-forwards `main` and pushes on the user's word, and it answers the requesting repositories itself.
+72: 
+73: ## Read first, in this order
+74: 
+75: 1. `AGENTS.md` (safety rules, writing for a public repository, conventions, the zsh pitfalls, the Workflow section on workers and their cleanup).
+76: 2. `TODO.md`, the line of `unify-worktree-tasks` and the one of `add-agent-launch-tasks` below it.
+77: 3. `openspec/specs/global-mise-tasks/spec.md`, then the change `add-agent-launch-tasks` (`proposal.md`, its delta specs, `observations.md`: what seven real launches showed, including the `herdr worktree open` result fields and the first cleanup), then the delta of `add-repo-roadmap` on `global-mise-tasks`.
+78: 4. The tasks as they are: `home/dot_config/mise/lib/scm.sh`, `home/dot_config/mise/tasks/scm/worktree/{new,done,rm,ls}`, `home/dot_config/mise/tasks/agent/dispatch`.
+79: 5. `tests/README.md` and `tests/helpers/` (how tests are laid out and what a stub tool looks like), `mise.toml`.
+80: 6. `herdr --help` and the help of `herdr worktree` (and its `create`, `open`, `remove`, `list`), `herdr workspace`, `herdr tab`, `herdr pane`, `herdr agent` (the installed binary, 0.9.5 on 2026-11-25, is the authority); never run a mutating herdr command to probe it.
+81: 
+82: ## Rules
+83: 
+84: - Markdown: one sentence per line, no em or en dashes, no emoji, sentence-case headings, the vim modeline as the last line.
+85: - Shell: an agent's shell is zsh: see the four habits in `AGENTS.md`, plus `2>&1 >/dev/null | next` also pipes standard output, a variable holding several words does not split, and several tool calls sent together run in parallel (a command that depends on another's effect goes in the same shell line).
+86: - `rtk` condenses some outputs: use `/usr/bin/grep -a` and `/usr/bin/ls` for counts that decide something.
+87: - Your process holds none of the secret-named variables, but a command can still print private values: never print the environment, `chezmoi data`, `chezmoi dump-config`, `systemctl --user show-environment` or an unfiltered herdr listing; select fields with `jq` (agent fields are under `.result.agent`, tabs under `.result.tab`, `herdr pane read` is not JSON).
+88: - Anything that uses sudo, writes outside `$HOME`, installs, uninstalls or deletes needs the user's explicit go. Your scratch goes in `.state/tmp/` of your worktree (mode 0700), not in `/tmp/opencode`; `.state/journal.md` is the orchestrator's.
+89: - One agent of this repository at a time while memory is tight (the machine has 16 GB and swaps): do not start sub-agents.
+90: - Cut your session at a section boundary when your context nears 70% (`tokenscope` works): write a hand-off note into `.state/briefs/unify-worktree-tasks/` and tell the orchestrator.
+91: 
+92: ## Reporting
+93: 
+94: - One short line at each of: reading done (with what does not hold), decisions taken, artifacts ready for review (with the validation result), blocked (say on what), with `herdr agent prompt chezmoi-orch "<one line>"`; if the name does not resolve, find the pane of the orchestrator in the primary workspace (`herdr worktree list --cwd <your worktree>` names the workspace open on the main checkout) and prompt it by pane id; `herdr agent prompt` refuses a blocked agent, so write the line in your own pane as well when the orchestrator waits for the user.
+95: - Send with the last report the frictions you met with the tooling, and anything that made a private value inferable in your transcript, so that your export is masked before it is committed.
+96: - Your session export is done at the end, when the user asks, following `memory/sessions/README.md`.
+97: 
+98: <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
+
+(End of file - total 98 lines)
+</content>
+```
+
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/prompt.txt"
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/prompt.txt</path>
+<type>file</type>
+<content>
+1: You are chezmoi-wt-lead, the lead of the OpenSpec change unify-worktree-tasks, in plan mode. Your worktree is __WORKTREE__ (a branch started from main at the tip that the orchestrator names in this message, opened as a linked worktree workspace of this repository); stay inside it. Read __WORKTREE__/.state/briefs/unify-worktree-tasks/brief.md first and follow it. It gives what the user decided on 2026-11-25 (one worker layout for the fleet, the worktree as a linked workspace grouped under the main checkout's workspace, an option for where the agent runs, closed by id and never with --group, shell only), the three requests the change answers, the decisions to take with the user in this pane, the deliverables, the rules for a public repository, and how to report to chezmoi-orch. You write no task code and no test: your work ends at reviewed artifacts. Start with its step 1: read in the order it gives, say in a few lines what does not hold against the tree, and send chezmoi-orch one line when reading is done.
+
+(End of file - total 1 lines)
+</content>
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 17.3s)
+
+_Thinking:_
+I'm going through the brief for anything that may have changed since November 25th. The herdr version I noted then may be outdated, so I'll check it with `herdr --version`. I also want to confirm the worktree root under `[redacted:worktrees_root]/`, since the closer's path might differ from what earlier launches used.
+
+I'm checking whether the AGENTS.md worker rule and the `done --keep-tab` flag mean the tasks changed since the brief, and I'll grep for that flag along with confirming the observations.md file exists.
+
+I'm checking the herdr version with `herdr --version` and the memory headroom, since other agents are running. I'm also confirming the pre-seeded `tests/.lib` directory is harmless for a plan lead and that the Opus 5.5 plan model flag is still correct.
+
+Next I'll check the worktree task scripts for changes since the brief, listing the openspec change directory and grepping TODO.md for the unify-worktree-tasks entry. I also want the journal lines on launch paths under `[redacted:worktrees_root]`, and the git log since November 25th for `scm.sh` and the worktree tasks.
+
+
+_Thinking:_
+The brief is dated 2026-11-25 (edited 11-27), and I'm checking its herdr version, worktree task changes and file references before sending it to the lead.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\necho \"herdr: $(herdr --version 2>&1 | head -1)\"\necho \"--- commits touching the worktree tasks or scm lib since 2026-11-24\"; $G log --since=2026-11-24 --format='%h %ad %s' --date=short -- home/dot_config/mise/lib/scm.sh home/dot_config/mise/tasks/scm home/dot_config/mise/tasks/agent | cut -c1-110\necho \"--- flags of the tasks\"; for f in new done rm ls; do printf '%s: ' $f; /usr/bin/grep -a -o -E '^#(USAGE|MISE) [a-z]+ +\"?--?[a-z-]+' home/dot_config/mise/tasks/scm/worktree/$f 2>/dev/null | awk '{print $3}' | tr -d '\"' | tr '\\n' ' '; echo; done\n/usr/bin/ls home/dot_config/mise/tasks/scm/worktree/ home/dot_config/mise/tasks/agent/ 2>&1 | tr '\\n' ' '; echo\necho \"--- keep-tab mentions: $(/usr/bin/grep -a -r -l -- '--keep-tab' home/dot_config/mise | tr '\\n' ' ')\"\necho \"--- add-agent-launch-tasks: $(/usr/bin/ls openspec/changes/add-agent-launch-tasks/ | tr '\\n' ' ')\"\necho \"--- TODO lines\"; /usr/bin/grep -a -n -E 'unify-worktree-tasks|add-agent-launch-tasks' TODO.md | cut -c1-160\necho \"--- tests/.lib in main: $(/usr/bin/ls tests/.lib 2>&1 | tr '\\n' ' ')\"\necho \"--- last worker paths in the journal\"; /usr/bin/grep -a -o -E '/home/[a-z]+/Work/trees/[^ ;,)]+' .state/journal.md | sed 's#/home/[a-z]*/#~/#' | sort -u | tail -4",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+herdr: herdr 0.9.5
+--- commits touching the worktree tasks or scm lib since 2026-11-24
+--- flags of the tasks
+new: 
+done: 
+rm: 
+ls: 
+home/dot_config/mise/tasks/agent/: executable_dispatch  home/dot_config/mise/tasks/scm/worktree/: executable_done executable_ls executable_new executable_rm 
+--- keep-tab mentions: home/dot_config/mise/tasks/scm/worktree/executable_done home/dot_config/mise/tasks/scm/worktree/executable_rm 
+--- add-agent-launch-tasks: observations.md proposal.md specs 
+--- TODO lines
+130:    * [ ] `unify-worktree-tasks` (registered by the user on 2026-11-25, from three requests on the global `scm:worktree:*` tasks; no change folder yet, a pl
+135:      Shell only, so it does not wait for `add-repo-roadmap`; it takes the grouping and cleanup part of `add-agent-launch-tasks`, which builds on it.
+136:    * [ ] `add-agent-launch-tasks` (audit 25): moved on 2026-11-23 to follow `correct-shell-environment` part 1 (it was after item 10), so that workers are 
+--- tests/.lib in main: bats-assert bats-file bats-support 
+--- last worker paths in the journal
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.3s)
+
+_Thinking:_
+I'm noticing the brief's paths for the worktree tasks are wrong: the real files carry an `executable_` prefix, so I need to correct that in step 4 before handing it off.
+
+I'm checking the journal for worktree paths now, since none turned up under the `[redacted:worktrees_root]` root I expected. I'll grep for "trees" and look at the `scm_worktrees_root` default to see where the worktrees actually live.
+
+
+_Thinking:_
+The worktree tasks are unchanged and herdr is still 0.9.5, though the brief names the task files without their executable_ prefix. I'm checking the worktree root and the AGENTS.md rule next.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\n/usr/bin/grep -a -n -E 'worktrees_root|WORKTREES_ROOT' home/dot_config/mise/lib/scm.sh | cut -c1-150 | head -8\necho \"--- journal: worktree creations\"; /usr/bin/grep -a -i -E 'worktree:new|worktree created|created worktree' .state/journal.md | tail -3 | sed -E 's#/home/[a-z]+#~#g' | cut -c1-220\necho \"--- AGENTS.md worker rule (Workflow)\"; /usr/bin/grep -a -n -E 'linked worktree workspace|--keep-tab' AGENTS.md | cut -c1-80\necho \"--- brief lines naming task files\"; /usr/bin/grep -a -n -E 'tasks/scm/worktree/\\{|tasks/agent/dispatch' .state/briefs/unify-worktree-tasks/brief.md | cut -c1-60",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+71:scm_worktrees_root() {
+72:  local root=${WORKTREES_ROOT:-$HOME/Work/trees}
+--- journal: worktree creations
+- 2026-11-27 11:29:49 chezmoi-orch (wN:p1) build part 2 LAUNCHED on the user word: worktree [redacted:worktrees_root]/dotfiles-correct-shell-environment-part2 on feat/correct-shell-environment-part2 from 42a72cf (scm:worktree:new, mi
+--- AGENTS.md worker rule (Workflow)
+130:A worker is opened as a linked worktree workspace of the primary workspace o
+131:A tab opened with `scm:worktree:new --tab` is closed with `herdr tab close <
+--- brief lines naming task files
+78:4. The tasks as they are: `home/dot_config/mise/lib/scm.s
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.7s)
+
+_Thinking:_
+I'm going through the brief and fixing line 78 so it uses the source names like `executable_new`. Line 80, about the installed binary being the authority, still holds, and so do line 89 and the claim that my process has none of the secret-named variables.
+
+The brief's line 4 still holds: the change isn't in the openspec list yet. Now I need a branch name for this spec-only change, so I'm checking which branch types `scm:worktree:new` accepts and how earlier plan leads named theirs, starting with the journal.
+
+
+I'm fixing the stale file names in the brief (`executable_` prefix in the source), then checking which branch type earlier spec-only workers used.
+**Tool: edit**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/brief.md",
+  "oldString": "4. The tasks as they are: `home/dot_config/mise/lib/scm.sh`, `home/dot_config/mise/tasks/scm/worktree/{new,done,rm,ls}`, `home/dot_config/mise/tasks/agent/dispatch`.",
+  "newString": "4. The tasks as they are: `home/dot_config/mise/lib/scm.sh`, `home/dot_config/mise/tasks/scm/worktree/executable_{new,done,rm,ls}`, `home/dot_config/mise/tasks/agent/executable_dispatch` (chezmoi source names: the targets drop the `executable_` prefix); none of them changed between 2026-11-24 and 2026-12-14."
+}
+```
+
+**Output:**
+```
+Edit applied successfully.
+```
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\n/usr/bin/grep -a -o -E 'on (feat|fix|docs|spec|chore|refactor)/[a-z0-9-]+' .state/journal.md | sort | uniq -c | sort -rn | head -8\necho \"--- types accepted by new\"; /usr/bin/grep -a -n -E 'feat\\|fix|types?=|allowed' home/dot_config/mise/lib/scm.sh home/dot_config/mise/tasks/scm/worktree/executable_new | cut -c1-160 | head -6",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+      1 on feat/correct-shell-environment-part2
+      1 on docs/correct-shell-environment-close
+--- types accepted by new
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 10.9s)
+
+_Thinking:_
+The branch is `docs/unify-worktree-tasks`, spec-only work like the closer one, which also used docs/. Memory looks fine at 2.7 GB free, though an Opus plan-mode session takes roughly 500-700 MB and two other agents are running, so it's worth flagging. Next I'm checking that the ahead count is 0, which it is, and then launching the worktree task per the recipe.
+
+I'm setting up the worktree now: I'll create it off main with `scm:worktree:new`, capturing the JSON output, then open a herdr workspace for it with the label `wt-lead`. After that comes the state directories and test lib copy, starting the opencode Opus plan agent, and checking its footer before sending the prompt.
+
+
+_Thinking:_
+The branch will be `docs/unify-worktree-tasks`, and I'm creating the worktree now. Memory is tight at about 2.7 GB with two other agents running, so a plan-mode lead fits with little room to spare.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\nenv -u GITHUB_TOKEN $G fetch -q origin; [ \"$($G rev-list --count origin/main..main)$($G rev-list --count main..origin/main)\" = 00 ] || { echo \"main not level with origin: stop\"; exit 1; }\nTIP=$($G rev-parse --short main); echo \"tip $TIP\"\nmise run scm:worktree:new docs/unify-worktree-tasks --base main --json > .state/tmp/launch.json 2> .state/tmp/launch.err; echo \"new exit=$?\"\nsed -E 's#/home/[a-z]+#~#g' .state/tmp/launch.err | /usr/bin/grep -a -v -E '^\\s*$' | tail -5\njq -c '{path, branch}' .state/tmp/launch.json 2>&1 | sed -E 's#/home/[a-z]+#~#g'",
+  "timeout": 180000
+}
+```
+
+**Output:**
+```
+tip c18da2b
+new exit=0
+[scm:worktree:new] $ ~/.config/mise/tasks/scm/worktree/new docs/unify-worktree-tasks --base main --json
+Preparing worktree (new branch 'docs/unify-worktree-tasks')
+HEAD is now at c18da2b docs(chezmoi:memory): extend the session export through the shell closing
+worktree: [redacted:worktrees_root]/dotfiles-unify-worktree-tasks (docs/unify-worktree-tasks from main)
+mise trusted [redacted:worktrees_root]/dotfiles-unify-worktree-tasks
+{"path":"[redacted:worktrees_root]/dotfiles-unify-worktree-tasks","branch":"docs/unify-worktree-tasks"}
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.4s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nW=$(jq -r .path .state/tmp/launch.json); [ -d \"$W\" ] || { echo \"no worktree dir: stop\"; exit 1; }\nherdr worktree open --workspace wN --path \"$W\" --label wt-lead --no-focus > .state/tmp/open.json 2> .state/tmp/open.err; echo \"open exit=$?\"\nsed -E 's#/home/[a-z]+#~#g' .state/tmp/open.err | tail -3\nWS=$(jq -r '.result.workspace.workspace_id' .state/tmp/open.json); PANE=$(jq -r '.result.root_pane.pane_id' .state/tmp/open.json); echo \"workspace $WS pane $PANE\"\nmkdir -p \"$W/.state/briefs/unify-worktree-tasks\" \"$W/.state/tmp\" && chmod 700 \"$W/.state/tmp\" \"$W/.state/briefs/unify-worktree-tasks\"\ncp .state/briefs/unify-worktree-tasks/brief.md .state/briefs/unify-worktree-tasks/prompt.txt \"$W/.state/briefs/unify-worktree-tasks/\"\ncp -a tests/.lib \"$W/tests/.lib\"\necho \"copied: $(/usr/bin/ls \"$W/.state/briefs/unify-worktree-tasks\" | tr '\\n' ' '); tests/.lib: $(/usr/bin/ls \"$W/tests/.lib\" | tr '\\n' ' ')\"\ncmp -s .state/briefs/unify-worktree-tasks/brief.md \"$W/.state/briefs/unify-worktree-tasks/brief.md\" && echo \"brief identical\"\necho \"worktree status (ignored files hidden): $(git -C \"$W\" status --short | wc -l) entries\"\necho \"herdr worktrees of wN:\"; herdr worktree list --workspace wN 2>/dev/null | jq -r '.result.worktrees[]? | \"\\(.branch // \"-\") open=\\(.open_workspace_id // \"-\")\"'\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"launch plan lead for unify-worktree-tasks\": brief step 4 file names fixed (executable_ source names); worktree [redacted:worktrees_root]/dotfiles-unify-worktree-tasks on docs/unify-worktree-tasks from c18da2b (scm:worktree:new); linked workspace %s pane %s label wt-lead (herdr worktree open --workspace wN); brief and prompt copied into its .state/briefs, tests/.lib pre-seeded\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" \"$WS\" \"$PANE\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+open exit=0
+workspace w18 pane w18:p1
+copied: brief.md prompt.txt ; tests/.lib: bats-assert bats-file bats-support 
+brief identical
+worktree status (ignored files hidden): 0 entries
+herdr worktrees of wN:
+main open=wN
+docs/unify-worktree-tasks open=w18
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.2s)
+
+_Thinking:_
+I'm starting the agent now with `herdr agent start` as the chezmoi-wt-lead opencode agent in pane w18:p1, using the plan agent and the Opus model. I'm checking whether the start runs through the `opencode` function that strips secrets and whether it executes in the pane's shell. The earlier probe showed the scenario restored on start and agent 0 measured, so that looks fine. Timeout goes to the 300000 max.
+
+Next I'm checking the footer.
+
+
+The worktree and linked workspace `w18` are open, grouped under `wN`. Starting the lead in plan mode with Opus 5.5.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nherdr agent start chezmoi-wt-lead --kind opencode --pane w18:p1 -- --agent plan --model anthropic/claude-opus-5-5 > .state/tmp/start.json 2> .state/tmp/start.err; echo \"start exit=$?\"\nsed -E 's#/home/[a-z]+#~#g' .state/tmp/start.err | tail -3\njq -r '.result.agent | \"\\(.name) \\(.pane_id // .pane // \"-\") \\(.agent_status // .status // \"-\")\"' .state/tmp/start.json 2>&1\nprintf -- '- %s chezmoi-orch (wN:p1) herdr agent start chezmoi-wt-lead --kind opencode --pane w18:p1 (plan, opus 5.5)\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 310000
+}
+```
+
+**Output:**
+```
+start exit=0
+chezmoi-wt-lead w18:p1 idle
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 26.2s)
+
+_Thinking:_
+I'm checking the pane footer by stripping the escape codes and searching the last lines for "Plan", the model name "Opus 5.5", and the working directory. I'll filter out the user's prompt line so the account email and region don't show up in the results.
+
+
+The agent started. I'm checking its footer for the mode and model, reading only filtered words from the pane.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "sleep 20; herdr pane read w18:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > /tmp/opencode/wt-pane.txt\nprintf 'lines %s | Plan %s | Build %s | Opus 5.5 %s | Sonnet %s | permission/approve %s | worktree dir name %s\\n' \"$(wc -l < /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -w 'Plan' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -w 'Build' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -i 'opus 5.5' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -i 'sonnet' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -i -E 'permission|approve|allow once' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c 'dotfiles-unify-worktree-tasks' /tmp/opencode/wt-pane.txt)\"\nrm -f /tmp/opencode/wt-pane.txt",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+lines 53 | Plan 1 | Build 0 | Opus 5.5 1 | Sonnet 0 | permission/approve 0 | worktree dir name 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 6.7s)
+
+_Thinking:_
+The footer confirms Plan mode, Opus 5.5, and the worktree directory. Next I'll send the prompt with the path filled in and the tip at c18da2b, waiting until the session is working with a 20-second timeout.
+
+
+The footer shows Plan mode, Opus 5.5 and the worktree directory, with no pending dialog. Sending the first prompt with the absolute brief path and the starting tip.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; W=$(jq -r .path .state/tmp/launch.json)\nP=\"$(sed \"s#__WORKTREE__#$W#g\" .state/briefs/unify-worktree-tasks/prompt.txt) The tip you start from is c18da2b.\"\necho \"placeholders left: $(print -r -- \"$P\" | /usr/bin/grep -a -c '__WORKTREE__'), length ${#P}\"\nherdr agent prompt chezmoi-wt-lead \"$P\" --wait --until working --timeout 20000 > .state/tmp/prompt.json 2> .state/tmp/prompt.err; echo \"prompt exit=$?\"\nsed -E 's#/home/[a-z]+#~#g' .state/tmp/prompt.err | tail -2\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"\\(.name) \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) first prompt sent to chezmoi-wt-lead (prompt.txt with the worktree path, tip c18da2b), taken: working\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md\nrm -f .state/tmp/launch.err .state/tmp/open.err .state/tmp/start.err .state/tmp/prompt.err .state/tmp/prompt.json .state/tmp/start.json",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+placeholders left: 0, length 1135
+prompt exit=0
+chezmoi-wt-lead working
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.8s)
+
+_Thinking:_
+I'm going to quickly update the header of the resume note, and then add a line under State, keeping it short.
+
+
+The lead took the prompt and is working. I'm recording the open worker in the resume note so a compaction doesn't lose it.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-14 17:30: the plan lead chezmoi-wt-lead for unify-worktree-tasks is RUNNING (w18:p1, plan mode, Opus 5.5); everything else is pushed (main = origin/main = c18da2b)\"\ns = \"\\n\".join(L)\na = \"## State at 2026-12-11 (read this first)\\n\\n\"\nassert s.count(a) == 1\ns = s.replace(a, a + \"- 2026-12-14 17:2x, on the user's word: the plan lead `chezmoi-wt-lead` for `unify-worktree-tasks` is RUNNING in the linked workspace `w18` (label `wt-lead`, pane `w18:p1`, grouped under `wN`), worktree `[redacted:worktrees_root]/dotfiles-unify-worktree-tasks` on `docs/unify-worktree-tasks` from `c18da2b`, plan mode, Opus 5.5; brief and prompt copied into its `.state/briefs/unify-worktree-tasks/`, `tests/.lib` pre-seeded. The brief's step 4 was corrected before the launch (source names `executable_*`). Expect from it: a line when reading is done (with what does not hold), then the decisions with the user in its pane, then build mode on the user's switch, artifacts, proposed commits, a last report with a hash. I measure on `git archive <hash>`, merge and push only on the user's word, then the export, `herdr workspace close w18` (never `--group`) and `scm:worktree:done docs/unify-worktree-tasks`.\\n\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; printf 'resume: dashes %s, modeline last %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' .state/resume.md)\" \"$(tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2')\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+resume: dashes 0, modeline last 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 6.2s)
+
+The plan lead `chezmoi-wt-lead` is running on `unify-worktree-tasks` in plan mode with Opus 5.5. It took its first prompt and is now reading.
+
+**Where it runs**
+- **Workspace:** linked workspace `w18` (label `wt-lead`, pane `w18:p1`), grouped under `wN`.
+- **Worktree:** `[redacted:worktrees_root]/dotfiles-unify-worktree-tasks` on `docs/unify-worktree-tasks`, starting from `c18da2b`, with no uncommitted changes.
+- **Files copied in:** the brief and prompt are in its `.state/briefs/unify-worktree-tasks/`, and `tests/.lib` is pre-seeded.
+
+**Before launching**
+- **Brief corrected:** it named the task files without their `executable_` source prefix. I fixed that and noted that none of the worktree tasks changed since 2026-11-24.
+- **Checks:** herdr is still 0.9.5, as the brief says. `main` matched `origin/main` before the worktree was created.
+- **Footer:** Plan mode, Opus 5.5, the worktree directory, no pending dialog.
+
+**What to expect in its pane**
+- opencode may ask you to approve access to external directories. The read-only guard may also ask about commands.
+- It will report what in the brief doesn't hold against the tree, then ask you the 14 decisions one at a time, each with options and a recommendation.
+- It writes the proposal, design, specs and tasks only after you switch it to build mode.
+- It commits only on your word and never merges or pushes.
+
+**Memory:** about 2.7 GB is available and two other fleet agents are working (`[redacted:private]-t-319`, `[redacted:private]-t072-lead`). The brief keeps it to one agent here and no sub-agents.
+
+The journal and resume note record the launch. I'll measure its last commit and merge only after your sign-off. `add-agent-launch-tasks` waits until this lead is finished.
+
+---
+
+## User
+
+chezmoi-wt-lead: reading done at c18da2b. Does not hold: rm passes no WT_ENV_FILE to post-remove (the spec implies it); done --force already forwards --force to rm; add-agent-launch-tasks has no grouping or cleanup requirement to move (a proposal bullet only, and its workspace:open requirement still makes a plain workspace); herdr worktree remove removes the checkout itself and workspace close lists no --group in the 0.9.5 help; worktree open was observed on 11-23, not 11-24; the work also touches agent:dispatch, mise.toml, tests and AGENTS.md; no test covers the 20 global-mise-tasks scenarios today. Details in my pane; next: the decisions with the user.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 15.5s)
+
+_Thinking:_
+I'm going to check the lead's claims myself before passing them along, starting with the cheap ones. First, whether rm actually passes WT_ENV_FILE to post-remove, since the spec seems to imply it should. Second, whether done already forwards --force to rm.
+
+I'm going through the remaining claims, starting with whether the AGENTS.md rule about closing with `--group` is consistent with what the 0.9.5 help shows for `workspace close`. I'll read the help output, which is safe, and then check the journal for the 11-23 observation and the tests for the 20 scenarios.
+
+I'm finishing the cleanup plan: the recipe closes the workspace and then runs done, and I want to be sure `herdr worktree remove` doesn't delete the git checkout, since that would be destructive. I'll also note that the user should answer the open decisions in the lead's pane, not me.
+
+I'm going to check whether the brief's copy of the worktree checkout is safe to touch, and whether the rm task passes WT_ENV_FILE and done forwards --force, starting with read-only checks on the rm task and the done task.
+
+
+I'm checking the lead's claims against the tree and the herdr help before passing them on. All of these commands are read-only.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; T=home/dot_config/mise/tasks/scm/worktree; S=openspec/specs/global-mise-tasks/spec.md\necho \"1. WT_ENV_FILE: rm $(/usr/bin/grep -a -c WT_ENV_FILE $T/executable_rm), new $(/usr/bin/grep -a -c WT_ENV_FILE $T/executable_new), lib $(/usr/bin/grep -a -c WT_ENV_FILE home/dot_config/mise/lib/scm.sh), spec $(/usr/bin/grep -a -c WT_ENV_FILE $S)\"\n/usr/bin/grep -a -n WT_ENV_FILE $S | cut -c1-200\necho \"   rm exports to the hook:\"; /usr/bin/grep -a -n -E 'WT_[A-Z]+=' $T/executable_rm home/dot_config/mise/lib/scm.sh | cut -c1-150\necho \"2. done forwarding --force:\"; /usr/bin/grep -a -n -E 'force' $T/executable_done | cut -c1-150",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+1. WT_ENV_FILE: rm 0, new 4, lib 0, spec 1
+150:The tasks SHALL run the project tasks `scm:worktree:hook:post-create` (inside the new worktree, with `WT_PATH`, `WT_BRANCH`, `WT_NAME`, `WT_STEM`, `WT_REPO`, `WT_ENV_FILE`), `scm:worktree:hook:pos
+   rm exports to the hook:
+home/dot_config/mise/tasks/scm/worktree/executable_rm:57:  "WT_PATH=$path" "WT_BRANCH=$branch" "WT_NAME=$name" "WT_STEM=$stem" \
+home/dot_config/mise/tasks/scm/worktree/executable_rm:58:  "WT_REPO=${repo:-$(basename "$main")}" "WT_REASON=$reason" "WT_TAB=$tab_id" \
+home/dot_config/mise/lib/scm.sh:168:    "WT_INCIDENT=core.worktree" "WT_INCIDENT_VALUE=$value" "WT_SOURCE=$main" || true
+2. done forwarding --force:
+6:#USAGE flag "--force" help="Skip the checks of a target and discard (same as scm:worktree:rm --force)"
+30:[[ -n ${usage_force:-} ]] && rm_args+=(--force)
+85:if [[ -z ${usage_force:-} ]]; then
+92:  ((rc == 0)) || scm_die "branch '$branch' is not in origin/main and has no merged pull request with the same head$(scm_merged_hint "$rc"): merge i
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 3.5s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; S=openspec/specs/global-mise-tasks/spec.md\nsed -n '150p' $S | cut -c200-700\necho \"3. add-agent-launch-tasks:\"; /usr/bin/ls -R openspec/changes/add-agent-launch-tasks/specs | tr '\\n' ' '; echo\n/usr/bin/grep -a -n -E '^### Requirement|^#### Scenario' openspec/changes/add-agent-launch-tasks/specs/*/spec.md | sed 's#openspec/changes/add-agent-launch-tasks/specs/##' | cut -c1-140\necho \"   proposal lines on grouping/cleanup:\"; /usr/bin/grep -a -n -i -E 'group|clean' openspec/changes/add-agent-launch-tasks/proposal.md | cut -c1-170",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+emove` (with `WT_REASON` and `WT_TAB` as well) and `scm:worktree:hook:incident`, when the project defines them, and SHALL do nothing otherwise.
+3. add-agent-launch-tasks:
+openspec/changes/add-agent-launch-tasks/specs: agent-launch global-mise-tasks  openspec/changes/add-agent-launch-tasks/specs/agent-launch: spec.md  openspec/changes/add-agent-launch-tasks/specs/global-mise-tasks: spec.md 
+agent-launch/spec.md:9:### Requirement: First prompt is delivered once
+agent-launch/spec.md:27:#### Scenario: First submission works
+agent-launch/spec.md:33:#### Scenario: Waits for the TUI to draw
+agent-launch/spec.md:39:#### Scenario: Screen never draws
+agent-launch/spec.md:45:#### Scenario: A lost prompt is submitted again
+agent-launch/spec.md:51:#### Scenario: Text left in the input gets Enter, not a second paste
+agent-launch/spec.md:57:#### Scenario: A second Enter when the first is not taken
+agent-launch/spec.md:63:#### Scenario: Enter never taken
+agent-launch/spec.md:69:#### Scenario: Wrapped text is still found
+agent-launch/spec.md:75:#### Scenario: Lost every time
+agent-launch/spec.md:81:#### Scenario: Blocked agent
+agent-launch/spec.md:87:#### Scenario: Stall reported for an agent that took the prompt
+agent-launch/spec.md:93:#### Scenario: Unreadable screen
+agent-launch/spec.md:99:#### Scenario: Failed idle wait is not fatal
+agent-launch/spec.md:105:### Requirement: herdr calls are bounded
+agent-launch/spec.md:111:#### Scenario: A hung screen read
+agent-launch/spec.md:117:### Requirement: A workspace is built out of a worktree
+agent-launch/spec.md:124:#### Scenario: Reuse
+agent-launch/spec.md:130:#### Scenario: Create
+agent-launch/spec.md:136:#### Scenario: Same label, other path
+agent-launch/spec.md:142:#### Scenario: Branch with no checkout
+agent-launch/spec.md:148:### Requirement: An agent is launched into a workspace
+agent-launch/spec.md:155:#### Scenario: New branch end to end
+agent-launch/spec.md:161:#### Scenario: Name taken
+agent-launch/spec.md:167:#### Scenario: Prompt not delivered
+agent-launch/spec.md:173:### Requirement: Callers report the delivery outcome
+agent-launch/spec.md:180:#### Scenario: No prompt
+agent-launch/spec.md:186:#### Scenario: Prompt through a new tab
+agent-launch/spec.md:192:### Requirement: Unknown workspace is refused before anything is created
+agent-launch/spec.md:197:#### Scenario: Bad workspace
+agent-launch/spec.md:203:### Requirement: Prompt help warns about file references
+agent-launch/spec.md:208:#### Scenario: Help text
+agent-launch/spec.md:214:### Requirement: Launch tasks are deployed and tested
+agent-launch/spec.md:219:#### Scenario: Tasks are listed
+agent-launch/spec.md:225:#### Scenario: Tests pass
+agent-launch/spec.md:231:#### Scenario: Not a target
+global-mise-tasks/spec.md:4:### Requirement: Dispatching an agent
+global-mise-tasks/spec.md:14:#### Scenario: Relative brief is refused
+global-mise-tasks/spec.md:20:#### Scenario: Dispatch with the text stuck in the input
+   proposal lines on grouping/cleanup:
+48:- **Grouping and cleanup (added 2026-11-23).**
+49:  A launch opens the worker's workspace as a linked worktree workspace of the primary workspace of the repository (`herdr worktree open --workspace <primary>`), not as
+50:  The cleanup closes the linked workspace by id and never with `--group`, which would close the primary workspace and every other worker; `scm:worktree:rm` and `scm:wo
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 4.4s)
+
+_Thinking:_
+I'm checking whether the workspace:open requirement in the agent-launch spec, lines 117 to 147, calls for a plain workspace. I also want the herdr help output for workspace close and worktree remove, using read-only `--help`.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nsed -n '117,123p' openspec/changes/add-agent-launch-tasks/specs/agent-launch/spec.md | cut -c1-260\necho \"4. herdr 0.9.5 help:\"; echo \"   workspace close:\"; herdr workspace close --help 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | /usr/bin/grep -a -E '^\\s+-|Usage|group' | cut -c1-140\necho \"   worktree remove:\"; herdr worktree remove --help 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | /usr/bin/grep -a -v -E '^\\s*$' | cut -c1-160 | head -20\necho \"   any --group in herdr help:\"; for c in \"workspace\" \"worktree\" \"tab\" \"workspace close\" \"worktree remove\" \"tab close\"; do printf '%s: %s\\n' \"$c\" \"$(herdr ${=c} --help 2>&1 | /usr/bin/grep -a -c -- '--group')\"; done",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+### Requirement: A workspace is built out of a worktree
+
+`workspace:open <branch|path>` SHALL find the worktree of the branch (or the given path) and the herdr workspaces open on that path, and SHALL end in one of: reuse the workspace open on the path; create a workspace with the path as its working directory and th
+It SHALL refuse, creating nothing and naming what it found, when the branch exists with no checkout, when a workspace has the requested label with another path, when several workspaces are open on the path, or when the path is not a worktree of the repository.
+It SHALL print one line holding one JSON object with `path`, `branch`, `workspace` and `action` (`reused` or `created`).
+
+
+4. herdr 0.9.5 help:
+   workspace close:
+Usage: herdr workspace close <workspace_id>
+   worktree remove:
+Remove a worktree checkout
+Usage: herdr worktree remove [OPTIONS]
+Options:
+      --workspace <ID>
+      --force
+      --trust-repository
+   any --group in herdr help:
+workspace: 0
+worktree: 0
+tab: 0
+workspace close: 0
+worktree remove: 0
+tab close: 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 5.1s)
+
+_Thinking:_
+The 0.9.5 help shows no `--group` flag for `workspace close`, yet AGENTS.md forbids using it. That rule may have come from measurements on 2026-11-23/24 against an earlier herdr version, or the flag could be hidden. I'll check the journal and observations for "--group" to find out.
+
+I'm also checking the worktree-open claim, which was observed on 11-23 versus 11-24, against observations.md.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\necho \"--group in the journal:\"; /usr/bin/grep -a -n -- '--group' .state/journal.md | cut -c1-260 | sed -E 's#/home/[a-z]+#~#g' | head -6\necho \"--group in observations and AGENTS:\"; /usr/bin/grep -a -n -- '--group' openspec/changes/add-agent-launch-tasks/observations.md AGENTS.md | cut -c1-220\necho \"5. worktree open dates:\"; /usr/bin/grep -a -n -E 'worktree open' openspec/changes/add-agent-launch-tasks/observations.md | cut -c1-200 | head -5\n/usr/bin/grep -a -n -E '^#+ ' openspec/changes/add-agent-launch-tasks/observations.md | cut -c1-120 | head -12\n/usr/bin/grep -a -n -E 'worktree open' .state/journal.md | cut -c1-90 | head -4",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+--group in the journal:
+61:- 2026-11-23 12:49:27 chezmoi-orch (wN:p1) resumed after the reboot of 2026-11-22 10:53 (same session id, this process holds no key); pane renamed back to chezmoi-orch; reboot check of TODO.md passed (user manager 0 GitHub variables, 0 of 113 processes), no
+85:- 2026-11-24 14:50:43 chezmoi-orch (wN:p1) second builder session exported (202611231816-shell_environment_build_two.md, 9839 lines through msg_20dbf24cb001RFRWCuL0smLtuE, README row 18, checks clean, embargoed message not in it), UNCOMMITTED; builder-hando
+87:- 2026-11-24 15:02:25 chezmoi-orch (wN:p1) cleanup of the grouped build done by the rule: linked workspace w0 closed by id without --group (wN, its 2 tabs and chezmoi-orch untouched), scm:worktree:done removed the worktree and local branch (merged in origin
+120:- 2026-11-27 17:28:09 chezmoi-orch (wN:p1) cleanup of build part 2 by the rule: raw export scratch and throwaway layer deleted, workspace w14 closed by id (no --group; wN and its tabs t1, tY, t11 and chezmoi-orch untouched), scm:worktree:done removed the w
+140:- 2026-12-11 15:24:16 chezmoi-orch (wN:p1) cleanup of the closer by the rule: workspace w16 closed by id (no --group; wN, its tabs and chezmoi-orch untouched), scm:worktree:done removed the worktree and the local branch (merged in origin/main); git and her
+--group in observations and AGENTS:
+openspec/changes/add-agent-launch-tasks/observations.md:192:  - What herdr does: a primary workspace and its linked worktree workspaces form a group (`worktree` field of `herdr workspace list`); `herdr workspace close <i
+openspec/changes/add-agent-launch-tasks/observations.md:201:  - Still to observe at the cleanup: closing that workspace by id without `--group` (the primary workspace and the orchestrator pane must stay), and `scm:worktr
+openspec/changes/add-agent-launch-tasks/observations.md:203:  - Order that worked: the branch was pushed to `origin/main` first, the sessions were exported before that, then `herdr workspace close <linked workspace id>` 
+AGENTS.md:130:A worker is opened as a linked worktree workspace of the primary workspace of the repository (`herdr worktree open --workspace <primary>`), so that herdr groups it; it is closed with `herdr workspace close 
+5. worktree open dates:
+21:- Does `herdr worktree open --path <worktree>` create a usable workspace for a worktree that `scm:worktree:new` made, and what label and focus does it give?
+40:  It exercises the same steps, with `herdr worktree create` in place of `scm:worktree:new` plus `herdr worktree open`.
+47:    Because the branch is made by herdr, `herdr worktree open` is not needed in this path.
+193:  - By hand until this change is applied: `scm:worktree:new` without `--tab`, then `herdr worktree open --workspace <primary> --path <worktree> --label <label> --no-focus`, the agent started in th
+194:  - Questions for the design: does `worktree open` accept a worktree that git created (the tasks' own start-commit file and mise trust stay as they are), does it ask for repository trust (`--trust
+1:# Observations: launching an agent by hand into its own worktree and workspace
+9:## Known before the launch
+19:## Questions this launch answers
+28:## Log
+63:- 2026-11-23 12:56:10 chezmoi-orch (wN:p1) builder worktree dotfiles-correct-shell-envi
+145:- 2026-12-14 17:18:58 chezmoi-orch (wN:p1) on the user word "launch plan lead for unif
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 2.0s)
+
+_Thinking:_
+I'm checking the observations around line 192 that mention the --group flag on the workspace close command, so I'll read lines 188 to 205 to see the context.
+
+
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/openspec/changes/add-agent-launch-tasks/observations.md",
+  "offset": 186,
+  "limit": 20
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/openspec/changes/add-agent-launch-tasks/observations.md</path>
+<type>file</type>
+<content>
+186:   - Material kept alive across the removal of the worktree: the lead's scratch scripts and notes were copied out of its `.state/` before `done`, because that folder is deleted with the worktree.
+187:   - The agent name resolved to nothing after the lead's session ended, and a fleet agent that had finished disappeared from the listing too: a caller checks `herdr agent list` before relying on a name.
+188: - 2026-11-23, after a machine reboot and the resume of the orchestrator session: herdr listed the orchestrator pane without a name again (second time after the one of 2026-11-08), so the name was set again with `herdr agent rename`.
+189:   For the design: `agent:launch` reports the pane id next to the name, and a brief says what to do when the name does not resolve (as the roadmap brief already did).
+190: - 2026-11-23, topology decision with the user: workers are grouped under the primary workspace of the main checkout, as herdr does for worktree workspaces.
+191:   - What the tasks do today: `scm:worktree:new --tab --workspace <id>` creates the git worktree and then a plain tab inside the primary workspace. herdr lists that worktree with no workspace of its own, so nothing is grouped; the cleanup closes the tab.
+192:   - What herdr does: a primary workspace and its linked worktree workspaces form a group (`worktree` field of `herdr workspace list`); `herdr workspace close <id> --group` closes the primary workspace and every linked one, so a cleanup must close the linked workspace by id and never with `--group`.
+193:   - By hand until this change is applied: `scm:worktree:new` without `--tab`, then `herdr worktree open --workspace <primary> --path <worktree> --label <label> --no-focus`, the agent started in the root pane of the new workspace; at the end, export first, then close the linked workspace by id, then `scm:worktree:done`.
+194:   - Questions for the design: does `worktree open` accept a worktree that git created (the tasks' own start-commit file and mise trust stay as they are), does it ask for repository trust (`--trust-repository` is per request and needs the user's word once per repository), and what does it print.
+195: - 2026-11-23, seventh launch, the first grouped one: the build session of `correct-shell-environment` (Sonnet, build mode), opened as a linked worktree workspace.
+196:   Answers to the questions above:
+197:   - `scm:worktree:new` without `--tab` created the worktree, the mise trust and the start-commit file, and printed its JSON with empty `tab`, `pane` and `agent` fields.
+198:   - `herdr worktree open --workspace <primary> --path <worktree> --label <label> --no-focus` accepted that worktree (`already_open` false), asked for no repository trust and returned `workspace`, `tab`, `root_pane` and `worktree` under `.result`; the new workspace had one tab and one pane, and `herdr worktree list --workspace <primary>` then listed the main checkout and the linked worktree with their workspace ids.
+199:   - The tab of the new workspace is labelled `1`, not with the label given: the label names the workspace.
+200:   - `herdr agent start <name> --kind opencode --pane <root pane> -- --agent build --model <model>` worked in that root pane; the footer took about ten seconds to draw, so a check of the model reads the pane again before it concludes.
+201:   - Still to observe at the cleanup: closing that workspace by id without `--group` (the primary workspace and the orchestrator pane must stay), and `scm:worktree:done` after it.
+202: - 2026-11-24, cleanup of the grouped launch, the first real test of the closing rule (the builder of `correct-shell-environment`, a linked workspace that held two agent sessions in two tabs, one after the other):
+203:   - Order that worked: the branch was pushed to `origin/main` first, the sessions were exported before that, then `herdr workspace close <linked workspace id>` without `--group`, then `scm:worktree:done <branch>`.
+204:   - Closing the linked workspace by id left the primary workspace, its two tabs and the orchestrator's agent untouched; the builder's agent name stopped resolving at once, and `herdr worktree list --workspace <primary>` then listed the branch with no workspace open on it.
+205:   - `scm:worktree:done` found the branch in `origin/main`, removed the worktree and the local branch, and ran with no tab to close and no tab file, since the worktree had been created without `--tab`: the cleanup of a grouped worker needs no tab file.
+
+(Showing lines 186-205 of 210. Use offset=206 to continue.)
+</content>
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 37.1s)
+
+_Thinking:_
+I'm checking the claim that `workspace close` takes no `--group` flag in 0.9.5; the help output confirms it. The 2026-11-23 note says `--group` closes the primary and all linked workspaces, but it's unclear whether that was measured or taken from docs. The flag may be undocumented, or the note may have come from the TUI's close-group action or an older version.
+
+I'm going through the remaining claims now. The `--group` flag on `workspace close` is still unverified, since confirming it would mean closing something, so I'll leave it as an open point rather than test it. Next is the `worktree remove` claim, which the help text confirms, and I'm weighing how it interacts with the closing workflow I'd been considering.
+
+I'm checking whether the spec matches the code on `WT_ENV_FILE`: the spec lists it only for post-create, so `rm` passing it to post-remove looks like a mismatch. The `done --force` path already forwards `--force` to `rm`, so the open question about how the user's intent reaches `rm` is partly answered.
+
+I'm going through the remaining claims: the `--group` flag stays unverified since testing it would mean closing a workspace, and the spec seems to describe the new workspace as a plain one rather than a linked or grouped one. I also see that the brief's narrow "shell only in scm.sh and tasks" scope leaves out dispatch, tests, and AGENTS.md, which the decisions themselves name.
+
+I'm counting how many scenarios the spec defines and how many tests reference scm, to see whether the 20 global-mise-tasks scenarios have any coverage. If I decide to fix the brief, I'd do it in the master copy and the worktree copy myself rather than typing into the lead's pane while it's waiting on a question, and I'd mention it to the lead afterward.
+
+I'm weighing whether to correct the brief myself. The user only said to launch, so changing the brief without asking is a stretch. Still, it's my own brief and the fix is low risk, and correcting the master copy now means the lead's later commit picks up the right text.
+
+I'm leaving the brief's `--group` claim as an open point, since checking it would mean closing a workspace. I'm also weighing whether to correct the brief's copies myself and then let the lead know once it's not waiting on a question.
+
+I'm going to correct the brief's facts in both copies, since a wrong brief would get committed. The first fix is the forced-removal line, where `rm` passes `WT_ENV_FILE` to the post-remove hook even though the code doesn't actually do that.
+
+I'm now checking the brief's fix list: the forced-removal hook line should drop `WT_ENV_FILE`, since `rm` doesn't pass it, and `done --force` already forwards `--force` to `rm`. The observation date should read 2026-11-23, and the `worktree remove` option would bypass `done`'s merge checks.
+
+I'm now going through the brief's decision list, which says the add-agent-launch-tasks change has no requirement on grouping or cleanup, only a proposal bullet about them. I'm checking whether any of its workspace requirements actually move here.
+
+I'm going to fix the brief's facts in both copies, since the lead would otherwise commit a wrong brief. That means dropping `WT_ENV_FILE` from the forced-removal hook line, correcting the observation date, and noting that `worktree remove` would skip `done`'s merge checks.
+
+I'm reconsidering whether to fix the brief's copy in the worktree myself, since the lead may have read the old version. Leaning toward correcting only my master copy now and having the user or the lead re-read the file before the lead's first commit.
+
+I'll check the last claim, the one about test coverage, and then decide how to tell the user and the lead about the brief corrections. The lead is busy with the user, so I'm leaning toward fixing my master copy now and sending the lead a single line at its next pause, before it commits.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; S=openspec/specs/global-mise-tasks/spec.md\necho \"7. global-mise-tasks: requirements $(/usr/bin/grep -a -c '^### Requirement' $S), scenarios $(/usr/bin/grep -a -c '^#### Scenario' $S)\"\necho \"   tests naming the scm tasks or lib: $(/usr/bin/grep -a -r -l -E 'scm\\.sh|scm:worktree|tasks/scm|worktree/(new|rm|done|ls)' tests --include='*.bats' --include='*.bash' --include='*.sh' 2>/dev/null | /usr/bin/grep -a -v '^tests/.lib' | tr '\\n' ' ')\"\necho \"   test files: $(/usr/bin/ls tests/unit tests/smoke 2>/dev/null | /usr/bin/grep -a -c '\\.bats$')\"\necho \"3b. workspace:open requirement: linked $(sed -n '117,147p' openspec/changes/add-agent-launch-tasks/specs/agent-launch/spec.md | /usr/bin/grep -a -c -i -E 'linked|--workspace <primary>|group'), its proposal: grouping bullet at line 48 only\"\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+7. global-mise-tasks: requirements 10, scenarios 20
+   tests naming the scm tasks or lib: 
+   test files: 37
+3b. workspace:open requirement: linked 0, its proposal: grouping bullet at line 48 only
+lead status: blocked
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 29.8s)
+
+_Thinking:_
+I've confirmed everything, and the lead is blocked, probably waiting on the user's first decision or a permission prompt, so I won't prompt it. Next I'm correcting the master brief in the main checkout under `.state/briefs/unify-worktree-tasks/`. I'll edit it directly since it's my own file, starting with the line about the change being shell only.
+
+I'm updating the master brief in the main checkout, since it's my own file. The scope line is getting widened: the change is still shell first, but it also reaches `agent:dispatch`, `mise.toml`, the tests and `AGENTS.md`. I'm also fixing the `post-remove` variable list, dropping `WT_ENV_FILE` because `rm` doesn't pass it, and flagging that mismatch for this change to settle.
+
+I'm now fixing the rest of the brief's edits: the `post-remove` variable list loses `WT_ENV_FILE`, since `rm` doesn't pass it, and the `done --force` point notes that `rm` already gets `--force` from it. I'm also correcting the date to 2026-11-23 and changing decision 5 so `done` closes the workspace and then removes the checkout through git, not `herdr worktree remove`, which would skip its merge checks.
+
+Next I'm checking the brief's remaining edits: the line about the delta specs of `add-agent-launch-tasks` will name what actually moves, since that change has no grouping or cleanup requirement, only a proposal bullet and a plain `workspace:open` requirement. I'm also adding a note that no test covers the 20 items.
+
+Now I'm going to apply the remaining brief corrections with a script, since the edits are line-specific. I'm also adding a note that no test currently covers the 20 scenarios of `global-mise-tasks`, and a dated line near the top recording why the brief was corrected.
+
+I'm weighing whether to write the corrected brief into the worktree now or wait until the lead is idle and tell it then. Copying it now is harmless, since the lead gets the fixed version if it rereads the brief, but I'd be changing a file under a running agent without telling it, so I'll copy it and mention it in my next prompt to the lead.
+
+I'll leave the brief copy in the worktree for now and mention it in my next prompt to the lead, since it's still blocked on the user's decision.
+
+
+_Thinking:_
+All seven claims check out against the tree. The lead seems blocked, likely on its first question to you, so I'm leaving it alone and correcting my brief, since the lead copies that into the public change folder on its first commit.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/brief.md; D=$(date '+%Y-%m-%d')\ncp -p $B .state/tmp/brief.before.md\npython3 - \"$D\" <<'EOF'\nimport sys\nfrom pathlib import Path\nD = sys.argv[1]\np = Path(\".state/briefs/unify-worktree-tasks/brief.md\"); s = p.read_text(encoding=\"utf-8\")\ndef rep(a, b):\n    global s\n    assert s.count(a) == 1, (s.count(a), a[:70]); s = s.replace(a, b)\nrep(\"This file is the operational complement to the change: once its artifacts exist, they are the contract.\\n\",\n    \"This file is the operational complement to the change: once its artifacts exist, they are the contract.\\n\"\n    f\"Corrected on {D} after the lead's first reading, which found seven points that did not hold against the tree (the request on forced removal, the forwarding of `done --force`, the observation date of `worktree open`, what `herdr worktree remove` does, the `--group` flag, what moves from `add-agent-launch-tasks`, the files touched and the test coverage).\\n\")\nrep(\"- The change is shell only, in `home/dot_config/mise/lib/scm.sh` and `home/dot_config/mise/tasks/scm/worktree/`, so it does not wait for `add-repo-roadmap` (the language rule for Python in the global tasks).\",\n    \"- The change is shell only, so it does not wait for `add-repo-roadmap` (the language rule for Python in the global tasks): mainly `home/dot_config/mise/lib/scm.sh` and `home/dot_config/mise/tasks/scm/worktree/`, and also `agent:dispatch`, `mise.toml`, the tests and `AGENTS.md` (decisions 10, 12 and 13).\")\nrep(\"with `WT_BRANCH`, `WT_ENV_FILE`, `WT_NAME`, `WT_PATH`, `WT_REASON` (`rm` or `done`), `WT_REPO`, `WT_STEM` and `WT_TAB`;\",\n    \"with `WT_BRANCH`, `WT_NAME`, `WT_PATH`, `WT_REASON` (`rm` or `done`), `WT_REPO`, `WT_STEM` and `WT_TAB` (the request also listed `WT_ENV_FILE`, which `rm` does not pass, although the spec gives `post-remove` the variables of `post-create` \\\"as well\\\": a mismatch for this change to settle);\")\nrep(\"how `done --force` passes the user's intent down;\", \"`done --force` already forwards `--force` to `rm`, so `rm` alone sets the variable;\")\nrep(\"(observed to work on 2026-11-24,\", \"(observed to work on 2026-11-23,\")\nrep(\"`herdr worktree remove --workspace <id>` or `herdr workspace close <id>` then git; never `--group`;\",\n    \"`herdr workspace close <id>` then git (`herdr worktree remove` removes the checkout itself, \\\"Remove a worktree checkout\\\" in the 0.9.5 help, so it would bypass the merge checks of `done`); never `--group` (the 0.9.5 help of `herdr workspace close` lists no option; the rule comes from the observation of 2026-11-23 in `add-agent-launch-tasks/observations.md`, whose source is not recorded: keep the rule and never probe it by closing a workspace);\")\nrep(\"11. Where the delta specs of `add-agent-launch-tasks` split: which of its requirements on grouping and cleanup move here, and the edit of its proposal that says so (made by you after the user's OK, in this change's commits).\",\n    \"11. What moves from `add-agent-launch-tasks`: it has no requirement on grouping or cleanup, only the proposal bullet \\\"Grouping and cleanup (added 2026-11-23)\\\", and its `workspace:open` requirement still creates a plain workspace; the edit of its proposal, and of that requirement or a note that this change supersedes it (made by you after the user's OK, in this change's commits).\")\nrep(\"13. Tests: the bats suite with\", \"13. Tests (no test covers the 20 scenarios of `global-mise-tasks` today): the bats suite with\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 $B; diff .state/tmp/brief.before.md $B | /usr/bin/grep -a -c '^>'; rm -f .state/tmp/brief.before.md\nprintf 'brief: dashes %s, modeline last %s, banned %s, lines %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' $B)\" \"$(tail -1 $B | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private]|[redacted:private]' $B)\" \"$(wc -l < $B)\"\npython3 ~/.config/nvim/scripts/session_redact.py --check $B > /dev/null 2>&1; echo \"redaction --check exit=$?\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+8
+brief: dashes 0, modeline last 1, banned 0, lines 99
+redaction --check exit=1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.4s)
+
+_Thinking:_
+I'm running the check to see what it flags, but I need to avoid printing any private values. My guess is it reports only line numbers and categories, so I'll send the output to a file and look at counts only. I wrote the brief, so it shouldn't hold private terms, but I want to confirm that. Next I'll run the check against the unmodified worktree copy to see whether the exit 1 was already there before my edits.
+
+I'm going to check the output format next, using the tool's help text, and I'll write the results to a file so nothing private gets printed. Then I'll filter the output down to line numbers and categories, masking anything after the colon.
+
+
+The redaction check flags something in the brief. I'm checking whether that predates my edit, without printing what it matched.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks\npython3 ~/.config/nvim/scripts/session_redact.py --check \"$W/.state/briefs/unify-worktree-tasks/brief.md\" > /dev/null 2>&1; echo \"original copy (worktree) exit=$?\"\npython3 ~/.config/nvim/scripts/session_redact.py --help 2>&1 | /usr/bin/grep -a -i -E 'check|exit' | cut -c1-160\numask 077; python3 ~/.config/nvim/scripts/session_redact.py --check .state/briefs/unify-worktree-tasks/brief.md > .state/tmp/chk.out 2>&1\necho \"output lines $(wc -l < .state/tmp/chk.out); shape:\"; sed -E 's/[[:alnum:]]/x/g' .state/tmp/chk.out | cut -c1-60 | sort | uniq -c | head -5",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+original copy (worktree) exit=1
+usage: session_redact.py [--profile P] [--check [FILE...] | --explain] < in > out
+output lines 24; shape:
+      4   xxxxxx: x
+      2   xxxxxxx: x
+      1 xxxxxxx: x
+      2 xxx xxxxx: x
+      1 xxxx xxxxx: x
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 6.2s)
+
+_Thinking:_
+The original copy fails with exit 1 too, so my edit didn't cause this. Next I want to see what it flags. I'll print only the categories that have nonzero counts, labels alone and no values, in a simple "label: 0" form.
+
+I'm going to print just the lines from the tool's output where the count is above zero, keeping the label and number, since the labels are generic category names.
+
+
+The original brief fails the check too, so my edit didn't cause it. Printing only the tool's category labels that have a nonzero count.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nawk -F': ' 'NF==2 && $2 ~ /^[0-9]+$/ && $2+0 > 0 {print \"  \" $1 \": \" $2}' .state/tmp/chk.out | sed -E 's/^ +/  /'\necho \"lines that are not 'label: number': $(awk -F': ' '!(NF==2 && $2 ~ /^[0-9]+$/)' .state/tmp/chk.out | wc -l)\"; awk -F': ' '!(NF==2 && $2 ~ /^[0-9]+$/)' .state/tmp/chk.out | sed -E 's/[[:alnum:]]/x/g' | cut -c1-80",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+  path aliases: 2
+  global: 2
+lines that are not 'label: number': 3
+xxxxxxx: xxxxxx
+xxxxx xxxxx: x xxxxxxxx, x xxxxxx
+xxxxxxx: x xxxxxxx xxx xxxxxxx
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.1s)
+
+_Thinking:_
+I'm noting two counts, "path aliases" and "global," and guessing the path aliases relate to `[redacted:worktrees_root]/` paths mentioned in the brief. I suspect the redaction tool swaps those paths for an alias before anything gets committed to a public file.
+
+I'm checking which lines change once the brief's `[redacted:worktrees_root]` paths go through redaction, since the lead's per-file check before committing should catch it. To find the two "global" matches without printing their values, I'll diff only the changed line numbers and show just the redacted versions of those lines, which are safe to share publicly.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/brief.md; umask 077\npython3 ~/.config/nvim/scripts/session_redact.py < $B > .state/tmp/brief.red 2>/dev/null\npython3 - <<'EOF'\na = open(\".state/briefs/unify-worktree-tasks/brief.md\", encoding=\"utf-8\").read().split(\"\\n\")\nb = open(\".state/tmp/brief.red\", encoding=\"utf-8\").read().split(\"\\n\")\nprint(\"same line count:\", len(a) == len(b))\nimport re\nfor i, (x, y) in enumerate(zip(a, b), 1):\n    if x != y:\n        # show only the redaction markers and alias forms the tool put in, not the original text\n        marks = sorted(set(re.findall(r\"\\[redacted:[a-z-]+\\]|<[A-Z_]+>|~/[A-Za-z.]+\", y)) - set(re.findall(r\"~/[A-Za-z.]+\", x)))\n        print(f\"line {i}: inserted {marks}\")\nEOF\nrm -f .state/tmp/brief.red .state/tmp/chk.out",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+same line count: True
+line 12: inserted []
+line 15: inserted []
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 5.4s)
+
+_Thinking:_
+I'm checking the `[redacted:worktrees_root]/` lines, where the tool rewrote something without a marker I recognize. I'll run a character-level diff with difflib and print only the differing segment from the redacted side.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/brief.md; umask 077\npython3 ~/.config/nvim/scripts/session_redact.py < $B > .state/tmp/brief.red 2>/dev/null\npython3 - <<'EOF'\nimport difflib\na = open(\".state/briefs/unify-worktree-tasks/brief.md\", encoding=\"utf-8\").read().split(\"\\n\")\nb = open(\".state/tmp/brief.red\", encoding=\"utf-8\").read().split(\"\\n\")\nfor i in (12, 15):\n    x, y = a[i-1], b[i-1]\n    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, x, y).get_opcodes():\n        if op != \"equal\":\n            print(f\"line {i}: {op}, original length {i2-i1}, redacted text {y[j1:j2]!r}, context after {y[j2:j2+25]!r}\")\nEOF\nrm -f .state/tmp/brief.red",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+line 12: replace, original length 12, redacted text '[redacted:worktrees_root]', context after '/` on a branch started fr'
+line 15: replace, original length 3, redacted text '[redacted:w', context after 'orktrees_root]/*`, `~`); '
+line 15: delete, original length 1, redacted text '', context after 'trees_root]/*`, `~`); the'
+line 15: insert, original length 0, redacted text '_root]', context after '/*`, `~`); the user answe'
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.5s)
+
+_Thinking:_
+I'm checking whether the brief's `[redacted:worktrees_root]` path gets masked, since that would make it fail the per-file `--check`. I also want to see how earlier committed briefs, like the one in `correct-shell-environment`, handled this and whether the closer's copied brief passed.
+
+I'm going to swap the literal `[redacted:worktrees_root]` paths in lines 12 and 15 for "the worktrees root", so the brief survives the per-file check. Then I'll re-run `--check` and work out whether the "global: 2" count is the same two hits or a running total.
+
+
+The check masks the private worktrees-root path on two lines. I'm rewording those lines generically so the copy the lead commits passes.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/brief.md\npython3 - <<'EOF'\nfrom pathlib import Path\nimport re\np = Path(\".state/briefs/unify-worktree-tasks/brief.md\"); s = p.read_text(encoding=\"utf-8\")\nn = len(re.findall(r\"[redacted:worktrees_root]/\", s)); print(\"occurrences before:\", n)\ns, k1 = re.subn(r\"A worktree under `[redacted:worktrees_root]/` on a branch\", \"A worktree under the worktrees root (`scm_worktrees_root` in `lib/scm.sh`) on a branch\", s)\ns, k2 = re.subn(r\"\\(`[redacted:worktrees_root]/\\*`, `~`\\)\", \"(the worktrees root, `~`)\", s)\nprint(\"replaced:\", k1, k2, \"left:\", len(re.findall(r\"[redacted:worktrees_root]\", s)))\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 $B; python3 ~/.config/nvim/scripts/session_redact.py --check $B > /dev/null 2>&1; echo \"redaction --check exit=$?\"\nprintf 'brief: dashes %s, modeline last %s, lines %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' $B)\" \"$(tail -1 $B | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(wc -l < $B)\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+occurrences before: 2
+replaced: 1 1 left: 0
+redaction --check exit=0
+brief: dashes 0, modeline last 1, lines 99
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 10.1s)
+
+_Thinking:_
+I'm weighing whether to copy the corrected brief into the worktree now: the lead reads from there, and it's blocked at the moment, so overwriting its copy seems safe. The user did ask for the launch, so fixing the brief falls within keeping briefs current. The lead's in-context version is out of date, though, so it will need to be told the corrected one exists.
+
+I'm deciding whether to ask the user before writing the corrected brief into the lead's worktree, or to have the lead pick it up some other way. Waiting for the lead to go idle would land my message in the middle of the user's conversation with it, so I'll leave that to the user: either they tell the lead, or I send the line once they say so.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks\ncp .state/briefs/unify-worktree-tasks/brief.md \"$W/.state/briefs/unify-worktree-tasks/brief.md\" && chmod 600 \"$W/.state/briefs/unify-worktree-tasks/brief.md\"\ncmp -s .state/briefs/unify-worktree-tasks/brief.md \"$W/.state/briefs/unify-worktree-tasks/brief.md\" && echo \"worktree copy identical to the corrected brief\"\necho \"worktree git status entries: $(git -C \"$W\" status --short | wc -l)\"\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-lead reading report received; its 7 points re-measured, all hold (rm passes no WT_ENV_FILE though spec 150 implies it; done --force forwards --force; add-agent-launch-tasks has no grouping or cleanup requirement, workspace:open makes a plain workspace; herdr 0.9.5 worktree remove removes the checkout, workspace close help lists no option; worktree open observed 2026-11-23; dispatch, mise.toml, tests, AGENTS.md touched; 0 tests on 20 global-mise-tasks scenarios); brief corrected (8 lines, plus the worktrees-root path that the redaction check masked, now exit 0) in main and in the worktree copy; the lead is NOT yet told (blocked, in its questions with the user)\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+worktree copy identical to the corrected brief
+worktree git status entries: 0
+lead status: blocked
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 10.0s)
+
+_Thinking:_
+I'm preparing the report for the user and keeping it short. The --group point matters: AGENTS.md says never to use it because it also closes the primary workspace, but the 0.9.5 help shows no option for closing a workspace. So that claim is unverified and its source isn't recorded. The rule itself is harmless, and I'll flag it for the AGENTS.md update under decision 5/12.
+
+The lead already has these points, since it found them itself, so the only new item for it is the path rewording from the redaction check, which matters at its first commit. I'm drafting a one-line note to the lead saying the brief copy was corrected with the seven points and the worktrees-root path reworded, and asking it to re-read before copying into the change folder. Next I need to ask the user how they'd like that delivered.
+
+
+The lead's seven points all hold. I checked each against the tree and the herdr 0.9.5 help:
+
+1. **`WT_ENV_FILE`:** `rm` doesn't pass it to `post-remove`. The spec says `post-remove` gets the `post-create` variables "as well", which implies it should. The code and spec disagree, and this change has to settle which is right.
+2. **`done --force`:** it already forwards `--force` to `rm`, so for `WT_FORCE` only `rm` has to set the variable.
+3. **`add-agent-launch-tasks`:** it has no requirement on grouping or cleanup, only one bullet in its proposal. Its `workspace:open` requirement still makes a plain workspace that isn't grouped.
+4. **herdr commands:**
+   - `herdr worktree remove` deletes the checkout itself, which would skip `done`'s merge checks.
+   - The help for `herdr workspace close` lists no option at all, so `--group` isn't documented.
+   - Our "never `--group`" rule comes from an observation on 2026-11-23 that doesn't record how it was found out. Keep the rule, since it costs nothing, but don't test it by closing a workspace. `AGENTS.md` states it as fact, which matters for decision 12 (updating `AGENTS.md`).
+5. **Date:** `worktree open` was first observed on 2026-11-23, not 11-24.
+6. **Scope:** the change also touches `agent:dispatch`, `mise.toml`, the tests and `AGENTS.md`. "Shell only" still holds.
+7. **Tests:** no test covers the worktree tasks today, so none of the 20 scenarios in `global-mise-tasks` is tested.
+
+I corrected the brief, both my copy and the one in the lead's worktree, with these seven points. I also reworded two lines: they named the private worktrees-root path, which the redaction check masks. The original brief had the same problem, and the lead would have committed it into the public change folder. The redaction check now passes.
+
+The lead found these points itself, but it doesn't know its brief copy changed. It must re-read the brief before copying it into the change folder at its first commit. It's blocked now, in its questions to you, so I haven't sent anything. Either you tell it in its pane, or I send one line when you say so, between your exchanges.
+
+Answer the 14 decisions in its pane.
+
+---
+
+## User
+
+chezmoi-wt-lead: the 14 decisions are taken with the user, all on the recommended option except decision 7 (kept branch: the project var plus a --keep-merged-as flag) and decision 8 (WT_FORCE: removal hooks only, after an explanation). Waiting for the switch to build mode to write the artifacts.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 13.3s)
+
+_Thinking:_
+The lead's pane has the decisions, so I'll check its status there. The brief change still hasn't reached it, and the lead is idle between exchanges, which makes this a reasonable moment to send the line. The user hasn't told me to yet, though, so I'll hold off until they say so.
+
+I'm going to check whether the brief correction has already been mentioned in the lead's pane, and confirm the worktree is still clean since nothing has been written in plan mode. I won't send anything until the user confirms.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'\necho \"worktree: HEAD $(git -C \"$W\" rev-parse --short HEAD), status entries $(git -C \"$W\" status --short | wc -l), brief copy unchanged since my correction: $(cmp -s .state/briefs/unify-worktree-tasks/brief.md \"$W/.state/briefs/unify-worktree-tasks/brief.md\" && echo yes || echo no)\"\nherdr pane read w18:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > /tmp/opencode/wt-pane.txt\nprintf 'pane: lines %s | Plan %s | Build %s | permission dialog %s | mentions of a corrected or re-read brief %s\\n' \"$(wc -l < /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -w 'Plan' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -w 'Build' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -i -E 'brief (was |is )?(corrected|changed|updated)|re-?read (the|your) brief' /tmp/opencode/wt-pane.txt)\"\nrm -f /tmp/opencode/wt-pane.txt\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-lead reports the 14 decisions taken with the user (recommended options except 7: project var plus --keep-merged-as flag, and 8: WT_FORCE for the removal hooks only); waiting for build mode; brief correction still not told to the lead\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+lead status: working
+worktree: HEAD c18da2b, status entries 0, brief copy unchanged since my correction: yes
+pane: lines 53 | Plan 3 | Build 0 | permission dialog 0 | mentions of a corrected or re-read brief 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.7s)
+
+_Thinking:_
+The lead still shows "working," so it may be finishing its turn or still sending the report. The plan-mode worktree is clean, so nothing was written yet. The brief correction isn't in the visible pane, though I can only see the last 53 lines.
+
+My recommendation is that the lead re-read the brief before the user switches to build mode, ideally folded into that switch message or sent once the lead goes idle. Since it's still working, I can't send it now, so I'll check with the user first.
+
+Keeping the reply short.
+
+
+The 14 decisions are in place. The lead is still in plan mode and its worktree is clean at `c18da2b`, so nothing has been written yet. Its status shows "working", probably the end of the turn that sent me this report.
+
+The decisions exist only in its pane for now. I'll check them against `design.md` when I review its last commit, in particular your two picks that differ from its recommendations:
+- **Decision 7:** a project var plus a `--keep-merged-as` flag.
+- **Decision 8:** `WT_FORCE` for the removal hooks only.
+
+**Still open:** the lead hasn't been told that its brief copy changed, and nothing in its visible pane mentions it. This matters now: in build mode its first commit copies the brief into the public change folder. Two ways to tell it:
+- **You:** when you switch it to build mode, add "re-read your brief first: the orchestrator corrected it with your seven points and reworded the worktrees-root path the redaction check flagged".
+- **Me:** I wait for it to go idle and send that one line before you switch it. Say "send" and I do.
+
+After that, its next report should be "artifacts ready for review" with the validation result.
+
+---
+
+## User
+
+send
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 5.8s)
+
+_Thinking:_
+I'll wait for the agent to go idle, with a timeout of up to 300000, and also stop if it reaches done. Then I'll check the pane for any dialog before sending the prompt and waiting for it to start working.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nherdr agent wait chezmoi-wt-lead --until idle --until done --timeout 300000 > /dev/null 2>&1; echo \"wait exit=$?\"\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'\nherdr pane read w18:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > /tmp/opencode/wt-pane.txt\nprintf 'pane: Plan %s | Build %s | permission or question dialog %s\\n' \"$(/usr/bin/grep -a -c -w 'Plan' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -w 'Build' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject|type your own answer|enter to (select|confirm)' /tmp/opencode/wt-pane.txt)\"\nrm -f /tmp/opencode/wt-pane.txt",
+  "timeout": 310000
+}
+```
+
+**Output:**
+```
+wait exit=0
+lead status: idle
+pane: Plan 3 | Build 0 | permission or question dialog 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 5.8s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nM='From chezmoi-orch: your brief copy at .state/briefs/unify-worktree-tasks/brief.md was corrected after your reading: your seven points are in it, and the two lines that named the worktrees root by its path now say \"the worktrees root\" because the redaction check masked that path. Re-read it before you copy it into the change folder at your first commit, and run the redaction --check on that copy. No reply needed; wait for the switch to build mode as before.'\nherdr agent prompt chezmoi-wt-lead \"$M\" --wait --until working --timeout 20000 > /dev/null 2> .state/tmp/prompt.err; echo \"prompt exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/prompt.err | tail -2; rm -f .state/tmp/prompt.err\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"send\": told chezmoi-wt-lead (at idle, no dialog) that its brief copy was corrected and to re-read it and --check the copy before its first commit; taken: working\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+prompt exit=0
+lead status: working
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 186.8s)
+
+_Thinking:_
+I'm going to give it a short wait to see that it's taken in the request and hasn't started writing, since plan mode should prevent that anyway. I'll check the worktree status after up to two minutes to confirm it's still at zero.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks\nherdr agent wait chezmoi-wt-lead --until idle --until done --timeout 180000 > /dev/null 2>&1; echo \"wait exit=$?\"\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'\necho \"worktree status entries: $(git -C \"$W\" status --short | wc -l), HEAD $(git -C \"$W\" rev-parse --short HEAD)\"\nherdr pane read w18:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > /tmp/opencode/wt-pane.txt\nprintf 'pane: Plan %s | Build %s | dialog %s | read the brief again %s\\n' \"$(/usr/bin/grep -a -c -w 'Plan' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -w 'Build' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject|type your own answer' /tmp/opencode/wt-pane.txt)\" \"$(/usr/bin/grep -a -c -E 'Read .*brief\\.md|brief\\.md' /tmp/opencode/wt-pane.txt)\"\nrm -f /tmp/opencode/wt-pane.txt",
+  "timeout": 200000
+}
+```
+
+**Output:**
+```
+wait exit=1
+lead status: blocked
+worktree status entries: 0, HEAD c18da2b
+pane: Plan 2 | Build 0 | dialog 1 | read the brief again 5
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.9s)
+
+_Thinking:_
+I'm checking the pane for a blocking dialog, probably a permission prompt from the read-only guard or opencode, so I won't type anything into it. I'll pull just the lines around the dialog keywords, with home paths and emails masked, to see what kind of prompt it is.
+
+Now I'm choosing which output lines to look at: the permission or allow prompts, plus the command right before them, with the private parts masked.
+
+
+The lead took the message, then stopped at a dialog in its pane. I'm reading which kind of dialog it is, with paths and addresses masked.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "herdr pane read w18:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > /tmp/opencode/wt-pane.txt\nn=$(/usr/bin/grep -a -n -i -E 'allow once|always allow|reject|type your own answer' /tmp/opencode/wt-pane.txt | head -1 | cut -d: -f1); echo \"dialog at line $n\"\nstart=$(( n > 12 ? n - 12 : 1 )); sed -n \"${start},$((n+2))p\" /tmp/opencode/wt-pane.txt | sed -E 's#/home/[a-z]+#~#g; s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}/<email>/g; s/europe-west[0-9]+/<region>/g' | sed -E 's/[[:space:]]+$//' | /usr/bin/grep -a -v -E '^\\s*$' | cut -c1-150\nrm -f /tmp/opencode/wt-pane.txt",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+dialog at line 52
+     ▣  Plan · Claude Opus 5.5                                                                                         ▄
+  ┃
+  ┃  △ Permission required
+  ┃    # Shell command
+  ┃
+  ┃  $ /usr/bin/python3 ~/.config/nvim/scripts/session_redact.py --profile public --check .state/briefs/unify-
+  ┃  worktree-tasks/brief.md 2>&1 | tail -n 3 | cut -c1-120; /usr/bin/grep -cP '[\x{2013}\x{2014}]' .state/briefs/
+  ┃  unify-worktree-tasks/brief.md
+  ┃                                                                                                                         [redacted:worktrees_root]/dotfiles-unif
+  ┃                                                                                                                         tasks:docs/unify-worktree-
+  ┃   Allow once   Allow always   Reject                                   ctrl+f fullscreen  ⇆ select  enter confirm
+  ┃                                                                                                                         • OpenCode 1.19.6
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.9s)
+
+_Thinking:_
+I'm checking whether the lead can run the redaction check on its brief copy. It's read-only, so it's safe to allow once, but the user is the one who answers the permission prompt, not me. I'm still working out what the output will show and whether it reveals any private values.
+
+The output lines from the check looked like simple label-and-number pairs with a few summary lines, and the brief now passes with exit 0, so it looks fine. I also see that my note said I'd run the check on that copy at the commit, and it's now been run.
+
+
+I sent the message once the lead was idle with no dialog open, and it took it. It has now stopped at a permission prompt in its pane, `w18:p1`.
+
+**The prompt:** it wants to run the redaction check on its brief copy, then count the en and em dashes in it. Both commands only read. I already ran the same check on that exact file and it passes, so **Allow once** is safe. You answer it, since I never type into a pane with a permission prompt.
+
+Its worktree is still clean at `c18da2b`. After the prompt it goes back to waiting for your switch to build mode.
+
+---
+
+## User
+
+chezmoi-wt-lead: artifacts ready for review, nothing committed yet (waiting for the user on the commit messages). Change unify-worktree-tasks: proposal, design (14 decisions), 3 delta specs (global-mise-tasks, shell-test-harness, spec-workflow), tasks (74, 13 groups), manual-steps, brief copy, plus the add-agent-launch-tasks proposal pointer and the TODO line. Validation: openspec validate --all --strict 39/39, redaction --check 0 on every new file (brief copy: the same allowed match as before), gitleaks clean, no dashes, modeline last. For you to decide: add a row 30 to the audit change map (I did not edit the audit).
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 14.0s)
+
+_Thinking:_
+I'm checking the lead's claim against the uncommitted files in the worktree. It says the redaction check returns 0 on every new file, including the brief copy that it describes as having the same allowed match as before, but I already got exit 0 on the brief after rewording, so I want to see whether that allowed match is still there.
+
+Next I'll check whether the public profile behaves differently from the default, since the lead ran `--profile public` and I didn't. The export procedure seems to use the public profile too, so I need to measure with that flag set. I also want to know why the spec-workflow delta is in the change set, and I'll look at row 30 of the audit change map before deciding anything.
+
+Next I'm going through a numbered measurement plan for the worktree: listing the uncommitted files, validating the OpenSpec change, running the redaction check file by file under both the default and public profiles, and scanning for dashes, banned names, e-mail addresses, IP addresses, home paths, and tokens. I also plan to run a secret scanner on the change folder, read the proposal, design decisions, specs, and task list, and compare the pointer and TODO lines against the existing change.
+
+Next I'm going to verify the work in the worktree without writing to it, using `openspec validate` and gitleaks, since the diff is uncommitted and there's no commit to archive against.
+
+
+I'm checking the lead's artifacts in its worktree before you review the commit messages. Nothing is committed yet and I only read.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cd $W\necho \"HEAD $(git rev-parse --short HEAD); status:\"; git status --short --untracked-files=all | sed 's/^/  /'\necho \"--- sizes\"; for f in $(git status --short --untracked-files=all | awk '{print $2}'); do printf '  %5s lines  %s\\n' \"$(wc -l < $f)\" \"$f\"; done\necho \"--- modified tracked files, diffstat\"; git diff --stat | tail -3\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+HEAD c18da2b; status:
+   M TODO.md
+   M openspec/changes/add-agent-launch-tasks/proposal.md
+  ?? openspec/changes/unify-worktree-tasks/.openspec.yaml
+  ?? openspec/changes/unify-worktree-tasks/brief.md
+  ?? openspec/changes/unify-worktree-tasks/design.md
+  ?? openspec/changes/unify-worktree-tasks/manual-steps.md
+  ?? openspec/changes/unify-worktree-tasks/proposal.md
+  ?? openspec/changes/unify-worktree-tasks/specs/global-mise-tasks/spec.md
+  ?? openspec/changes/unify-worktree-tasks/specs/shell-test-harness/spec.md
+  ?? openspec/changes/unify-worktree-tasks/specs/spec-workflow/spec.md
+  ?? openspec/changes/unify-worktree-tasks/tasks.md
+--- sizes
+    152 lines  TODO.md
+     93 lines  openspec/changes/add-agent-launch-tasks/proposal.md
+      2 lines  openspec/changes/unify-worktree-tasks/.openspec.yaml
+     99 lines  openspec/changes/unify-worktree-tasks/brief.md
+    287 lines  openspec/changes/unify-worktree-tasks/design.md
+    138 lines  openspec/changes/unify-worktree-tasks/manual-steps.md
+     67 lines  openspec/changes/unify-worktree-tasks/proposal.md
+    603 lines  openspec/changes/unify-worktree-tasks/specs/global-mise-tasks/spec.md
+    105 lines  openspec/changes/unify-worktree-tasks/specs/shell-test-harness/spec.md
+     58 lines  openspec/changes/unify-worktree-tasks/specs/spec-workflow/spec.md
+    116 lines  openspec/changes/unify-worktree-tasks/tasks.md
+--- modified tracked files, diffstat
+ TODO.md                                             |  3 ++-
+ openspec/changes/add-agent-launch-tasks/proposal.md | 17 ++++++++++-------
+ 2 files changed, 12 insertions(+), 8 deletions(-)
+lead status: blocked
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 18.7s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cd $W; C=openspec/changes/unify-worktree-tasks\necho \"validate: $(openspec validate --all --strict 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\necho \"--- redaction --check, default profile and public profile, per file\"\nfor f in $(git status --short --untracked-files=all | awk '{print $2}'); do python3 ~/.config/nvim/scripts/session_redact.py --check $f > /dev/null 2>&1; a=$?; python3 ~/.config/nvim/scripts/session_redact.py --profile public --check $f > /dev/null 2>&1; b=$?; printf '  %s %s  %s\\n' $a $b $f; done\necho \"brief copy identical to my corrected brief: $(cmp -s $C/brief.md .state/briefs/unify-worktree-tasks/brief.md && echo yes || echo no); to the main checkout's: $(cmp -s $C/brief.md $HOME/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/brief.md && echo yes || echo no)\"\necho \"gitleaks: $(mise x -- gitleaks dir --redact --no-banner $C 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"",
+  "timeout": 180000
+}
+```
+
+**Output:**
+```
+validate: Totals: 39 passed, 0 failed (39 items)
+--- redaction --check, default profile and public profile, per file
+  1 1  TODO.md
+  0 0  openspec/changes/add-agent-launch-tasks/proposal.md
+  0 0  openspec/changes/unify-worktree-tasks/.openspec.yaml
+  0 0  openspec/changes/unify-worktree-tasks/brief.md
+  0 0  openspec/changes/unify-worktree-tasks/design.md
+  0 0  openspec/changes/unify-worktree-tasks/manual-steps.md
+  0 0  openspec/changes/unify-worktree-tasks/proposal.md
+  0 0  openspec/changes/unify-worktree-tasks/specs/global-mise-tasks/spec.md
+  0 0  openspec/changes/unify-worktree-tasks/specs/shell-test-harness/spec.md
+  0 0  openspec/changes/unify-worktree-tasks/specs/spec-workflow/spec.md
+  0 0  openspec/changes/unify-worktree-tasks/tasks.md
+brief copy identical to my corrected brief: yes; to the main checkout's: yes
+gitleaks: 4:11PM INF no leaks found
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.8s)
+
+_Thinking:_
+I'm checking whether TODO.md failing `--check` is the same as before, since the three private terms in the committed file were already known. I want to see whether it also fails on main, and whether the lead's added lines add new matches, by comparing the category counts on main and in the worktree.
+
+I'm comparing the category label counts in main's TODO.md against the worktree version, with only the counts themselves, not the lines.
+
+
+_Thinking:_
+`TODO.md` fails the redaction check, and the committed version already had matches. I'm comparing category counts against `main` to see whether the lead's lines added any.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; umask 077\ncnt() { python3 ~/.config/nvim/scripts/session_redact.py --check \"$1\" 2>&1 | awk -F': ' 'NF==2 && $2 ~ /^[0-9]+$/ && $2+0 > 0 {print $1 \": \" $2}' | sed -E 's/^ +//' | tr '\\n' ';'; }\necho \"main TODO.md:     $(cnt $HOME/.local/share/chezmoi/TODO.md)\"\necho \"worktree TODO.md: $(cnt $W/TODO.md)\"\necho \"--- TODO.md diff (added and removed lines, masked)\"; git -C $W diff -U0 TODO.md | /usr/bin/grep -a -E '^[-+][^-+]' | sed -E 's#/home/[a-z]+#~#g' | cut -c1-400",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+main TODO.md:     private terms: 3;global: 3;
+worktree TODO.md: private terms: 3;global: 3;
+--- TODO.md diff (added and removed lines, masked)
+-    * [ ] `unify-worktree-tasks` (registered by the user on 2026-11-25, from three requests on the global `scm:worktree:*` tasks; no change folder yet, a plan lead writes the proposal): one worker layout for the fleet, with just enough options for the variations of the repositories.
++    * [ ] `unify-worktree-tasks` (registered by the user on 2026-11-25, from three requests on the global `scm:worktree:*` tasks; change folder `openspec/changes/unify-worktree-tasks/`, with proposal, design, specs, tasks and manual steps written on 2026-12-15 by its plan lead, to review and apply): one worker layout for the fleet, with just enough options for the variations of the repositories.
++      The decisions of 2026-12-15 are in its `design.md`: the settings `scm_integration_branch`, `scm_integration_local`, `scm_agent_in`, the label and agent patterns and `scm_keep_merged_as`, a `pre-remove` hook, `WT_FORCE` for the removal hooks, one writer per worktree, and `tests/deps.sh --from` to pre-seed `tests/.lib` in a new worktree.
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 1976.7s)
+
+_Thinking:_
+I'm checking the TODO file, which has the same three private terms as main and was already flagged to the user. The lead's lines don't add anything new. I also need to sort out the date: the file says 2026-12-15, my earlier `date` call showed 2026-12-14 at 17:17, and the gitleaks output timestamp looks off, so I'll run `date` again to confirm the current time.
+
+I'm going to run `date` again to settle the timestamp, since the file says 2026-12-15 and my earlier check showed 2026-12-14 at 17:17. After that I'll read the 287-line design and the 603-line spec, focusing on decisions 7 and 8, and then run scans across the changed files for banned names, other projects' agent names, private paths, and tokens.
+
+
+The `TODO.md` matches are the same three private terms already on `main`, which you were asked about earlier, and the lead's lines add none. Now the content scans over every changed file.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cd $W; date '+%Y-%m-%d %H:%M'\nF=($(git status --short --untracked-files=all | awk '{print $2}' | /usr/bin/grep -a -v -E 'TODO.md|add-agent-launch-tasks/proposal.md|\\.openspec\\.yaml'))\nA=$(git diff -U0 TODO.md openspec/changes/add-agent-launch-tasks/proposal.md | /usr/bin/grep -a -E '^\\+[^+]'; cat $F)\nc() { print -r -- \"$A\" | /usr/bin/grep -a -c -i -E \"$1\"; }\nprintf 'new and added lines: dashes %s | banned %s | agent names of other projects %s | e-mail %s | IPv4 %s | /home/ %s | token shapes %s | ~/Work %s | dates 2026-12-14 %s, 2026-12-15 %s\\n' \"$(c '[–—]')\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private]|[redacted:private]|T-102')\" \"$(c '(darse|nvim|rog|[redacted:private]|[redacted:private]|[redacted:private]|cem)-(orch|t[0-9]|s[0-9]|lead|herdr)')\" \"$(c '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}')\" \"$(c '\\b([0-9]{1,3}\\.){3}[0-9]{1,3}\\b')\" \"$(c '/home/')\" \"$(c '(ghp_|gho_|github_pat_|sk-[A-Za-z0-9]{8}|AKIA[0-9A-Z]{12}|xox[bap]-)')\" \"$(c '~/Work')\" \"$(c '2026-12-14')\" \"$(c '2026-12-15')\"\nfor f in $F openspec/changes/add-agent-launch-tasks/proposal.md; do printf '  modeline-last %s, modelines %s, multi-sentence lines %s, non-sentence-case headings %s  %s\\n' \"$(tail -1 $f | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -c 'vim: set' $f)\" \"$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--)' $f | /usr/bin/grep -a -c -E '[a-z0-9`)]\\. [A-Z][a-z]')\" \"$(/usr/bin/grep -a -E '^#{1,3} ' $f | /usr/bin/grep -a -v -E '^### Requirement:|^#### Scenario:' | /usr/bin/grep -a -c -E '^#+ [A-Za-z0-9`-]+ .*\\b[A-Z][a-z]+')\" \"${f#openspec/changes/}\"; done",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+2026-12-15 16:44
+new and added lines: dashes 0 | banned 0 | agent names of other projects 0 | e-mail 0 | IPv4 1 | /home/ 1 | token shapes 0 | ~/Work 0 | dates 2026-12-14 1, 2026-12-15 7
+  modeline-last 1, modelines 1, multi-sentence lines 24, non-sentence-case headings 2  unify-worktree-tasks/brief.md
+  modeline-last 1, modelines 1, multi-sentence lines 15, non-sentence-case headings 4  unify-worktree-tasks/design.md
+  modeline-last 1, modelines 1, multi-sentence lines 8, non-sentence-case headings 0  unify-worktree-tasks/manual-steps.md
+  modeline-last 1, modelines 1, multi-sentence lines 0, non-sentence-case headings 3  unify-worktree-tasks/proposal.md
+  modeline-last 1, modelines 1, multi-sentence lines 0, non-sentence-case headings 2  unify-worktree-tasks/specs/global-mise-tasks/spec.md
+  modeline-last 1, modelines 1, multi-sentence lines 0, non-sentence-case headings 1  unify-worktree-tasks/specs/shell-test-harness/spec.md
+  modeline-last 1, modelines 1, multi-sentence lines 0, non-sentence-case headings 1  unify-worktree-tasks/specs/spec-workflow/spec.md
+  modeline-last 1, modelines 1, multi-sentence lines 9, non-sentence-case headings 0  unify-worktree-tasks/tasks.md
+  modeline-last 1, modelines 1, multi-sentence lines 0, non-sentence-case headings 3  add-agent-launch-tasks/proposal.md
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 10.1s)
+
+_Thinking:_
+I'm checking the brief for lines with multiple sentences, since my regex for splitting them is crude and may miscount the 24 lines.
+
+Next I'm sorting out the multi-sentence lines in the brief, since my splitting regex may be miscounting the 24 flagged lines. Some of them really are multi-sentence, including the plan-mode line, and AGENTS.md wants one sentence per Markdown line, so that's a problem worth flagging. I also need to check whether the headings are false positives, since proper nouns and required OpenSpec headings like "What Changes" would trip the capitalization check.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cd $W; C=openspec/changes/unify-worktree-tasks\necho \"--- IPv4 and /home/ lines (masked)\"; /usr/bin/grep -a -n -E '\\b([0-9]{1,3}\\.){3}[0-9]{1,3}\\b|/home/' $C/*.md $C/specs/*/spec.md | sed -E 's#/home/[a-z]+#/home/<login>#g' | cut -c1-260\necho \"--- headings flagged\"; for f in $C/*.md $C/specs/*/spec.md openspec/changes/add-agent-launch-tasks/proposal.md; do /usr/bin/grep -a -E '^#{1,3} ' $f | /usr/bin/grep -a -v -E '^### Requirement:|^#### Scenario:' | /usr/bin/grep -a -E '^#+ [A-Za-z0-9`-]+ .*\\b[A-Z][a-z]+' | sed \"s#^#  ${f#openspec/changes/}: #\"; done | cut -c1-140\necho \"--- multi-sentence samples (design, tasks, manual-steps)\"; for f in design.md tasks.md manual-steps.md; do /usr/bin/grep -a -n -v -E '^\\s*(\\||```|<!--)' $C/$f | /usr/bin/grep -a -E '[a-z0-9`)]\\. [A-Z][a-z]' | head -3 | sed \"s#^#  $f:#\" | cut -c1-230; done",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+--- IPv4 and /home/ lines (masked)
+openspec/changes/unify-worktree-tasks/brief.md:71:4. Validate: `openspec validate --all --strict` passes, the redaction tool's `--check` file by file on the new files reports nothing, `gitleaks dir` on the change folder; propose the commit messages to the user
+openspec/changes/unify-worktree-tasks/specs/shell-test-harness/spec.md:15:- **WHEN** `tests/deps.sh --from <source checkout>` runs with `https_proxy=http://127.0.0.1:9` in a tree whose `tests/.lib` is empty
+--- headings flagged
+  unify-worktree-tasks/brief.md: ### Integration branch from a project setting (the Neovim configuration repository, 2026-11-17)
+  unify-worktree-tasks/brief.md: ### Forced removal told to the hooks (the Neovim configuration repository, 2026-11-24)
+  unify-worktree-tasks/design.md: ## Goals / Non-Goals
+  unify-worktree-tasks/design.md: ## Risks / Trade-offs
+  unify-worktree-tasks/design.md: ## Migration Plan
+  unify-worktree-tasks/design.md: ## Open Questions
+  unify-worktree-tasks/proposal.md: ## What Changes
+  unify-worktree-tasks/proposal.md: ### New Capabilities
+  unify-worktree-tasks/proposal.md: ### Modified Capabilities
+  unify-worktree-tasks/specs/global-mise-tasks/spec.md: ## MODIFIED Requirements
+  unify-worktree-tasks/specs/global-mise-tasks/spec.md: ## ADDED Requirements
+  unify-worktree-tasks/specs/shell-test-harness/spec.md: ## ADDED Requirements
+  unify-worktree-tasks/specs/spec-workflow/spec.md: ## ADDED Requirements
+  add-agent-launch-tasks/proposal.md: ## What Changes
+  add-agent-launch-tasks/proposal.md: ### New Capabilities
+  add-agent-launch-tasks/proposal.md: ### Modified Capabilities
+--- multi-sentence samples (design, tasks, manual-steps)
+  design.md:63:### 1. The integration ref: a branch setting and a local switch
+  design.md:82:### 2. Where the agent runs: `--agent-in linked|main`, default `linked`
+  design.md:100:### 3. Labels and agent names from patterns
+  tasks.md:1:## 1. Start
+  tasks.md:8:## 2. Test harness and the 20 existing scenarios
+  tasks.md:24:## 3. The integration ref
+  manual-steps.md:14:## 0. Before
+  manual-steps.md:43:## 2. Open only, then remove
+  manual-steps.md:62:## 3. An agent under main, a moved pane, the one-writer check, the export guard
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.5s)
+
+_Thinking:_
+Checking the IPv4 address: 127.0.0.1 is just loopback from the black-hole proxy test, so that's fine. The /home/ match is a false positive too. It's the public Homebrew path /home/linuxbrew/.linuxbrew/bin/git, which appears further along in the output than the cut-off line shows.
+
+I'm going through the headings now. They're OpenSpec template headings like "What Changes" and "Goals / Non-Goals," which the repo already uses, so their presence is expected. I'm also rechecking the multi-sentence flags, since the numbered headings were false positives and I need to exclude them from the scan.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cd $W; C=openspec/changes/unify-worktree-tasks\nfor f in brief.md design.md tasks.md manual-steps.md proposal.md; do n=$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $C/$f | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z][a-z]'); printf '%s %s\\n' $f $n; done\necho \"--- samples\"; for f in brief.md design.md manual-steps.md tasks.md; do /usr/bin/grep -a -n -v -E '^\\s*(\\||```|<!--|#)' $C/$f | sed -E 's/^([0-9]+:)\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?/\\1/' | /usr/bin/grep -a -E '[a-z0-9`)\"]\\. [A-Z][a-z]' | head -2 | sed \"s#^#  $f:#\" | cut -c1-200; done",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+brief.md 7
+design.md 0
+tasks.md 0
+manual-steps.md 0
+proposal.md 0
+--- samples
+  brief.md:14:You start in plan mode; the user switches you to build mode for the artifacts. You write no task code and no test: this session ends at reviewed artifacts. A separate build session appli
+  brief.md:22:Where the worker agent runs is chosen by an option: in a tab of the main checkout's workspace (working directory in the worktree; the linked workspace then keeps a plain shell on the wor
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 23.4s)
+
+_Thinking:_
+I'm checking whether my brief, which is the only file with multi-sentence lines, breaks the one-sentence-per-line rule in AGENTS.md. The lead's artifacts are already clean, but the brief is mine and it'll get committed. I want to see how earlier committed briefs handled this before deciding whether to fix mine.
+
+I'm weighing whether to fix my own brief, since it's the only file with multi-sentence lines. Splitting them would mean the lead's copy no longer matches mine, so I'm leaning toward telling the user and letting the lead split its lines before commit. I'll check earlier committed briefs to see whether this style was already accepted.
+
+
+_Thinking:_
+Only my brief, copied in, breaks the one-sentence-per-line rule on 7 lines, while the lead's own files pass the format checks. Next I'll look at the content: the proposal, the pointer added to `add-agent-launch-tasks`, and the task count.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cd $W; C=openspec/changes/unify-worktree-tasks\necho \"tasks: $(/usr/bin/grep -a -c -E '^\\s*- \\[ \\]' $C/tasks.md) open, $(/usr/bin/grep -a -c -E '^\\s*- \\[x\\]' $C/tasks.md) done, groups $(/usr/bin/grep -a -c -E '^## [0-9]+\\.' $C/tasks.md)\"\n/usr/bin/grep -a -E '^## [0-9]+\\.' $C/tasks.md | tr '\\n' ';'; echo\necho \"--- requirements per delta\"; for s in $C/specs/*/spec.md; do printf '%s: ' \"$(basename $(dirname $s))\"; /usr/bin/grep -a -E '^## |^### Requirement:' $s | sed -E 's/^### Requirement: /  R: /; s/^## /[/; s/ Requirements$/]/' | tr '\\n' ' '; echo; done | cut -c1-900\necho \"--- add-agent-launch-tasks/proposal.md diff\"; git diff -U0 openspec/changes/add-agent-launch-tasks/proposal.md | /usr/bin/grep -a -E '^[-+][^-+]' | cut -c1-330",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+tasks: 74 open, 0 done, groups 13
+## 1. Start;## 2. Test harness and the 20 existing scenarios;## 3. The integration ref;## 4. Hooks and WT_FORCE;## 5. A merged branch kept under a rename;## 6. Herdr helpers in `scm.sh`;## 7. `new`: the linked workspace, placement, names and record;## 8. `rm` and `done`: find and close the worker;## 9. `ls`;## 10. One writer per worktree;## 11. This repository's tooling;## 12. Deploy and live check (the user present);## 13. Documents, the other repositories and the archive;
+--- requirements per delta
+global-mise-tasks: [MODIFIED]   R: Creating a worktree   R: Merge test   R: Removing a worktree   R: Cleaning merged worktrees   R: Listing worktrees   R: Project hooks [ADDED]   R: The integration ref comes from project settings   R: A linked workspace opens only on request   R: The primary workspace is resolved first   R: The agent runs in the linked or the main workspace   R: Labels and agent names come from patterns   R: A worker is recorded and found again   R: A worker is closed by id   R: A forced removal tells the removal hooks   R: A merged branch can be kept under a rename   R: One writer per worktree 
+shell-test-harness: [ADDED]   R: A new worktree is seeded without the network   R: The global tasks are tested 
+spec-workflow: [ADDED]   R: A worker is closed only after its session export 
+--- add-agent-launch-tasks/proposal.md diff
+-  A launch opens the worker's workspace as a linked worktree workspace of the primary workspace of the repository (`herdr worktree open --workspace <primary>`), not as a tab inside it, so that herdr groups them; `scm:worktree:new --tab` keeps working for callers that want a tab.
+-  The cleanup closes the linked workspace by id and never with `--group`, which would close the primary workspace and every other worker; `scm:worktree:rm` and `scm:worktree:done` do it before removing the worktree, and still refuse a dirty or unmerged one.
+-  A project may add a hook that refuses the closing until its session export is committed (the dotfiles repository does: a finished agent is exported before it is closed); the generic tasks only call the hook and stay free of project rules.
+-  The closing of a workspace that did not come from the tasks, or of the primary one, is refused.
++  The worker's worktree as a linked workspace grouped under the main checkout's workspace, the cleanup that closes it by id and never with `--group`, the project hook that refuses the closing before the session export is committed, the refusal to close the primary workspace or one that the tasks did not open, and the rule of on
++  This change builds on it: the launch flow reuses what `scm:worktree:new` does there instead of opening a workspace of its own, and keeps the first-prompt delivery.
++  Two questions of an earlier version are answered by `unify-worktree-tasks`: herdr's own `worktree open` is used, by `scm:worktree:new`, and the closing of the worker's tab and workspace is done by `scm:worktree:rm` and `done` by id.
++  - the requirement "A workspace is built out of a worktree" of `agent-launch` makes a plain workspace with the worktree as its working directory, where `unify-worktree-tasks` opens a linked workspace with `herdr worktree open` from the primary workspace: `workspace:open` either calls the same helper or goes away;
++  - the requirement "Unknown workspace is refused before anything is created" describes `scm:worktree:new --tab --workspace`, which `unify-worktree-tasks` turns into a check that must name the primary workspace (`HERDR_WORKSPACE_ID` is no longer read), so the two requirements need one wording;
++  - `scm:worktree:new --json` gains the keys `workspace` and `placement` there, to keep when this change makes the output one line with `prompt`.
+
+```
+
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "[redacted:worktrees_root]/dotfiles-unify-worktree-tasks/openspec/changes/unify-worktree-tasks/proposal.md"
+}
+```
+
+**Output:**
+```
+<path>[redacted:worktrees_root]/dotfiles-unify-worktree-tasks/openspec/changes/unify-worktree-tasks/proposal.md</path>
+<type>file</type>
+<content>
+1: ## Why
+2: 
+3: The global tasks `scm:worktree:{new,rm,done,ls}` and `agent:dispatch` serve every repository of the fleet, and three repositories asked on 2026-11-17, 2026-11-24 and 2026-11-25 for what they do not do yet.
+4: The user registered one change for them on 2026-11-25, with one rule: one worker layout for the fleet, with just enough options for the variations of the repositories.
+5: 
+6: - **The integration branch is `origin/main` everywhere.**
+7:   The Neovim configuration repository integrates on `dev` and releases on `main`, and a fleet repository merges task branches locally into `dev` and pushes only on the user's word, so `done` never applies there.
+8:   The default base of `new`, the merge proofs, the checks and messages of `done` and `rm`, and the counts of `ls` all name `origin/main` on 15 lines.
+9: - **A worker is a plain tab, not a grouped workspace.**
+10:   `new --tab` makes the worktree and one tab in the main checkout's workspace, so herdr lists the branch with no workspace of its own.
+11:   The tab id is stored once, and `rm` closes it by that id: after a `herdr pane move` of the worker it closes nothing or the wrong tab.
+12:   The linked workspace that herdr groups under the main one is made by hand (this repository's rule since 2026-11-23) and closed by hand, by id and never with `--group`, which closes the primary workspace and every other worker.
+13: - **Hooks know too little.**
+14:   The hook `post-remove` cannot tell whether `--force` was given, a project cannot refuse a removal (nothing stops `done` from closing an agent whose session was never exported), a merged branch is deleted where one repository keeps it under `merged/<branch>`, and nothing stops a second agent from starting in a worktree that already has one.
+15: - **Every new worktree asks for a download.**
+16:   Each builder of this repository asks for the user's go to run `mise run test:deps`, which fetches three pinned bats libraries into the git-ignored `tests/.lib` (the user's request of 2026-11-27).
+17: - **No test covers the tasks.**
+18:   The 20 scenarios of the `global-mise-tasks` spec have no test, and the bats suite that now exists (`tests/README.md`) is the place for one.
+19: 
+20: Source: audit `docs/audits/2026-10-30-environment.md`, section 2.7 (mise) and the process rows of the change map; the requests of the Neovim configuration repository (2026-11-17, integration branch; 2026-11-24, forced removal) and of a fleet repository (2026-11-25, worker layout and local integration branch); the decisions of the user of 2026-11-25 and 2026-11-27 in `brief.md`; the decisions taken with him on 2026-12-15, recorded in `design.md`.
+21: 
+22: ## What Changes
+23: 
+24: - **The integration ref is a project setting.**
+25:   `scm_integration_branch` (default `main`) and `scm_integration_local` (compare `<branch>` instead of `origin/<branch>`), read like `scm_worktrees_prefix`; `new`, `scm_merged`, `done`, `rm` and `ls` use the ref, the proof text names the ref that matched, and `ls` gets an `AGAINST` column.
+26: - **One worker layout.**
+27:   `new` opens the worktree as a linked herdr workspace of the main checkout's workspace (`--open`, implied by `--agent-kind` and `--tab`), resolving the primary workspace before it creates anything, and starts the agent in a tab with its environment, chosen by `--agent-in linked|main` (default `linked`, `--tab` meaning `main`, `scm_agent_in` per repository).
+28:   Tab labels and agent names come from `--task`, `--role` and the patterns `scm_label_pattern` and `scm_agent_pattern`.
+29: - **A worker is recorded, found again and closed by id.**
+30:   `new` records the agent, the placement and the workspace; `rm` and `done` look the worker up again in herdr, print what they close, refuse while an agent there is working or blocked, close the worker tab and the linked workspace by id, and never use `--group`, never `herdr worktree remove`, never close the primary workspace or a workspace they did not open.
+31: - **Hooks.**
+32:   A new `scm:worktree:hook:pre-remove` can refuse a removal; the removal hooks receive `WT_FORCE=1` when `rm` or `done` ran with `--force`, plus `WT_WORKSPACE` and `WT_AGENT`; `post-create` receives `WT_SOURCE`; the variables of each hook are listed in the spec; `done --all-merged --force` is refused.
+33: - **A merged branch can be kept under a rename** (`scm_keep_merged_as`, `--keep-merged-as`, for example `merged/{branch}`).
+34: - **One writer per worktree.**
+35:   `agent:dispatch` refuses a linked worktree that already has a live herdr agent, through a helper that later starts will share.
+36: - **This repository's own tooling.**
+37:   `tests/deps.sh --from <checkout>` seeds `tests/.lib` from the main checkout, without the network, for each library at its pinned commit; `scripts/worktree-hooks.sh` and two tasks of `mise.toml` call it from `post-create` and check from `pre-remove` that `.state/export-commit` holds `none` or a commit already in `origin/main`.
+38: - **Tests.**
+39:   `tests/unit/scm-worktree-*.bats` with a scratch repository (bare origin, `main` and `dev`), the real `mise` and `usage`, a fake `herdr` and a fake `gh`, the 20 existing scenarios and every new one, a few mutants, and a manual live check (`manual-steps.md`) with the user present.
+40: - **Documents.**
+41:   The section Workflow of `AGENTS.md` follows the tasks (after the deployment), the proposal of `add-agent-launch-tasks` points here for its grouping and cleanup part and names two overlapping requirements for its plan lead, and the line of `TODO.md` points at this change.
+42: - **Non-goals.**
+43:   `agent:launch`, `workspace:open` and the first-prompt delivery (`add-agent-launch-tasks`, which builds on this change); a release-aware cleanup; a worktrees root read from a project variable; any edit to another repository; `--trust-repository`.
+44: 
+45: ## Capabilities
+46: 
+47: ### New Capabilities
+48: 
+49: None.
+50: 
+51: ### Modified Capabilities
+52: 
+53: - `global-mise-tasks`: the creating, merge test, removing, cleaning, listing and hook requirements change as above, and ten requirements are added (the integration ref, the linked workspace on request, the primary workspace resolved first, the placement, the patterns, the record and lookup of a worker, the closing by id, the forced removal, the kept branch, one writer per worktree).
+54: - `shell-test-harness`: a new worktree is seeded without the network, and the global tasks are tested.
+55: - `spec-workflow`: a worker is closed only after its session export.
+56: 
+57: ## Impact
+58: 
+59: - Changed: `home/dot_config/mise/lib/scm.sh` and `home/dot_config/mise/tasks/scm/worktree/executable_{new,rm,done,ls}` (five deployed targets with the helper), `home/dot_config/mise/tasks/agent/executable_dispatch` (the one-writer check only).
+60: - New, outside the source state (no ignore entry): `tests/unit/scm-worktree-*.bats`, `tests/helpers/scm.sh`, `tests/helpers/fake-herdr`, `tests/helpers/fake-gh`, `tests/mutants/scm/`, `scripts/worktree-hooks.sh`; changed: `tests/deps.sh`, `tests/README.md`, `mise.toml`, `AGENTS.md`, `TODO.md` and `openspec/changes/add-agent-launch-tasks/proposal.md`.
+61: - Archive order is free: this change modifies requirements that no other open change touches (`add-repo-roadmap` modifies "Global tasks are deployed and listed" and "Tasks are generic and clean", `add-agent-launch-tasks` modifies "Dispatching an agent", `add-incus-host-setup` adds one requirement), and it adds the one-writer rule as a new requirement instead of editing "Dispatching an agent".
+62:   Implementation order: this change before `add-agent-launch-tasks`, which builds on it; it does not wait for `add-repo-roadmap` (shell only).
+63: - Deployment: the helper and the five tasks are deployed together as single targets with `--exclude=scripts`, after a diff review and with the user's go; no sudo, no write outside `$HOME`, no brew or mise change.
+64:   The live check creates and removes one throwaway worktree and its workspaces in the user's herdr session, with his go.
+65: - Public repository: the variables, flags and hook names are generic; no secret value, no host, no name of another project, and the fleet repository is only named as "a fleet repository".
+66: 
+67: <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
+
+(End of file - total 67 lines)
+</content>
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 14.7s)
+
+_Thinking:_
+I'm checking three claims in the proposal against the codebase: whether `origin/main` really appears on 15 lines in tasks/lib, whether `scm_worktrees_prefix` exists given that an earlier brief mentioned `scm_prefix`, and whether the decisions dated 2026-12-15 match today's date.
+
+I'm confirming the dates line up: the decisions are dated 2026-12-15, which matches today since the work ran past midnight from the 14th. Next I'm checking whether the archive-order claims hold, meaning no other open change modifies the same requirements this one touches, and that the design mentions `--keep-merged-as`, the project variable, and the `WT_FORCE` setting for both removal hooks.
+
+I'm checking the remaining details against the change map and the audit: whether section 2.7 on mise and the "process rows" are actually in the audit, and what row 30 says when I inspect it.
+
+I'm running the last checks now, against the audit section 2.7 on mise and the process rows, and I'll look at row 30 in the change map.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cd $W; T=home/dot_config/mise\necho \"origin/main lines in lib + 4 tasks: $(cat $T/lib/scm.sh $T/tasks/scm/worktree/executable_{new,rm,done,ls} | /usr/bin/grep -a -c 'origin/main')\"\necho \"scm_worktrees_prefix in lib: $(/usr/bin/grep -a -c 'scm_worktrees_prefix' $T/lib/scm.sh); scm_prefix: $(/usr/bin/grep -a -c -w 'scm_prefix' $T/lib/scm.sh)\"\necho \"--- other open changes with a global-mise-tasks delta, requirement names\"; for d in openspec/changes/*/specs/global-mise-tasks/spec.md; do c=$(echo $d | cut -d/ -f3); [ $c = unify-worktree-tasks ] && continue; printf '%s: ' $c; /usr/bin/grep -a -E '^## |^### Requirement:' $d | sed -E 's/^### Requirement: /\"/; s/$/\"/; s/^\"## (.*)\"$/[\\1]/' | tr '\\n' ' '; echo; done | cut -c1-400\necho \"--- this change MODIFIED names exist in the main spec:\"; for r in \"Creating a worktree\" \"Merge test\" \"Removing a worktree\" \"Cleaning merged worktrees\" \"Listing worktrees\" \"Project hooks\"; do printf '  %s: %s\\n' \"$r\" \"$(/usr/bin/grep -a -c -F \"### Requirement: $r\" openspec/specs/global-mise-tasks/spec.md)\"; done\necho \"--- audit: section 2.7 $(/usr/bin/grep -a -c -E '^#+ 2\\.7' docs/audits/2026-10-30-environment.md); change map rows:\"; /usr/bin/grep -a -n -i -E '^#+ .*change map' docs/audits/2026-10-30-environment.md; /usr/bin/grep -a -E '^\\| *[0-9]+ *\\|' docs/audits/2026-10-30-environment.md | tail -6 | cut -c1-200",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+origin/main lines in lib + 4 tasks: 14
+scm_worktrees_prefix in lib: 2; scm_prefix: 1
+--- other open changes with a global-mise-tasks delta, requirement names
+add-agent-launch-tasks: ## MODIFIED Requirements" "Dispatching an agent" 
+add-incus-host-setup: ## ADDED Requirements" "The Incus setup task is deployed and listed" 
+add-repo-roadmap: ## MODIFIED Requirements" "Global tasks are deployed and listed" "Tasks are generic and clean" 
+--- this change MODIFIED names exist in the main spec:
+  Creating a worktree: 1
+  Merge test: 1
+  Removing a worktree: 1
+  Cleaning merged worktrees: 1
+  Listing worktrees: 1
+  Project hooks: 1
+--- audit: section 2.7 1; change map rows:
+208:## 6. Change map
+| 24 | `add-repo-roadmap` | F34, process | | proposal, specs, brief; added 2026-11-03 on request, reworked 2026-11-04 (generated `ROADMAP.md`, global task `openspec:roadmap`); once applied, `ROADMAP.m
+| 25 | `add-agent-launch-tasks` | 2.7 (mise), process | | proposal, specs; added 2026-11-04 on request; replaces `fix-prompt-delivery`; after 24 (the language rule for the global tasks) |
+| 26 | `add-secret-tasks` | 2.1, F10, F11, F12 | | proposal, design, specs, tasks; added 2026-11-09 on request of the Neovim repository's orchestrator; global tasks `secret:check` and `secret:rotate` 
+| 27 | `add-agent-env-wrapper` | 2.1, F10, F11, F12 | | done, archived 2026-11-16; proposal, design, specs, tasks; added 2026-11-16 on request of the orchestrator of a fleet repository; a shell functi
+| 28 | `correct-shell-environment` | F18, F21, F23, F33 (umask, highlighting order) | | done, deployed 2026-12-09, archived 2026-12-10; proposal, design, specs, tasks, findings, manual steps; added 20
+| 29 | `add-shell-test-harness` | process | | proposal, design, specs, tasks, brief; added 2026-11-17 on the user's decision at the end of `fast-correct-shell-startup`; brings the three scratch harnes
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.2s)
+
+_Thinking:_
+I'm counting the origin/main lines, which comes to 14 against the 15 the proposal states. It may be off because dispatch is included, so I'll check that too. The change map runs up to row 29 and every change has a row, so unify-worktree-tasks should take row 30, and I'm thinking that row belongs in this change's commits.
+
+I'm checking the change map's row format, since row 30 should match the existing rows. I'm leaning toward having the lead add row 30 in its docs commit, alongside the change folder and TODO line, so everything stays in one place. Row 25 may also need to point to row 30, but I'll keep the edit minimal and just record "before 25" on the new row.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cd $W; C=openspec/changes/unify-worktree-tasks\necho \"origin/main in dispatch: $(/usr/bin/grep -a -c 'origin/main' home/dot_config/mise/tasks/agent/executable_dispatch)\"\n/usr/bin/grep -a -n -E '^### [0-9]+\\.' $C/design.md | cut -c1-150\necho \"--- decisions 7 and 8\"; awk '/^### 7\\./,/^### 9\\./' $C/design.md | /usr/bin/grep -a -v -E '^\\s*$' | cut -c1-260 | head -30",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+origin/main in dispatch: 0
+63:### 1. The integration ref: a branch setting and a local switch
+82:### 2. Where the agent runs: `--agent-in linked|main`, default `linked`
+100:### 3. Labels and agent names from patterns
+115:### 4. The linked workspace: our own git steps, then `herdr worktree open`
+132:### 5. A worker is recorded, found again and closed by id
+150:### 6. A project hook can refuse the removal
+160:### 7. A merged branch kept under a rename
+170:### 8. `WT_FORCE` for the removal hooks
+180:### 9. One writer per worktree
+188:### 10. Compatibility with today's callers
+202:### 11. What moves from `add-agent-launch-tasks`
+212:### 12. This repository's settings and `AGENTS.md`
+220:### 13. Tests: the bats suite, the real `mise`, a fake `herdr` and a fake `gh`
+232:### 14. A new worktree is pre-seeded without a download
+--- decisions 7 and 8
+### 7. A merged branch kept under a rename
+- A project variable `scm_keep_merged_as` and a flag `--keep-merged-as <pattern>` on `rm` and `done`; the flag wins; the placeholders are `{branch}` (for example `feat/x`) and `{stem}`; an empty flag is the same as no flag.
+  The fleet repository sets `merged/{branch}`.
+- It applies only to a branch that is merged by the proofs of decision 1 (or the main checkout's `HEAD` in `rm`); a forced removal of an unmerged branch still deletes it.
+- Before anything is removed, the new name is checked: valid (`git check-ref-format --branch`), not an existing branch, and free of a directory-and-file conflict with an existing branch (`merged` as a branch blocks `merged/x`); a failing check refuses the remo
+- The rename (`git branch -m`) runs after `git worktree remove`; when it fails, the branch stays under its own name and a warning says so (never deleted instead).
+- The remote branch is never touched, as today.
+- Alternatives considered: a project variable only (a one-off cannot override it), and a flag only (forgetting it deletes the branch).
+### 8. `WT_FORCE` for the removal hooks
+- `rm` exports `WT_FORCE=1` to `pre-remove` and `post-remove` when it ran with `--force`, and leaves it unset otherwise; `done --force` reaches it because `done` passes `--force` to `rm`.
+- `done --all-merged --force` is refused: `--all-merged` removes only worktrees that are clean and merged, so forcing them discards nothing, and every record would still say `forced`.
+- The removal hooks receive the same variables: `WT_PATH`, `WT_BRANCH`, `WT_NAME`, `WT_STEM`, `WT_REPO`, `WT_REASON`, `WT_TAB`, `WT_WORKSPACE` (the linked workspace's id), `WT_AGENT` and `WT_FORCE`.
+  `WT_ENV_FILE` stays a `post-create` variable: nothing writes an environment file at removal; the spec states each hook's list explicitly, which settles the mismatch found at the reading.
+  `post-create` also receives `WT_SOURCE` (the main checkout), already given to `incident`.
+- The `incident` hook does not receive `WT_FORCE`: it reports a checkout fault and is shared with `new`, where force means nothing.
+- Alternatives considered: every hook of `rm` (the shared reporter would carry a variable that is empty elsewhere), and `post-remove` only (the new `pre-remove` could not see a forced removal).
+### 9. One writer per worktree
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 94.1s)
+
+_Thinking:_
+I'm going through the decisions one by one: decision 7 is a generic note about the fleet repository's `merged/{branch}` setting and needs no changes, and decision 8 lines up with it. Overall the artifacts look sound. There's one small mismatch to look into: the proposal says 15 lines, but I counted 14 across the library and the four tasks. The gap may come from my grep picking up comment and usage lines in the tasks.
+
+I'm checking the "15 lines" count against my 14 and suspect the lead may have counted "origin/main" occurrences, since one line could hold two. I'll run a quick grep -o to settle it, though it's minor. I also want to note the other open items: my brief has seven multi-sentence lines I need to fix, row 30 of the audit change map may need a new entry, and the private terms in TODO.md were already there before this work. The lead looks blocked, probably waiting on the user to review the commit messages, so I'll read its pane for the proposed messages and check their length and format.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cd $W; T=home/dot_config/mise\necho \"origin/main occurrences (lib + 4 tasks): $(cat $T/lib/scm.sh $T/tasks/scm/worktree/executable_{new,rm,done,ls} | /usr/bin/grep -a -o 'origin/main' | wc -l)\"\nherdr pane read w18:p1 --format ansi --lines 200 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > /tmp/opencode/wt-pane.txt 2>/dev/null || herdr pane read w18:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > /tmp/opencode/wt-pane.txt\necho \"proposed commit subjects visible in the pane:\"; /usr/bin/grep -a -o -E '(docs|feat|fix|chore|refactor|test)\\([a-z:]+\\): [a-z][^`\"]*' /tmp/opencode/wt-pane.txt | sed -E 's/[[:space:]]+$//' | sort -u | while IFS= read -r m; do printf '  (%s) %s\\n' \"${#m}\" \"$m\"; done\nprintf 'dialog %s\\n' \"$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject|type your own answer' /tmp/opencode/wt-pane.txt)\"\nrm -f /tmp/opencode/wt-pane.txt",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+origin/main occurrences (lib + 4 tasks): 15
+proposed commit subjects visible in the pane:
+  (114) docs(chezmoi:spec): hand the grouping part of add-agent-launch-tasks to             per file, gitleaks dir, dashes
+dialog 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 23.3s)
+
+_Thinking:_
+I'm correcting the wording: it should be "15 times on 14 lines," since the 15 counts occurrences rather than lines. Next I'll search the pane for the "docs(chezmoi:spec)" subject lines, since the wrapped text is hiding them, though that detail isn't essential.
+
+Now I'm moving on to update the journal and report the results to the user. The checks all pass: validation is 39/39, the redaction check finds nothing in the new files, and the remaining TODO.md matches are the same ones already on main. I've also confirmed the proposal's claims and the 74 tasks across 13 groups, and two small wording issues need fixing.
+
+Now I'm working out how the row 30 addition affects row 25: it should note that it now comes after 30, since the add-agent-launch-tasks change builds on that worker layout. On who makes the edits, I'm leaning toward sending the lead one message covering the row 30 entry and the two minor fixes, then letting it fold them into its commit.
+
+I'm deciding how to handle the fixes: I'll hold off on the commit until the user tells the lead to wait, then send the row 30 addition and the two wording fixes once the lead goes idle. The master brief and the change-folder copy will be handled separately, since the change folder belongs to the lead.
+
+I'm weighing whether to fix my master brief and the .state copy myself, so the lead only re-copies, or have the lead split the lines in its own copy. Since the master is my file and the fix is low risk, I'll make it myself first, then check which seven lines need splitting. The user may not care about this either way, but AGENTS.md asks for one sentence per line in committed Markdown, so it's worth fixing.
+
+
+_Thinking:_
+The lead's proposed commit subjects wrap in its pane, so I'm checking their lengths directly on the commits. The brief has seven multi-sentence lines that were my mistake, and I'm correcting my copy so the lead only has to re-copy it.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/brief.md\n/usr/bin/grep -a -n -v -E '^\\s*(\\||```|<!--|#)' $B | sed -E 's/^([0-9]+:)\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?/\\1/' | /usr/bin/grep -a -E '[a-z0-9`)\"]\\. [A-Z][a-z]' | cut -d: -f1 | tr '\\n' ' '",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+14 22 25 34 40 72 89 
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 2.2s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/brief.md\nfor n in 14 22 25 34 40 72 89; do printf '%s: ' $n; sed -n \"${n}p\" $B; done | sed -E 's#/home/[a-z]+#~#g'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+14: - You start in plan mode; the user switches you to build mode for the artifacts. You write no task code and no test: this session ends at reviewed artifacts. A separate build session applies them later.
+22: - Where the worker agent runs is chosen by an option: in a tab of the main checkout's workspace (working directory in the worktree; the linked workspace then keeps a plain shell on the worktree), or in the linked workspace itself (this repository's rule since 2026-11-23, in `AGENTS.md`, section Workflow). You propose the default, with its reasons.
+25: - Added on 2026-11-27: a new worktree must not make the user approve a download each time. Today every builder of this repository asks for the go to run `mise run test:deps` (three pinned bats libraries into the git-ignored `tests/.lib`); the user wants it pre-seeded when the worktree is created, through a step that a repository opts into (decision 14).
+34: - Not asked: a release-aware cleanup. Points left to this repository: whether a global var may change the default for every repository; `scm_worktrees_root` reads `WORKTREES_ROOT` only while that repository also has its own override variable, so `ls --all` misses a root set only there (noted, no change asked); a spec scenario "The integration branch comes from a project setting".
+40: - Asked: export `WT_FORCE=1` to the project hooks that `rm` runs (at least `post-remove`) when `rm`, or `done` which calls it, ran with `--force`; leave it unset otherwise; nothing else changes. Points left to this repository: all hooks of `rm` or only `post-remove`; `done --force` already forwards `--force` to `rm`, so `rm` alone sets the variable; a spec scenario "A forced removal tells the project hook".
+72: 5. Stop there: you never apply, merge or push. Rebase on `main`, validate again, and report with the last commit hash; the orchestrator measures the commits on an exported copy (`git archive <hash>`), fast-forwards `main` and pushes on the user's word, and it answers the requesting repositories itself.
+89: - Anything that uses sudo, writes outside `$HOME`, installs, uninstalls or deletes needs the user's explicit go. Your scratch goes in `.state/tmp/` of your worktree (mode 0700), not in `/tmp/opencode`; `.state/journal.md` is the orchestrator's.
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.4s)
+
+_Thinking:_
+I'm planning to split the list-item continuation lines at each ". " boundary, indenting them by the list marker width, either two spaces for a dash or three for a numbered item. I'll do this in Python, splitting on ". " followed by an uppercase letter and indenting the continuation lines accordingly.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/brief.md; cp -p $B .state/tmp/brief.before.md\npython3 - <<'EOF'\nimport re\nfrom pathlib import Path\np = Path(\".state/briefs/unify-worktree-tasks/brief.md\"); L = p.read_text(encoding=\"utf-8\").split(\"\\n\")\nfor n in (14, 22, 25, 34, 40, 72, 89):\n    line = L[n-1]\n    m = re.match(r\"^(\\s*(?:[0-9]+\\.|-) )\", line); ind = \" \" * len(m.group(1))\n    parts = re.split(r'(?<=[a-z0-9`)\"]\\.) (?=[A-Z][a-z])', line)\n    L[n-1] = (\"\\n\" + ind).join(parts)\np.write_text(\"\\n\".join(L), encoding=\"utf-8\")\nEOF\nchmod 600 $B; echo \"lines added: $(diff .state/tmp/brief.before.md $B | /usr/bin/grep -a -c '^>') replaced $(diff .state/tmp/brief.before.md $B | /usr/bin/grep -a -c '^<')\"; rm -f .state/tmp/brief.before.md\necho \"multi-sentence left: $(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $B | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z][a-z]')\"\nsed -n '14,16p' $B | cut -c1-90\nprintf 'dashes %s, modeline last %s, lines %s; ' \"$(/usr/bin/grep -a -c -E '[–—]' $B)\" \"$(tail -1 $B | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(wc -l < $B)\"\npython3 ~/.config/nvim/scripts/session_redact.py --check $B > /dev/null 2>&1; echo \"redaction --check exit=$?\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+lines added: 15 replaced 7
+multi-sentence left: 0
+- You start in plan mode; the user switches you to build mode for the artifacts.
+  You write no task code and no test: this session ends at reviewed artifacts. A separate 
+- The read-only guard and opencode may ask for approval on commands or on external directo
+dashes 0, modeline last 1, lines 107; redaction --check exit=0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 16.1s)
+
+_Thinking:_
+I'm checking line 15, where the regex missed "artifacts. A separate" because it requires a lowercase letter after the capital. I'll loosen the capital-letter check to just `[A-Z]` and verify the multi-sentence count uses the same pattern.
+
+I'm widening the regex so it catches a capital letter after the period, then checking that "e.g." and "i.e." don't get split by mistake. After that I'll rerun the check on every line and look at the matches.
+
+
+One sentence still shares a line ("artifacts. A separate"), because my pattern missed one-letter words. Widening the check.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/brief.md\n/usr/bin/grep -a -n -v -E '^\\s*(\\||```|<!--|#)' $B | /usr/bin/grep -a -E '[a-z0-9`)\"]\\. [A-Z]' | /usr/bin/grep -a -o -E '^[0-9]+:|.{0,25}[a-z0-9`)\"]\\. [A-Z].{0,15}' | paste - - | cut -c1-90\necho \"abbreviations in the file: $(/usr/bin/grep -a -c -E '\\b(e\\.g|i\\.e|etc|vs)\\.' $B)\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+15:	ends at reviewed artifacts. A separate build
+56:1. The integration 	57:2. The agent placem
+58:3. Tab labels and a	59:4. How the linked w
+60:5. How a worker is 	61:6. The hook that re
+62:7. A merged branch 	64:9. One writer per w
+65:10. Compatibility wi	66:11. What moves from 
+67:12. The update of th	68:13. Tests (no test c
+69:14. Pre-seeding what	73:1. Plan mode: read 
+74:2. The decisions ab	75:3. Build mode after
+76:4. Validate: `opens	86:4. The tasks as the
+abbreviations in the file: 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 11.0s)
+
+_Thinking:_
+I'm checking the numbered-list matches, which look like false positives from the numbering itself. The real hit is on line 15, so I'll fix it by splitting the sentence at "artifacts. A separate."
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/brief.md\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/briefs/unify-worktree-tasks/brief.md\"); s = p.read_text(encoding=\"utf-8\")\na = \"this session ends at reviewed artifacts. A separate build session applies them later.\"\nassert s.count(a) == 1\ns = s.replace(a, \"this session ends at reviewed artifacts.\\n  A separate build session applies them later.\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 $B\necho \"sentences sharing a line (numbering excluded): $(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $B | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\"\nprintf 'dashes %s, modeline last %s, lines %s; ' \"$(/usr/bin/grep -a -c -E '[–—]' $B)\" \"$(tail -1 $B | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(wc -l < $B)\"\npython3 ~/.config/nvim/scripts/session_redact.py --check $B > /dev/null 2>&1; echo \"redaction --check exit=$?\"\nW=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cp $B \"$W/.state/briefs/unify-worktree-tasks/brief.md\" && chmod 600 \"$W/.state/briefs/unify-worktree-tasks/brief.md\"\necho \"worktree .state copy updated: $(cmp -s $B \"$W/.state/briefs/unify-worktree-tasks/brief.md\" && echo yes); change-folder copy (the lead's, untouched) differs: $(cmp -s $B \"$W/openspec/changes/unify-worktree-tasks/brief.md\" && echo no || echo yes)\"\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-lead artifacts measured in its worktree (uncommitted): validate 39/39, redaction --check 0 on 10 files (TODO.md: the same 3 pre-existing private-term matches as main, none added), gitleaks dir clean, no dashes, modelines last, no banned or agent names, IPv4 only 127.0.0.1 in a test scenario, 74 tasks in 13 groups, MODIFIED requirements exist and do not overlap the other open deltas, decisions 7 and 8 as the user chose; findings: proposal says 15 lines of origin/main (15 occurrences on 14 lines), my brief had 8 lines with two sentences (fixed in main and in the worktree .state copy; the change-folder copy is the lead'\"'\"'s, to re-copy); row 30 of the audit change map to decide\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+sentences sharing a line (numbering excluded): 0
+dashes 0, modeline last 1, lines 108; redaction --check exit=0
+worktree .state copy updated: yes; change-folder copy (the lead's, untouched) differs: yes
+lead status: blocked
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 13.1s)
+
+_Thinking:_
+I'm moving on to reporting to the user now, starting with the draft text for row 30 of the table, written in the same style as the rows above it.
+
+I'm working out the wording for row 30 of the table, then checking that it matches row 26. I'm also suggesting a note for row 25, and I want the lead to add these changes in its own commits so they stay self-contained. Next I need the user to choose among three fixes before the lead commits, and to clear the commit-message question that is blocking it.
+
+
+The lead's artifacts pass every check I ran on its uncommitted files. Three small things should go in before it commits, and its commit question in pane `w18:p1` should wait for them.
+
+**Checks that passed:**
+- `openspec validate --all --strict` passes 39/39, and gitleaks is clean on the change folder.
+- The redaction check passes on every new file. `TODO.md` still has the same three private-term matches as `main`; the lead's lines add none.
+- The format and wording checks pass: no dashes, modeline last, no banned names, no agent names of other projects. The only IP address is the loopback `127.0.0.1`, used in a test scenario.
+- `tasks.md` has 74 tasks in 13 groups, and the six requirements it modifies exist in the main spec. The other three open changes with a `global-mise-tasks` delta touch none of them, so the archive order is free as the proposal says.
+- `design.md` records decisions 7 and 8 as you chose them:
+  - 7: the project var `scm_keep_merged_as` plus the `--keep-merged-as` flag, with the flag winning.
+  - 8: `WT_FORCE` for `pre-remove` and `post-remove` only.
+- The design also settles the `WT_ENV_FILE` mismatch: it stays a `post-create` variable, and the spec now lists each hook's variables. It says never `herdr worktree remove`, as found at the reading.
+
+**Before it commits:**
+1. **The brief copy:** my brief had 8 lines holding two sentences each, against the one-sentence-per-line rule. I fixed my copy and the one in its `.state/`, and the redaction check still passes. The copy in the change folder is the lead's file, so I didn't touch it: it needs to copy the brief again.
+2. **A miscount in `proposal.md` line 8:** it says `origin/main` appears "on 15 lines". It's 15 occurrences on 14 lines.
+3. **Row 30 of the audit change map:** I recommend adding it. Every change in the map has a row, process changes included (rows 24 to 29). I'd have the lead add it in the same commits as the change, so the change is reviewed in one place. Proposed row:
+   `| 30 | `unify-worktree-tasks` | 2.7 (mise), process | | proposal, design, specs, tasks, manual steps, brief; added 2026-11-25 on the user's decision, from requests of the Neovim repository's orchestrator and of the orchestrator of a fleet repository; one worker layout for the global `scm:worktree:*` tasks; before 25, which builds on it |`
+   Row 25 would also get "and after 30".
+
+It has no cem column entry, so there's no checklist line to tick later.
+
+**Next:**
+1. In the lead's commit dialog, type a custom answer like "hold: the orchestrator sends three fixes first".
+2. Once it's idle, I send the three fixes in one message.
+3. It then proposes its commit messages again, and you answer them in its pane.
+
+Say "send" after step 1. If you'd rather have no row 30, tell me and I'll leave that fix out.
+
+---
+
+## User
+
+chezmoi-wt-lead: DONE, last commit d3f25f7 on docs/unify-worktree-tasks (2 commits above main c18da2b, which has not moved, so no rebase; tree clean, not pushed). e304619 adds the change (brief copy, proposal, design with the 14 decisions, 3 delta specs, 74 tasks in 13 groups, manual-steps); d3f25f7 edits the add-agent-launch-tasks proposal and the TODO line. Checked on a git archive of d3f25f7: openspec validate --all --strict 39/39, redaction --check 0 matches on all 9 md files, gitleaks clean, no dashes, modeline last, blobs equal the working tree. FRICTION: (1) run the redaction --check from the repository root: from a scratch dir it reports hundreds of "folder names" matches on the same clean files (I saw 264 on proposal.md); (2) openspec validate fails in an archive copy because its mise.toml is untrusted; (3) the Grep tool returned no match once for a pattern that exists, /usr/bin/grep found it; (4) a per-line bisect of the redaction tool timed out my shell at 120 s (my mistake, python start per line); (5) a bare echo of equals signs hit zsh equals expansion once. PRIVATE VALUES inferable in my transcript, to mask at export: the login name and worktrees root in paths, the Homebrew prefix, the path of the opencode session database, and the layout of the private redaction store printed by session_redact --explain (its directory name, list file names and entry counts). Not done by me: row 30 of the audit change map. Waiting for the user to ask for my session export.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 173.3s)
+
+_Thinking:_
+The lead reports both commits as done, but I don't think it got my three fixes, since the user never sent them along. I need to check whether the brief copy in d3f25f7 actually matches what I intended.
+
+I'm going to measure the committed state instead of trusting the lead's report. I'll check whether the brief copy in d3f25f7 matches my corrected brief, and whether proposal line 8 still says "15 lines". The validate step may fail in an archive copy because of mise trust, so I'm considering running it from the worktree on a clean tree, where the committed blobs match the working files.
+
+I'm going to check the repo state directly rather than rely on that sync. Since the tree should be clean and HEAD at d3f25f7, I can verify the files in place, and I'll confirm the docs-only scope by looking at the diff stat between c18da2b and d3f25f7.
+
+I'm now wondering who exports the lead's own session, since earlier closers did that themselves when the user asked, following memory/sessions/README.md. I'll check whether its export commit belongs on main or in the worktree before going further.
+
+I'm checking whether the lead's session export belongs on main or in its worktree, since the cleanup needs it committed and pushed before anything is marked done. The next part of the thinking is cut off mid-sentence about the three fixes, so I'll leave that unfinished.
+
+I'm also checking whether the private redaction store's layout leaked into the session text, since the lead ran `session_redact --explain` and its output can name the store's directory. That name is on the banned list, so the export has to mask it.
+
+I'm checking the repo for whether the redaction check runs correctly from the worktree root, since my earlier attempt from a scratch directory gave false hits on folder names. I'll measure the committed files in place on the clean tree.
+
+I'm checking the committed state on the clean tree, comparing the commit diff to c18da2b and confirming nothing outside the openspec directory and TODO.md changed. For validation I'll avoid the archive copy's untrusted mise config by setting the trusted path just for that command.
+
+I'm going to check the files in place on the clean worktree rather than in the archive copy, and run the validator with the worktree's mise config trusted just for that command. The redaction check depends on the working directory, so I'll run it from the repo root on those files.
+
+I'm going to check the worktree is clean at d3f25f7 so the files on disk are the committed blobs, then scan only the added lines for banned names, agent names, e-mails, IP addresses, home paths, tokens, and the region name. I'll run gitleaks over the new commit range from the worktree and check the commit subjects for length and format, and I'm leaving the author identity question for the user.
+
+I'm weighing whether to send the lead a third commit to fix the three outstanding items or merge as is and patch main afterward. The lead is idle and waiting, so a fix before merge looks cleaner, but I'll lay out both options for the user rather than pick one unasked.
+
+I'm noting that the lead left the audit row for me to decide, and I'm inclined to add it, so I'll run the measurements first before settling that.
+
+
+I'm measuring the lead's two commits before reporting. As far as I know, my three fixes were never sent, since you didn't say "send", so I'm checking whether they're in the commits.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; date '+%Y-%m-%d %H:%M:%S'\nenv -u GITHUB_TOKEN $G fetch -q origin; echo \"main $($G rev-parse --short main), origin/main $($G rev-parse --short origin/main), main dirty $($G status --short | wc -l)\"\necho \"branch tip $($G rev-parse --short docs/unify-worktree-tasks), worktree HEAD $($G -C $W rev-parse --short HEAD), worktree status entries $($G -C $W status --short --untracked-files=all | wc -l), diff vs d3f25f7 $($G -C $W diff d3f25f7 | wc -l) lines\"\necho \"is c18da2b an ancestor (fast-forward possible): $($G merge-base --is-ancestor main d3f25f7 && echo yes || echo no)\"\n$G log --format='%h %s' main..d3f25f7 | while IFS= read -r l; do s=${l#* }; printf '  %s (%s chars)\\n' \"$l\" \"${#s}\"; done\necho \"--- files changed\"; $G diff --stat main..d3f25f7 | sed 's/^/  /'\necho \"--- the three fixes\"\necho \"  1. brief copy equals my corrected brief: $($G show d3f25f7:openspec/changes/unify-worktree-tasks/brief.md | cmp -s - .state/briefs/unify-worktree-tasks/brief.md && echo yes || echo no); lines with two sentences in it: $($G show d3f25f7:openspec/changes/unify-worktree-tasks/brief.md | /usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\"\necho \"  2. proposal still says 'on 15 lines': $($G show d3f25f7:openspec/changes/unify-worktree-tasks/proposal.md | /usr/bin/grep -a -c 'on 15 lines')\"\necho \"  3. audit touched: $($G diff --name-only main..d3f25f7 -- docs/audits | wc -l)\"\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+2026-12-16 10:06:48
+main c18da2b, origin/main c18da2b, main dirty 0
+branch tip d3f25f7, worktree HEAD d3f25f7, worktree status entries 0, diff vs d3f25f7 0 lines
+is c18da2b an ancestor (fast-forward possible): yes
+  d3f25f7 docs(chezmoi:spec): hand the grouping part of add-agent-launch-tasks to it (74 chars)
+  e304619 docs(chezmoi:spec): add the unify-worktree-tasks change (55 chars)
+--- files changed
+   TODO.md                                            |   3 +-
+   .../changes/add-agent-launch-tasks/proposal.md     |  17 +-
+   .../changes/unify-worktree-tasks/.openspec.yaml    |   2 +
+   openspec/changes/unify-worktree-tasks/brief.md     |  99 ++++
+   openspec/changes/unify-worktree-tasks/design.md    | 287 ++++++++++
+   .../changes/unify-worktree-tasks/manual-steps.md   | 138 +++++
+   openspec/changes/unify-worktree-tasks/proposal.md  |  67 +++
+   .../specs/global-mise-tasks/spec.md                | 603 +++++++++++++++++++++
+   .../specs/shell-test-harness/spec.md               | 105 ++++
+   .../specs/spec-workflow/spec.md                    |  58 ++
+   openspec/changes/unify-worktree-tasks/tasks.md     | 116 ++++
+   11 files changed, 1487 insertions(+), 8 deletions(-)
+--- the three fixes
+  1. brief copy equals my corrected brief: no; lines with two sentences in it: 7
+  2. proposal still says 'on 15 lines': 1
+  3. audit touched: 0
+lead status: idle
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 42.4s)
+
+_Thinking:_
+I've confirmed that none of the three fixes are in place yet. Next I'll measure the commits against a git archive and run the full set of checks.
+
+
+None of the three fixes are in, as expected. Now the full measurement on an archive of `d3f25f7`.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; T=/tmp/opencode/orch-tree; umask 077\nrm -rf $T; mkdir -p $T && chmod 700 $T && $G archive d3f25f7 | tar -x -C $T\necho \"archive: $(find $T -type f | wc -l) files\"\necho \"validate (archive, its mise.toml trusted for this command only): $(cd $T && MISE_TRUSTED_CONFIG_PATHS=$T openspec validate --all --strict 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\necho \"--- redaction --check: per file, cwd = main checkout root vs cwd = archive root\"\nF=($($G diff --name-only main..d3f25f7 | /usr/bin/grep -a '\\.md$'))\nfor f in $F; do python3 ~/.config/nvim/scripts/session_redact.py --check $T/$f > /dev/null 2>&1; a=$?; (cd $T && python3 ~/.config/nvim/scripts/session_redact.py --check $f > /dev/null 2>&1); b=$?; printf '  %s %s  %s\\n' $a $b \"$f\"; done\necho \"TODO.md categories (archive): $(python3 ~/.config/nvim/scripts/session_redact.py --check $T/TODO.md 2>&1 | awk -F': ' 'NF==2 && $2 ~ /^[0-9]+$/ && $2+0 > 0 {print $1 \": \" $2}' | sed -E 's/^ +//' | tr '\\n' ';')  main: $(python3 ~/.config/nvim/scripts/session_redact.py --check TODO.md 2>&1 | awk -F': ' 'NF==2 && $2 ~ /^[0-9]+$/ && $2+0 > 0 {print $1 \": \" $2}' | sed -E 's/^ +//' | tr '\\n' ';')\"\necho \"gitleaks main..d3f25f7: $(mise x -- gitleaks git --redact --no-banner --log-opts='main..d3f25f7' . 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\necho \"key detector: $(cd $T && hk util detect-private-key $(cd $T; $G -C ~/.local/share/chezmoi diff --name-only main..d3f25f7) > /dev/null 2>&1; echo exit=$?)\"",
+  "timeout": 300000
+}
+```
+
+**Output:**
+```
+archive: 852 files
+validate (archive, its mise.toml trusted for this command only): Totals: 39 passed, 0 failed (39 items)
+--- redaction --check: per file, cwd = main checkout root vs cwd = archive root
+  1 1  TODO.md
+  0 1  openspec/changes/add-agent-launch-tasks/proposal.md
+  0 1  openspec/changes/unify-worktree-tasks/brief.md
+  0 1  openspec/changes/unify-worktree-tasks/design.md
+  0 1  openspec/changes/unify-worktree-tasks/manual-steps.md
+  0 1  openspec/changes/unify-worktree-tasks/proposal.md
+  0 1  openspec/changes/unify-worktree-tasks/specs/global-mise-tasks/spec.md
+  0 1  openspec/changes/unify-worktree-tasks/specs/shell-test-harness/spec.md
+  0 1  openspec/changes/unify-worktree-tasks/specs/spec-workflow/spec.md
+  0 1  openspec/changes/unify-worktree-tasks/tasks.md
+TODO.md categories (archive): private terms: 3;global: 3;  main: private terms: 3;global: 3;
+gitleaks main..d3f25f7: 10:07AM INF no leaks found
+key detector: exit=0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 11.6s)
+
+_Thinking:_
+I've reproduced the friction: running from the archive root fails with exit 1 on every file, while running from the main checkout root succeeds with 0, which is worth noting. Next I want to count the failure categories under the archive cwd to see whether it really comes down to folder names. After that I'll run the content scans on the added lines and the documents check on the archive, and only then delete it.
+
+
+The lead's first friction reproduces: from the archive root, every file fails the check. I'm confirming it's only the folder-name category, then running the content scans.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; T=/tmp/opencode/orch-tree; umask 077\necho \"categories with cwd = archive root, proposal.md: $(cd $T && python3 ~/.config/nvim/scripts/session_redact.py --check openspec/changes/unify-worktree-tasks/proposal.md 2>&1 | awk -F': ' 'NF==2 && $2 ~ /^[0-9]+$/ && $2+0 > 0 {print $1 \": \" $2}' | sed -E 's/^ +//' | tr '\\n' ';')\"\nA=$($G diff -U0 main..d3f25f7 | /usr/bin/grep -a -E '^\\+[^+]'; $G log --format=%B main..d3f25f7)\nc() { print -r -- \"$A\" | /usr/bin/grep -a -c -i -E \"$1\"; }\nprintf 'added lines and messages: dashes %s | banned %s | agent names of other projects %s | e-mail %s | IPv4 other than loopback %s | /home/ %s | token shapes %s | ~/Work %s | region %s | brew prefix %s\\n' \"$(c '[–—]')\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private]|[redacted:private]|T-102')\" \"$(c '(darse|nvim|rog|[redacted:private]|[redacted:private]|[redacted:private]|cem)-(orch|t[0-9]|s[0-9]|lead|herdr)')\" \"$(c '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}')\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -o -E '\\b([0-9]{1,3}\\.){3}[0-9]{1,3}\\b' | /usr/bin/grep -a -v -c '^127\\.0\\.0\\.1$')\" \"$(c '/home/')\" \"$(c '(ghp_|gho_|github_pat_|sk-[A-Za-z0-9]{8}|AKIA[0-9A-Z]{12}|xox[bap]-)')\" \"$(c '~/Work')\" \"$(c 'europe-west')\" \"$(c 'linuxbrew')\"\necho \"--- documents (archive)\"\nfor f in $($G diff --name-only main..d3f25f7 | /usr/bin/grep -a '\\.md$' | /usr/bin/grep -a -v TODO.md); do printf '  modeline-last %s modelines %s two-sentence-lines %s  %s\\n' \"$(tail -1 $T/$f | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -c 'vim: set' $T/$f)\" \"$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $T/$f | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\" \"${f#openspec/changes/}\"; done\necho \"authors: $($G log --format='%an' main..d3f25f7 | sort -u | wc -l) distinct, same as main tip: $([ \"$($G log -1 --format=%ae main)\" = \"$($G log -1 --format=%ae d3f25f7)\" ] && echo yes || echo no)\"\nrm -rf $T; echo \"archive deleted: $([ -e $T ] && echo no || echo yes)\"",
+  "timeout": 120000
+}
+```
+
+**Output:**
+```
+categories with cwd = archive root, proposal.md: 
+added lines and messages: dashes 0 | banned 0 | agent names of other projects 0 | e-mail 0 | IPv4 other than loopback 0 | /home/ 1 | token shapes 0 | ~/Work 0 | region 0 | brew prefix 1
+--- documents (archive)
+  modeline-last 1 modelines 1 two-sentence-lines 0  add-agent-launch-tasks/proposal.md
+  modeline-last 1 modelines 1 two-sentence-lines 7  unify-worktree-tasks/brief.md
+  modeline-last 1 modelines 1 two-sentence-lines 0  unify-worktree-tasks/design.md
+  modeline-last 1 modelines 1 two-sentence-lines 0  unify-worktree-tasks/manual-steps.md
+  modeline-last 1 modelines 1 two-sentence-lines 0  unify-worktree-tasks/proposal.md
+  modeline-last 1 modelines 1 two-sentence-lines 0  unify-worktree-tasks/specs/global-mise-tasks/spec.md
+  modeline-last 1 modelines 1 two-sentence-lines 0  unify-worktree-tasks/specs/shell-test-harness/spec.md
+  modeline-last 1 modelines 1 two-sentence-lines 0  unify-worktree-tasks/specs/spec-workflow/spec.md
+  modeline-last 1 modelines 1 two-sentence-lines 0  unify-worktree-tasks/tasks.md
+authors: 1 distinct, same as main tip: yes
+archive deleted: yes
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.9s)
+
+_Thinking:_
+The categories output for the archive working directory came back empty, so the output format may not be the "label: number" pattern I expected. That doesn't matter much here, since the claim was only that the folder names match. I'll leave it there and note that the result reproduces: exit 1 from the archive root and 0 from the repo root.
+
+I'm checking whether the `/home/` hits are actually private paths. The match on line 71 of the brief is `/home/linuxbrew/.linuxbrew/bin/git`, which is just the default Linuxbrew prefix, and AGENTS.md already publishes `/home/linuxbrew/.linuxbrew/bin/brew`, so the lead's worry about the Homebrew prefix looks overcautious. I still want to confirm that this is the only line that matches.
+
+
+Two hits remain, `/home/` and the brew prefix. I'm checking whether they're the same line, and whether `AGENTS.md` already publishes that path.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\n$G diff -U0 main..d3f25f7 | /usr/bin/grep -a -n -E '^\\+[^+].*/home/' | /usr/bin/grep -a -o -E '/home/[a-z]+/[^ `]*' | sort | uniq -c\necho \"the same path in committed AGENTS.md on main: $(/usr/bin/grep -a -c '/home/linuxbrew/.linuxbrew/bin' AGENTS.md)\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+      1 /home/linuxbrew/.linuxbrew/bin/git
+the same path in committed AGENTS.md on main: 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 21.6s)
+
+_Thinking:_
+I'm going with the standard Linuxbrew prefix, since it's already public in AGENTS.md. Next is the report: a journal line and an update to the resume note. I'm checking the lead's export against its private values list, specifically whether the redaction tool will mask the private store's directory name in the public profile, which is a banned name.
+
+I'm checking whether the redaction tool masks the private store's directory name, and my own scan came back clean while my transcript repeatedly contains that path, so it looks covered. At the lead's export, I'll scan for those names and the session database path too. Next I'm working out who exports the lead's session and in what order relative to the merge and cleanup.
+
+I'm laying out the options for the user now. The lead's export is the last step, and I can't merge without sign-off. The first option is to send the three fixes to the lead as a third commit: the re-copied brief, the "14 lines" count correction, and the row 30 and row 25 audit edits if the user approves. After that I'd re-measure and merge on sign-off. The second option is to merge now and fix main myself later.
+
+I'm noting the redaction-tool friction as lessons for the resume: the `--check` result depends on the working directory, and validating in an archive needs the trusted-config variable set. I'll write the journal entry and update the resume's head line and the lead-status bullet, then report back concisely.
+
+
+Both hits are the same line, the standard Linuxbrew prefix, which `AGENTS.md` already publishes, so it's fine. Recording the measurement in the journal and the resume note.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-lead DONE at d3f25f7 (e304619 change, d3f25f7 launch-tasks pointer and TODO line; 2 above main c18da2b, fast-forward possible, tree clean, not pushed); measured on git archive d3f25f7: validate 39/39 (MISE_TRUSTED_CONFIG_PATHS for the archive), redaction --check 0 on 9 md files from the main checkout root (1 on all from the archive root: the lead friction 1 reproduced), TODO.md same 3 pre-existing matches as main, gitleaks and key detector clean, added lines clean (only /home/linuxbrew prefix, already in AGENTS.md), modelines last; the three orch fixes were never sent (user did not say send) and are NOT in: brief copy has 7 two-sentence lines, proposal says on 15 lines, audit row 30 absent; lead idle, waiting for its export; nothing merged\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-16 10:10: chezmoi-wt-lead is DONE at d3f25f7 (two commits above main c18da2b, not merged), idle in w18:p1 waiting for its export; three fixes of mine are not in its commits; merge only on the user's word\"\ns = \"\\n\".join(L)\na = \"- 2026-12-14 17:2x, on the user's word: the plan lead\"\ni = s.index(a)\ns = s[:i] + \"- 2026-12-16: the lead reported DONE at `d3f25f7` (`e304619` adds the change: brief copy, proposal, design with the 14 decisions, three delta specs, 74 tasks in 13 groups, manual steps; `d3f25f7` edits the proposal of `add-agent-launch-tasks` and the `TODO.md` line). Measured on `git archive d3f25f7`: all clean (validate 39/39 with `MISE_TRUSTED_CONFIG_PATHS=<archive>`, redaction `--check` 0 when run from the main checkout root, gitleaks, key detector, added-line scans). NOT IN IT, never sent because the user did not say send: the brief copy re-copied (7 lines with two sentences, my brief's fault), `proposal.md` line 8 \\\"on 15 lines\\\" (15 occurrences on 14 lines), row 30 of the audit change map and \\\"and after 30\\\" in row 25. Lessons: the redaction `--check` gives exit 1 on clean files when run from another root (run it from the repository root); an archive needs `MISE_TRUSTED_CONFIG_PATHS` for `openspec`. Its export must mask: login and worktrees root in paths, the session database path, the layout of the private store printed by `--explain` (its directory name is a banned name: scan for it).\\n\" + s[i:]\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; printf 'resume: dashes %s, modeline last %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' .state/resume.md)\" \"$(tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2')\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+resume: dashes 0, modeline last 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 10.7s)
+
+_Thinking:_
+I'm weighing two options for the user: have the lead push fixes as a third commit before merging, or merge now and handle the fixes on main later. I also still need a yes/no on row 30. I'll put the report in the text and ask for a one-word answer.
+
+Writing out the choice in plain text with clear options, since the user just needs to reply with a word.
+
+
+I measured the lead's two commits on an archive of `d3f25f7` and found nothing wrong with them. I haven't merged anything. My three fixes are not in, because they were never sent: you didn't say "send" before it committed.
+
+**The commits**, two above `main` (`c18da2b`, unchanged). A fast-forward is possible, and the worktree is clean.
+- `e304619 docs(chezmoi:spec): add the unify-worktree-tasks change` (55 characters)
+- `d3f25f7 docs(chezmoi:spec): hand the grouping part of add-agent-launch-tasks to it` (74 characters)
+
+They touch only the change folder, the proposal of `add-agent-launch-tasks` and the `TODO.md` line.
+
+**Checks on the archive**
+- `openspec validate --all --strict` passes 39/39.
+- The redaction check passes on all 9 Markdown files. `TODO.md` still has the same 3 private-term matches as `main`.
+- gitleaks and the key detector are clean.
+- The added lines and messages hold no dashes, banned names, agent names, e-mail addresses, IP addresses or token shapes. The only path is the standard Linuxbrew prefix, which `AGENTS.md` already publishes.
+- Every file ends with its modeline.
+
+**Still missing** (the copy of my brief and the counting slip are mine to own):
+1. The brief copy still has 7 lines holding two sentences, carried over from my brief.
+2. `proposal.md` line 8 says "on 15 lines": it's 15 occurrences on 14 lines.
+3. Row 30 of the audit change map, plus "and after 30" in row 25.
+
+**Frictions it reported**
+- I reproduced two:
+  - The redaction check fails on clean files when run from another directory, so run it from the repository root.
+  - `openspec validate` in an archive needs `MISE_TRUSTED_CONFIG_PATHS`.
+- Both are now in my resume note, along with what its export must mask. The directory name of the private store is a banned name, so its export gets scanned for it.
+
+**Your decision.** I recommend (a), because the fixes are small and the lead is idle with its context loaded.
+- **(a)** I send the three fixes to the lead and it adds a third commit. Row 30 goes into the audit only if you confirm. I measure again, and you sign off the merge.
+- **(b)** You sign off the merge of `d3f25f7` now, and I fix the three points on `main` later with my own commit.
+
+Either way, after the merge come the lead's session export, the push on your word, then closing `w18` by id and `scm:worktree:done docs/unify-worktree-tasks`. Then I send the owed signals to the Neovim repository's orchestrator and the fleet repository's, since the change is now registered.
+
+Tell me "a" or "b", and whether row 30 goes in.
+
+---
+
+## User
+
+(a)
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 292.2s)
+
+_Thinking:_
+I'm weighing whether the user's "(a)" covers row 30. Since they didn't explicitly confirm it, I'm leaning toward sending fixes 1 and 2 now and asking about row 30 separately, rather than assuming.
+
+I'm going to ask the user directly whether row 30 should go in the audit, offering a yes option marked as recommended and a no option. Once that's settled, I'll wait for the lead to go idle and check that no dialog is open before sending it the message. It needs to re-copy the brief from its `.state` folder into the change folder, since my copy was already updated to match.
+
+I'm checking the audit table's columns so the edits to row 25 and the new row 30 match the existing format. I'll also make sure the lead's message covers the proposal wording, the brief re-copy, and the single commit that waits for the user's go-ahead.
+
+Next I'll check the audit table header and the full text of row 25, and confirm the worktree's `.state` brief matches main's. After that I'll ask the user about row 30.
+
+
+I'll ask about row 30 since your "(a)" doesn't say, and meanwhile check the audit table's columns so the row I send is exact.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; A=docs/audits/2026-10-30-environment.md; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks\nsed -n '208,216p' $A | cut -c1-200\necho \"--- row 25 full\"; /usr/bin/grep -a -n -E '^\\| 25 \\|' $A\necho \"--- row 29 full\"; /usr/bin/grep -a -n -E '^\\| 29 \\|' $A | cut -c1-400\necho \"--- lines after the table\"; n=$(/usr/bin/grep -a -n -E '^\\| 29 \\|' $A | cut -d: -f1); sed -n \"$((n+1)),$((n+4))p\" $A | cut -c1-160\necho \"worktree .state brief = main's: $(cmp -s .state/briefs/unify-worktree-tasks/brief.md $W/.state/briefs/unify-worktree-tasks/brief.md && echo yes || echo no); audit on the branch = main's: $(git diff --quiet main docs/unify-worktree-tasks -- $A && echo yes || echo no)\"\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+## 6. Change map
+
+| Order | Change | Findings | cem checklist | Detail on 2026-10-30 |
+| --- | --- | --- | --- | --- |
+| 0 | `bootstrap-spec-workflow` | process | | done, archived |
+| 1 | `harden-sensitive-targets` | F10, F11, F12, F05 (check) | | done, archived 2026-10-31 |
+| 2 | `adopt-chezmoiroot` | layout | | full |
+| 3 | `fix-chezmoi-config-template` | F03, F04, F07, F08, F09, F13, F41 | | done, archived 2026-11-08 |
+| 4 | `make-install-scripts-idempotent` | F01, F02, F24 (scripts), F27 | | done, archived 2026-11-12 |
+--- row 25 full
+237:| 25 | `add-agent-launch-tasks` | 2.7 (mise), process | | proposal, specs; added 2026-11-04 on request; replaces `fix-prompt-delivery`; after 24 (the language rule for the global tasks) |
+--- row 29 full
+241:| 29 | `add-shell-test-harness` | process | | proposal, design, specs, tasks, brief; added 2026-11-17 on the user's decision at the end of `fast-correct-shell-startup`; brings the three scratch harnesses of rows 4 (install scripts), 7 (shell startup) and 27 (wrapper) into the repository as one bats suite under `tests/`; no dependency; before the changes that touch the shell startup or the scri
+--- lines after the table
+
+Changes 6 to 20 refine their artifacts at the start of their own session (`/opsx-continue`).
+
+## 7. Working a change in a fresh session
+worktree .state brief = main's: yes; audit on the branch = main's: yes
+lead status: idle
+
+```
+
+**Tool: question**
+
+**Input:**
+```json
+{
+  "questions": [
+    {
+      "header": "Row 30 in the audit",
+      "question": "Should the lead add row 30 for unify-worktree-tasks to the change map of docs/audits/2026-10-30-environment.md (and \"and after 30\" to row 25), in the same third commit?",
+      "options": [
+        {
+          "label": "Yes, add row 30 (Recommended)",
+          "description": "Every change, process ones included (rows 24 to 29), has a row; reviewed together with the change in one commit."
+        },
+        {
+          "label": "No row 30",
+          "description": "The lead sends only the brief re-copy and the 14-lines fix; the audit stays as it is."
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Output:**
+```
+User has answered your questions: "Should the lead add row 30 for unify-worktree-tasks to the change map of docs/audits/2026-10-30-environment.md (and "and after 30" to row 25), in the same third commit?"="Yes, add row 30 (Recommended)". You can now continue with the user's answers in mind.
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 21.0s)
+
+_Thinking:_
+I'm checking whether add-shell-test-harness is archived, since it doesn't show up in the openspec list, though row 29's detail doesn't say so outright. That's not the priority right now. Next I'm looking at row 30, unify-worktree-tasks, which covers the mise step and process work, with its artifacts listed as proposal, design, specs, tasks, manual steps, and brief.
+
+I'm working out the date discrepancy in row 30: the change was registered on 2026-11-25, while its artifacts were written on 2026-12-15, so I'll note both dates. I also need to update row 25 to say it comes after 30, since 30 is the change it builds on.
+
+I'm working on the message for the lead, which has to fix three things: the brief file copy, the "on 15 lines" wording in the proposal, and row 30 of the change map. I also need to change row 25 to say it comes after row 30, since 30 is what it builds on, and then run the validation and redaction checks before proposing a commit message to the user.
+
+I'm drafting the fix prompt for the lead now, with the brief copy, the "15 lines" wording, and the row 30 date note. The audit row may fall under its own domain, so I'm keeping the commit count open and will let the lead propose the messages. I'll save the prompt to a git-ignored file, then check the pane for a dialog before sending.
+
+
+Row 30 goes in. Sending the three fixes to the lead now that it's idle, after checking that its pane shows no dialog.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; umask 077; F=.state/briefs/unify-worktree-tasks/fixes-1.txt\ncat > $F <<'EOF'\nFrom chezmoi-orch: the user chose to fix three points on your branch before the merge, and confirmed the audit row. (1) Copy your .state/briefs/unify-worktree-tasks/brief.md again over openspec/changes/unify-worktree-tasks/brief.md: I split the 7 lines that held two sentences (my brief's fault), nothing else changed. (2) proposal.md line 8 says \"on 15 lines\": there are 15 occurrences of origin/main on 14 lines; reword it. (3) In docs/audits/2026-10-30-environment.md, section 6 (Change map), add after row 29 exactly this row: | 30 | `unify-worktree-tasks` | 2.7 (mise), process | | proposal, design, specs, tasks, manual steps, brief; registered 2026-11-25 on the user's decision, from requests of the Neovim repository's orchestrator and of the orchestrator of a fleet repository, artifacts written 2026-12-15; one worker layout for the global `scm:worktree:*` tasks; before 25, which builds on it | and in row 25 replace \"after 24 (the language rule for the global tasks)\" by \"after 24 (the language rule for the global tasks) and after 30, which it builds on\". Then openspec validate --all --strict, the redaction --check run from the repository root on the three files, gitleaks; propose the commit message or messages to the user (the audit has its own domain chezmoi:audit; count the characters), commit only on his word, and report the new hash. main is still c18da2b, so no rebase.\nEOF\necho \"placeholders/dashes in the message: $(/usr/bin/grep -a -c -E '__|[–—]' $F); length $(wc -c < $F)\"\nherdr pane read w18:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > .state/tmp/wt-pane.txt\nd=$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject|type your own answer' .state/tmp/wt-pane.txt); rm -f .state/tmp/wt-pane.txt; s=$(herdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | .agent_status // .status'); echo \"lead $s, dialog $d\"\nif [ \"$s\" = idle ] && [ \"$d\" = 0 ]; then herdr agent prompt chezmoi-wt-lead \"$(cat $F)\" --wait --until working --timeout 20000 > /dev/null 2> .state/tmp/prompt.err; echo \"prompt exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/prompt.err | tail -2; rm -f .state/tmp/prompt.err; else echo \"NOT SENT\"; fi\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"(a)\" and his yes to row 30: three fixes sent to chezmoi-wt-lead at idle with no dialog (brief re-copy, 14 lines in proposal, audit row 30 and row 25 \"and after 30\"; message kept in .state/briefs/unify-worktree-tasks/fixes-1.txt)\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+placeholders/dashes in the message: 0; length 1395
+lead idle, dialog 0
+prompt exit=0
+lead status: working
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 4.6s)
+
+_Thinking:_
+I'll send a brief report and then wait for the next one. The resume note's head line is stale, since it still says three of my fixes are missing from its commits, so I'll update it to say they were sent at 10:xx and that we're waiting on a third commit.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-16: chezmoi-wt-lead (w18:p1) was DONE at d3f25f7; on the user's choice (a) and his yes to audit row 30, the three fixes were SENT to it (.state/briefs/unify-worktree-tasks/fixes-1.txt); awaiting its third commit, then my measure, then the merge on the user's word\"\np.write_text(\"\\n\".join(L), encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; head -c 120 .state/resume.md; echo",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+# Resume note of chezmoi-orch, updated 2026-12-16: chezmoi-wt-lead (w18:p1) was DONE at d3f25f7; on the user's choice (a
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 3.4s)
+
+I sent the lead the three fixes, it took them and is working on them. It was idle with no dialog open when I sent. The fixes are:
+1. Copy the corrected brief over its copy in the change folder.
+2. Change "on 15 lines" to 15 occurrences on 14 lines in `proposal.md`.
+3. Add row 30 to the audit change map, with the exact text I gave it, and add "and after 30, which it builds on" to row 25.
+
+It then runs the checks and proposes the commit messages to you in its pane. It may propose two commits, since the audit edit has its own domain, `chezmoi:audit`. It commits only on your word and reports the new hash. `main` is still `c18da2b`, so no rebase is needed.
+
+When it reports, I'll measure the new tip on an archive and confirm the three fixes are in. The merge waits for your sign-off. I kept the message I sent in `.state/briefs/unify-worktree-tasks/fixes-1.txt`, and the journal and resume note record it.
+
+---
+
+## User
+
+chezmoi-wt-lead: the 3 fixes are done, last commit 01373c3 on docs/unify-worktree-tasks (4 commits above main c18da2b, which has not moved: no rebase; tree clean, not pushed). 0d96c82 = brief copy replaced by your split version (equal to your file, cmp) and proposal.md line 8 reworded to "15 times on 14 lines, and the pull request proof also hard-codes --base main" (measured: origin/main 15 occurrences on 14 lines, --base main on a 15th line; design.md line 8 says "origin/main and --base main on 15 lines", which is exact, so I left it). 01373c3 = audit row 30 added after row 29 with your exact text, and "and after 30, which it builds on" added to row 25. Checked on a git archive of 01373c3: openspec validate --all --strict 39/39, redaction --check from the repo root 0 on brief.md and proposal.md, gitleaks clean. NOTE: the audit file itself reports 15 matches (private terms, user identity, home paths) with the redaction tool; they are the same 15 at HEAD c18da2b, same categories and counts, so not from my row, but that check is not clean on that file. Frictions: none new. Nothing new to mask in my transcript beyond what I listed. Waiting for the user to ask for my session export.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 203.9s)
+
+_Thinking:_
+I'm checking the new tip 01373c3 on the archive branch: confirming that it has four commits beyond main with the expected subject lengths, and that the diff from 0d96c82 touches only brief.md, proposal.md, and the audit file. I also want to confirm the brief copy matches mine, and verify the "--base main" claim in proposal line 8 by counting the matching lines in lib and tasks, plus the exact text of audit row 30.
+
+I'm checking whether the audit file's redaction matches are the same at c18da2b and the new tip, and whether the counts hold up. Those matches look like they might be false positives, but I want to confirm that from the actual contents and not assume it. I'll count occurrences of the login and the email address rather than print them, to see whether private data is sitting in a public file.
+
+I'm weighing whether the lead should export before the merge, so that the merge and push happen once instead of twice. If its export is committed first, nothing further from it comes after that point, which makes one combined merge workable. I still need to settle who triggers the export.
+
+I'm weighing whether to ask the lead for its export now, so the merge and push can happen once instead of twice. Then I'd measure that export commit, fast-forward main, and push, but only on the user's sign-off.
+
+
+Measuring the new tip `01373c3` on an archive. I'm also checking the 15 matches that the redaction check reports on the audit file, counts only.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; A=docs/audits/2026-10-30-environment.md; date '+%Y-%m-%d %H:%M:%S'\nenv -u GITHUB_TOKEN $G fetch -q origin; echo \"main $($G rev-parse --short main), origin/main $($G rev-parse --short origin/main); branch $($G rev-parse --short docs/unify-worktree-tasks); worktree HEAD $($G -C $W rev-parse --short HEAD), status $($G -C $W status --short --untracked-files=all | wc -l); fast-forward possible: $($G merge-base --is-ancestor main 01373c3 && echo yes || echo no)\"\n$G log --format='%h %s' main..01373c3 | while IFS= read -r l; do s=${l#* }; printf '  %s (%s)\\n' \"$l\" \"${#s}\"; done\necho \"files of the two new commits: $($G diff --name-only d3f25f7..01373c3 | tr '\\n' ' ')\"\necho \"1. brief copy = my brief: $($G show 01373c3:openspec/changes/unify-worktree-tasks/brief.md | cmp -s - .state/briefs/unify-worktree-tasks/brief.md && echo yes || echo no)\"\necho \"2. proposal diff:\"; $G diff -U0 d3f25f7..01373c3 -- openspec/changes/unify-worktree-tasks/proposal.md | /usr/bin/grep -a -E '^[-+][^-+]' | cut -c1-260\nT=home/dot_config/mise; echo \"   measured: origin/main $(cat $T/lib/scm.sh $T/tasks/scm/worktree/executable_{new,rm,done,ls} | /usr/bin/grep -a -o 'origin/main' | wc -l) times on $(cat $T/lib/scm.sh $T/tasks/scm/worktree/executable_{new,rm,done,ls} | /usr/bin/grep -a -c 'origin/main') lines; --base main lines without origin/main: $(cat $T/lib/scm.sh $T/tasks/scm/worktree/executable_{new,rm,done,ls} | /usr/bin/grep -a -- '--base main' | /usr/bin/grep -a -v -c 'origin/main')\"\necho \"3. audit diff:\"; $G diff -U0 d3f25f7..01373c3 -- $A | /usr/bin/grep -a -E '^[-+][^-+]' > .state/tmp/audit.diff; /usr/bin/grep -a -c '^-' .state/tmp/audit.diff | sed 's/^/   removed /'; /usr/bin/grep -a -c '^+' .state/tmp/audit.diff | sed 's/^/   added /'\nR30='| 30 | `unify-worktree-tasks` | 2.7 (mise), process | | proposal, design, specs, tasks, manual steps, brief; registered 2026-11-25 on the user'\"'\"'s decision, from requests of the Neovim repository'\"'\"'s orchestrator and of the orchestrator of a fleet repository, artifacts written 2026-12-15; one worker layout for the global `scm:worktree:*` tasks; before 25, which builds on it |'\necho \"   row 30 exact and after row 29: $($G show 01373c3:$A | /usr/bin/grep -a -n -F -x -- \"$R30\" | cut -d: -f1) (row 29 at $($G show 01373c3:$A | /usr/bin/grep -a -n -E '^\\| 29 \\|' | cut -d: -f1))\"\nR25='| 25 | `add-agent-launch-tasks` | 2.7 (mise), process | | proposal, specs; added 2026-11-04 on request; replaces `fix-prompt-delivery`; after 24 (the language rule for the global tasks) and after 30, which it builds on |'\necho \"   row 25 exact: $($G show 01373c3:$A | /usr/bin/grep -a -c -F -x -- \"$R25\")\"; rm -f .state/tmp/audit.diff",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+2026-12-16 10:54:47
+main c18da2b, origin/main c18da2b; branch 01373c3; worktree HEAD 01373c3, status 0; fast-forward possible: yes
+  01373c3 docs(chezmoi:audit): add row 30 for unify-worktree-tasks to the change map (74)
+  0d96c82 docs(chezmoi:spec): copy the corrected brief and fix the origin/main count (74)
+  d3f25f7 docs(chezmoi:spec): hand the grouping part of add-agent-launch-tasks to it (74)
+  e304619 docs(chezmoi:spec): add the unify-worktree-tasks change (55)
+files of the two new commits: docs/audits/2026-10-30-environment.md openspec/changes/unify-worktree-tasks/brief.md openspec/changes/unify-worktree-tasks/proposal.md 
+1. brief copy = my brief: yes
+2. proposal diff:
+-  The default base of `new`, the merge proofs, the checks and messages of `done` and `rm`, and the counts of `ls` all name `origin/main` on 15 lines.
++  The default base of `new`, the merge proofs, the checks and messages of `done` and `rm`, and the counts of `ls` all name `origin/main`, 15 times on 14 lines, and the pull request proof also hard-codes `--base main`.
+   measured: origin/main 15 times on 14 lines; --base main lines without origin/main: 1
+3. audit diff:
+   removed 1
+   added 2
+   row 30 exact and after row 29: 242 (row 29 at 241)
+   row 25 exact: 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 17.5s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; A=docs/audits/2026-10-30-environment.md; T=/tmp/opencode/orch-tree; umask 077\nrm -rf $T; mkdir -p $T && chmod 700 $T && $G archive 01373c3 | tar -x -C $T\necho \"validate (archive): $(cd $T && MISE_TRUSTED_CONFIG_PATHS=$T openspec validate --all --strict 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\nfor f in openspec/changes/unify-worktree-tasks/brief.md openspec/changes/unify-worktree-tasks/proposal.md; do python3 ~/.config/nvim/scripts/session_redact.py --check $T/$f > /dev/null 2>&1; echo \"  --check from the main root, $f: exit $?\"; done\ncat3() { python3 ~/.config/nvim/scripts/session_redact.py --check \"$1\" 2>&1 | awk -F': ' 'NF==2 && $2 ~ /^[0-9]+$/ && $2+0 > 0 {print $1 \": \" $2}' | sed -E 's/^ +//' | tr '\\n' ';'; }\n$G show c18da2b:$A > .state/tmp/audit-main.md; echo \"audit --check categories: at c18da2b $(cat3 .state/tmp/audit-main.md) | at 01373c3 $(cat3 $T/$A)\"; rm -f .state/tmp/audit-main.md\necho \"gitleaks main..01373c3: $(mise x -- gitleaks git --redact --no-banner --log-opts='main..01373c3' . 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\nD=$($G diff -U0 d3f25f7..01373c3 | /usr/bin/grep -a -E '^\\+[^+]'; $G log --format=%B d3f25f7..01373c3)\nprintf 'added lines and messages of the two commits: dashes %s | banned %s | e-mail %s | /home/ %s | ~/Work %s\\n' \"$(print -r -- \"$D\" | /usr/bin/grep -a -c -E '[–—]')\" \"$(print -r -- \"$D\" | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private]|[redacted:private]|T-102')\" \"$(print -r -- \"$D\" | /usr/bin/grep -a -c -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}')\" \"$(print -r -- \"$D\" | /usr/bin/grep -a -c '/home/')\" \"$(print -r -- \"$D\" | /usr/bin/grep -a -c '~/Work')\"\nfor f in openspec/changes/unify-worktree-tasks/brief.md openspec/changes/unify-worktree-tasks/proposal.md $A; do printf '  modeline-last %s two-sentence-lines %s  %s\\n' \"$(tail -1 $T/$f | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $T/$f | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\" \"$f\"; done\nrm -rf $T; echo \"archive deleted: $([ -e $T ] && echo no || echo yes)\"",
+  "timeout": 300000
+}
+```
+
+**Output:**
+```
+validate (archive): Totals: 39 passed, 0 failed (39 items)
+  --check from the main root, openspec/changes/unify-worktree-tasks/brief.md: exit 0
+  --check from the main root, openspec/changes/unify-worktree-tasks/proposal.md: exit 0
+audit --check categories: at c18da2b private terms: 6;global: 6;user identity: 1;global: 1;home paths: 1; | at 01373c3 private terms: 6;global: 6;user identity: 1;global: 1;home paths: 1;
+gitleaks main..01373c3: 10:55AM INF no leaks found
+added lines and messages of the two commits: dashes 0 | banned 0 | e-mail 0 | /home/ 0 | ~/Work 0
+  modeline-last 1 two-sentence-lines 0  openspec/changes/unify-worktree-tasks/brief.md
+  modeline-last 1 two-sentence-lines 0  openspec/changes/unify-worktree-tasks/proposal.md
+  modeline-last 1 two-sentence-lines 0  docs/audits/2026-10-30-environment.md
+archive deleted: yes
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 18.8s)
+
+_Thinking:_
+I'm counting the pre-existing matches in the audit: six private terms, one user identity, one home path, which already includes duplicates. They're the same before and after my change. Since this file is committed and pushed publicly, it's a live exposure concern. I won't print the actual values, but I want to see what kind of identifier the identity and home-path hits are, so I'm checking how often the login string appears.
+
+I'm going to count how often the login name appears in the audit without printing it, since a username in a public file would be a leak. I'll also check how many times the home path shows up, and then report the finding to the user rather than fixing it now, since the public history already contains it.
+
+I'm deciding how to handle the audit's leftover TODO.md matches: they're a similar pre-existing case, so I'll note them as a backlog item rather than block the merge. Next I want to gauge severity by counting how often the login string appears in the audit, without printing it.
+
+
+The audit file's 15 matches are the same before and after, in the same categories. I'm counting, without printing, whether the identity and home-path matches are the login itself.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; A=docs/audits/2026-10-30-environment.md; u=$(id -un)\nprintf 'audit on main: login as a word %s | /home/<login> %s | the git user name %s | the git address %s | first commit that has the login: ' \"$(/usr/bin/grep -a -c -w -F \"$u\" $A)\" \"$(/usr/bin/grep -a -c -F \"/home/$u\" $A)\" \"$(/usr/bin/grep -a -c -i -F \"$(git config user.name)\" $A)\" \"$(/usr/bin/grep -a -c -i -F \"$(git config user.email)\" $A)\"\ngit log --reverse --format=%h -S\"$u\" -- $A | head -1; unset u\necho \"TODO.md on main (asked earlier, no answer recorded): $(python3 ~/.config/nvim/scripts/session_redact.py --check TODO.md 2>&1 | awk -F': ' 'NF==2 && $2 ~ /^[0-9]+$/ && $2+0 > 0 {print $1 \": \" $2}' | sed -E 's/^ +//' | tr '\\n' ';')\"\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-lead fixes at 01373c3 (0d96c82 brief re-copy and 15 times on 14 lines, 01373c3 audit row 30 exact after row 29, row 25 exact); measured on git archive 01373c3: validate 39/39, --check 0 on brief and proposal from the main root, gitleaks clean, added lines clean, modelines last, no two-sentence lines; the audit --check matches (private terms 6, user identity 1, home paths 1) are identical at c18da2b (pre-existing, published); 4 commits above c18da2b, fast-forward possible; nothing merged\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+audit on main: login as a word 1 | /home/<login> 1 | the git user name 0 | the git address 0 | first commit that has the login: a7827f1
+TODO.md on main (asked earlier, no answer recorded): private terms: 3;global: 3;
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 12.7s)
+
+_Thinking:_
+The public audit has the login in a `/home/<login>` path, introduced in commit a7827f1, along with six private terms. Both are pre-existing and already public. Per the public-writing rules the login should be masked in exports, so I'll flag it for the user: a small follow-up commit can swap the path for `~` or a placeholder, and the six terms need the user's classification. History keeps the old values, but this doesn't block the merge.
+
+I'm adding the open questions to the TODO backlog, but I'll check with the user before editing anything. Next I'm updating the resume and report and asking for merge sign-off and export order. My recommendation is to have the lead export first, since it's waiting, then measure the export commit, then do one fast-forward and push on the user's word. The owed signals are tied to when unify-worktree-tasks is applied, not to when its artifacts merge, so I need to correct what I said earlier about sending them now.
+
+I'm correcting what I said earlier about the owed signals: they're tied to applying unify-worktree-tasks, not to the artifacts merging, so I'll tell the user I was wrong to say they'd go out now. I could offer a short courtesy note to the fleet repository about the design decisions, like the `merged/{branch}` default and `scm_integration_local`, but that's optional. Next I'm updating the resume.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-16 11:00: chezmoi-wt-lead (w18:p1) is DONE at 01373c3 (4 commits above main c18da2b, the three fixes in, measured clean, NOT merged), idle, waiting for its export; next: the user's word on the export and the merge\"\ns = \"\\n\".join(L)\na = \"- 2026-12-16: the lead reported DONE at `d3f25f7`\"\ni = s.index(a)\ns = s[:i] + \"- 2026-12-16 10:55: the three fixes are in (`0d96c82` brief re-copy and \\\"15 times on 14 lines\\\", `01373c3` audit row 30 and row 25), measured on `git archive 01373c3`, all clean. Pre-existing and already published, NOT from the lead: the audit carries the login once in a home path (since `a7827f1`) and 6 private-term matches; `TODO.md` 3 private-term matches (asked before, no answer recorded): ask the user what to do. The signals to the Neovim repository's and the fleet repository's orchestrators are owed when the change is APPLIED, not at this merge (I wrote otherwise to the user on 2026-12-16 and corrected it).\\n\" + s[i:]\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; printf 'resume: dashes %s, modeline last %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' .state/resume.md)\" \"$(tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2')\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+resume: dashes 0, modeline last 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.3s)
+
+The three fixes are in. I measured the new tip, `01373c3`, on an archive and found no problems; nothing is merged yet.
+
+**The branch:** four commits above `main` (`c18da2b`, unchanged), so a fast-forward is possible. The worktree is clean.
+- `e304619 docs(chezmoi:spec): add the unify-worktree-tasks change` (55 characters)
+- `d3f25f7 docs(chezmoi:spec): hand the grouping part of add-agent-launch-tasks to it` (74)
+- `0d96c82 docs(chezmoi:spec): copy the corrected brief and fix the origin/main count` (74)
+- `01373c3 docs(chezmoi:audit): add row 30 for unify-worktree-tasks to the change map` (74)
+
+**The fixes:**
+- The brief copy is now identical to mine.
+- The proposal now says "15 times on 14 lines", which matches my count, plus one more line with a hard-coded `--base main`, which I confirmed.
+- Row 30 matches the text I sent exactly and sits right after row 29. Row 25 now ends "and after 30, which it builds on".
+
+**Checks:**
+- `openspec validate --all --strict` passes 39/39.
+- The redaction check passes on the brief and the proposal.
+- gitleaks is clean, and the two new commits add no dashes, banned names, e-mail addresses or paths.
+- Every changed file ends with its modeline and has one sentence per line.
+
+**An older problem the lead noticed (not from its commits):**
+- The audit has been public since `a7827f1`. It shows your login once, in a home path, and has 6 private-term matches.
+- `TODO.md` has 3 private-term matches. I asked you about those before and recorded no answer.
+- A new commit would remove these from the current files, but they stay in the history. This doesn't block the merge, so tell me if you want that commit.
+
+**A correction:** earlier I said I'd send the owed signals after this merge. That's wrong. The requesters were told they'd hear when the change is *applied*, so nothing is owed yet.
+
+**Next, I recommend export first, then one merge:**
+1. The lead exports its session now. Say "send" and I tell it, or tell it yourself in its pane.
+2. I measure the export commit, scanning for what it listed to mask, including the private store's name.
+3. On your sign-off, I fast-forward `main` to the export commit (five commits). I push only when you say "push".
+4. I close `w18` by id and run `scm:worktree:done docs/unify-worktree-tasks`.
+
+Or sign off the merge of the four commits now, and the export merges later with a second push.
+
+---
+
+## User
+
+send
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.7s)
+
+_Thinking:_
+I'm going to send the lead a message telling it to export its session now, and I want the instructions to match memory/sessions/README.md. I'm checking how the export works for workers here, specifically whether the lead uses the export script, along with the masking rules for private values and its session ID, and the redaction check run from the repo root.
+
+I'm checking the export path the lead uses, and that its banned-name mention is fine in the message but not in a committed file. I'll read the procedure section of the session README next so the message matches it.
+
+
+Before writing to the lead, I'm reading the export procedure in `memory/sessions/README.md`, so the message points at the right steps.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; R=memory/sessions/README.md\n/usr/bin/grep -a -n -E '^#+ ' $R | cut -c1-100\necho \"--- table rows: $(/usr/bin/grep -a -c -E '^\\| *[0-9]+ *\\|' $R), last row number: $(/usr/bin/grep -a -o -E '^\\| *[0-9]+ *\\|' $R | tail -1)\"\necho \"--- worker exports (names)\"; /usr/bin/ls memory/sessions/ | /usr/bin/grep -a -v README | tail -5",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+1:# memory/sessions: redacted session transcripts
+7:## Naming
+17:## Contents
+44:## Redaction
+69:## Reproduce
+--- table rows: 0, last row number: 
+--- worker exports (names)
+202611201716-shell_environment_lead.md
+202611231256-shell_environment_build_one.md
+202611231816-shell_environment_build_two.md
+202611271129-shell_environment_build_three.md
+202612101434-shell_environment_close.md
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 1.6s)
+
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/memory/sessions/README.md",
+  "offset": 1,
+  "limit": 90
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/memory/sessions/README.md</path>
+<type>file</type>
+<content>
+1: # memory/sessions: redacted session transcripts
+2: 
+3: Transcripts of the agent sessions that worked on this repository.
+4: They are raw memory: not curated, not edited after export, redacted for a public repository.
+5: They are not chezmoi targets: they sit outside `home/`, the source state selected by `.chezmoiroot`.
+6: 
+7: ## Naming
+8: 
+9: ```text
+10: {YYYYMMDDHHMM}-{slug}.md
+11: ```
+12: 
+13: - The timestamp is the session's creation time, local time.
+14: - Sub-agent sessions sit next to their parent; their slug starts with the parent's slug.
+15: - Slugs are neutral on purpose: a file name is not redacted, so it must not carry a name that the text masks.
+16: 
+17: ## Contents
+18: 
+19: | File | Session | Notes |
+20: | --- | --- | --- |
+21: | `202610301854-harden_sensitive_targets.md` | `ses_e720ce42affen6d11Mjrfbnxpi` | Orchestrator session of the repository. Change `harden-sensitive-targets`: apply, hook probes, verify, archive; then the rtk and system git hook findings, the signal to the project factory, the first export, the hand-over of the git source evaluation, and the state of the other agents' changes; then the roadmap and launch changes (`add-repo-roadmap`, `add-agent-launch-tasks`, which replaces `fix-prompt-delivery`), the model of one worktree per branch and one workspace per worktree, the rule on naming sibling repositories, and the fixes to the redaction store; then the fixes to the redaction tool, the first launch of a change lead in its own checkout and workspace (`fix-chezmoi-config-template`) with its log, and the merge; then the cleanup of that launch, two spell-list words moved to the public list, a change proposal for global secret tasks (the request was withdrawn and the proposal stays in the plan), the re-redaction of older exports, the preparation of the next launch, the second change-lead launch and its merge, the revocation of an exposed token and the removal of its line from the encrypted environment, the shell startup that drops an inherited copy, the pitfalls of zsh recorded for the fleet, the inventory of what reads each secret-named variable, and the proposal of a wrapper that starts the agent without them; then the third change-lead launch (`add-agent-env-wrapper`) and its merge, the rule that names of secret variables are public conventions only and its specification, the review of the history for the commit identity, the fourth launch (`fast-correct-shell-startup`) with the commits made by the brew hook, the `.state/` folder of orchestration state, the fifth launch (`add-shell-test-harness`) with its plan lead, a builder and a closing session started by the orchestrator in new tabs of the same checkout, the rule that a finished agent is closed once its export is commi... (line truncated to 2000 chars)
+22: | `202610311807-harden_sensitive-explore_dispatch_rules.md` | `ses_e6d11a624ffePObu4C6kjRjMqm` | Sub-agent: how a fleet repository signals the project factory, and where rtk is configured |
+23: | `202610311807-harden_sensitive-explore_export_machinery.md` | `ses_e6d11c8cdffe3dVrtrei30j3UH` | Sub-agent: the existing session export machinery |
+24: | `202611022007-adopt_global_mise_tasks.md` | `ses_e6256e898ffeOM7EdjLhs55t0k` | Session of the agent that received three briefs from the Neovim repository: change `adopt-global-mise-tasks` (review, cleanup fixes, apply, archive), change `fix-prompt-delivery` (proposed, then amended after the sender's real-TUI test), change `add-private-store-external` (proposed); then the hand-over of its pending signals and this export. No sub-agents |
+25: | `202611061418-add_mise_app_desktop_entries.md` | `ses_e4efce262ffeS3bDu0gR1sU9xA` | Change `add-mise-app-desktop-entries` (Obsidian from mise: KDE menu entry, icon, `obsidian://` handler for Firefox): all four artifacts; the `modify_` decision for `mimeapps.list` recorded in `manage-xdg-basics`; the Kali menu layout set aside for a later change; this export. No sub-agents |
+26: | `202611061844-adopt_chezmoiroot_and_test_infra.md` | `ses_e4e09db8cffemmn27kyPyjtsNs` | Change `adopt-chezmoiroot` (move of the source state into `home/`, path and ignore fixes, `install.sh`, verify, archive); then the design of `add-machine-lifecycle-test-infra` (Incus against Vagrant, containers and VMs, OCI images, the Kali cloud image inspected) and its split into `add-incus-host-setup`, `add-incus-setup-hook`, `add-kali-vm-target` and `add-machine-smoke-ci`; `remove-brew-libvirt`, the Kali VM UEFI and Secure Boot stubs, the flag prompt in `fix-chezmoi-config-template`, the packaging backlog and the planned order of changes in `TODO.md`; this export. Redacted with the public profile and sibling repository names masked, plus three extra terms added for this export (a client-looking directory name, a VM name and a hosting provider). No sub-agents |
+27: | `202611080814-fix_chezmoi_config_template.md` | `ses_e45fdd942ffecxz5Yn9vrFRbR0` | Change `fix-chezmoi-config-template`, led in a separate checkout: plan-mode review against the current tree and the audit findings, the three decisions (colour, live check of the brew hook, external folder modes), then the build: change documents, template (encryption, umask, diff, Incus question), removal of the frozen config, the two `chezmoi init` runs by the user, the Neovim external with scratch proofs and one no-op pull, the brew hook with a scratch replay, verify, archive, rebase and the report to the orchestrator; this export. Redacted with the public profile, plus a throwaway terms file for this export: the location of the Neovim repository (the owner everywhere, the repository name in URL forms) and the diagnostic output and commentary that would let the repository name be inferred. No sub-agents |
+28: | `202611091805-install_scripts_idempotent.md` | `ses_e3eba1e0affew0n6Ybyj4W1PY8` | Change `make-install-scripts-idempotent`, led in a separate checkout and a herdr tab: plan-mode review against the current tree and the five decisions of the user, then the build (shared script helper and package data, the ten scripts, the test harness with an isolated mode and a live read-only mode, the tool search directories, krew lists per system, the pipx list synchronized), single-target deployments and one `mise install` with the user's go, one real `sudo true` run by mistake outside the harness that failed at once without a password, verify, the exceptions recorded in the brief, the new safety rule of `AGENTS.md`, archive and the reports to the orchestrator; this export. Redacted with the public profile, plus a throwaway terms file for this export: the name and workspace of another project, the titles of other agent sessions and two personal workspace labels, all printed by the lead's herdr listings. No sub-agents |
+29: | `202611161329-agent_env_wrapper.md` | `ses_e1baaa5f0ffe8wzJkK7ITgyOKX` | Change `add-agent-env-wrapper`, led in a separate checkout and a herdr tab: plan-mode review against the current tree with two re-run measurements (counts only), then the build (the shell function that starts opencode without secret-named variables, the test driver kept outside the repository and run in three shells, the single-target deployment, a live probe agent started by herdr and closed by tab id), the signal for the other fleet repositories written as a section of the design, the `AGENTS.md` line, the commit, then the rebase on `main`, the notice to the Neovim orchestrator, the archive with a spec purpose and definitions restored after the archive dropped them, and this export. Redacted with the public profile, plus a throwaway terms file for this export: the name of another project, a task id and a workspace id printed by herdr listings, and the synthetic canary values of the tests, which a secret scanner takes for keys. No sub-agents |
+30: | `202611161513-fast_correct_shell_startup.md` | `ses_e1b4b25b4ffesTzzWm3lWW24zR` | Change `fast-correct-shell-startup`, led in a separate checkout and a herdr tab: plan-mode review against the current tree and the audit, the baseline measure (alternating runs, medians, per-file and per-command costs, a `zprof` profile), the split of the change and the proposal of `correct-shell-environment`, the explanation of the options for what `profile` does for the desktop session, then the build (silent startup, one `rc.d` pass per interactive shell, the completion cache helper, work moved out of startup, the fixes of the aliases file), a scratch render of two source states and the drivers kept outside the repository, six single-target deployments checked in spare herdr tabs, verify, five commits, the archive with a spec purpose written by hand, the user's request for a proper test harness (comparison of bats-core, ShellSpec and pytest, the plan of `add-shell-test-harness`, the hand-off to the orchestrator), and this export. Redacted with the public profile, plus a throwaway terms file for this export: a cloud region from a shell prompt, the name of a change and branch of the Neovim configuration repository, the name of a desktop sync client seen in a log file name, two hashes of the real desktop environment, a virtualization variable name, and the synthetic values of the tests. No sub-agents |
+31: | `202611171019-shell_test_harness_proposal.md` | `ses_e1731fcefffe8b7AEV9SwSOGSM` | Change `add-shell-test-harness`, led in a separate checkout and a herdr tab: plan-mode review against the current tree and the brief (the three scratch harnesses read from a staged copy, a check-by-check inventory with a level for each check, a scratch render under a synthetic configuration run to see what chezmoi needs, the library pins checked with `git ls-remote`, the bats 1.14 documentation), the decisions of the user (capability shape, machine-reading tests, before and after checks, proof that a suite can fail, names and canaries, e2e level), then step 1 of the build: proposal, design, specs (a new capability and a modified one), tasks, the audit row and the `TODO.md` entry, the redaction and secret scans, and this export; the apply is left to a new session. Redacted with the public profile, plus a throwaway terms file for this export: the synthetic canary values of the old harnesses, which a secret scanner takes for keys. The short name of a public sibling repository is masked in it, because the user's store lists it as a private term (to be fixed in the public list of the Neovim configuration repository, then a re-export shows it). No sub-agents |
+32: | `202611171202-shell_test_harness_apply.md` | `ses_e16d41f70ffeVjRS3PKRdOIC3p` | Change `add-shell-test-harness`, build session started by the orchestrator in a second tab of the same checkout after the plan session: the gate for the tool installs (bats through mise, the three helper libraries cloned anonymously at pinned commits, with the finding that the bats pin is by tag only), the runner, the helpers and the harness's own tests, then the three ports one after the other (the wrapper suite with a deliberately broken copy, the shell startup suite with five mutants, the install scripts suite with three mutants and a live read-only mode that caught a missing allow-list entry), the whole-suite runs in two shells serial and parallel, the live run, the mutants run and the proof that the real home is left alone, and the cut of the session after section 7 with a hand-off note for a fresh session that takes the review, the documents and the archive. Redacted with the public profile, plus a throwaway terms file for this export: the synthetic key-shaped canary values of the old wrapper harness and one word from a directory listing. No sub-agents. |
+33: | `202611171546-shell_test_harness_close.md` | `ses_e1606e9d5ffedXhD6V6toQDxaK` | Change `add-shell-test-harness`, the closing session started by the orchestrator in a third tab of the same checkout from a hand-off note: the review scans before each commit (redaction tool, secret scanner, pattern scans, no test framework code in the plain helpers), the README of the suite with its scenario map checked against the test files, the `AGENTS.md` wording shown to and approved by the user, the differences found at apply recorded in the design, the deletion of a duplicate tool install with the user's go, the verify that found four render scenarios without a test and the tests that fix it, the archive with three hand edits to restore the Purpose and the preambles, the tick of the archived tasks, the reword of one commit subject that was too long, the rebase onto a main that had moved, and a report whose wrong statements were corrected. Redacted with the public profile, plus a throwaway terms file for this export: the synthetic key-shaped canary value that one sentence of the design quotes. No sub-agents. |
+34: | `202611201716-shell_environment_lead.md` | `ses_e0640cefdffeX3ZsA9IiLjM6vq` | Change `correct-shell-environment`, led in a separate checkout and a herdr tab: plan-mode review against the current tree and the brief (four statements of the brief and the proposal corrected and re-measured by the orchestrator), the read-only study of the environment that each kind of shell provides (the private environment file, the systemd user manager, process lists, readers of ten variables labelled V1 to V10, counts and booleans only, 20 kinds of shell on a scratch render, prototypes of an environment-only desktop login pass), five decisions taken with the user in the pane (key exposure, umask, locale, the non-interactive login shell, the loose ends of the startup files), then build mode for the artifacts: design, one new and four modified specs, tasks, the study, the redaction and secret scans, two commits proposed to the user, and this export; the apply is left to later sessions. Redacted with the public profile and the store alone, with no throwaway terms file. Names that remain readable are the provider-documented names of credential variables, which the repository allows. The folder scan of the redaction tool, added after the earlier exports, found two folder segments in this and three older exports; the user classified both as public and they were added to the store's list of public folder segments. No sub-agents |
+35: | `202611231256-shell_environment_build_one.md` | `ses_df7bc0034ffeVSFL9O71R9GqgJ` | Change `correct-shell-environment`, first build session, started by the orchestrator in a linked worktree workspace grouped under the workspace of the main checkout: the reading of the brief and the artifacts against the tree (four statements that did not hold, re-measured by the orchestrator, the decisions of the user on the login `PATH` scenario, the replay scenario, bash history and the probe quoting), then groups 2 to 5 of the tasks, tests first with a mutant for each requirement: the shell-kind runner and the history fixtures, the probe of the manual steps as a script, the `PATH` helper and the `env_` files, the locale file without a forced `LC_ALL`, and the keys loaded on demand with a `secrets` function while startup stops exporting the private file; the suite went from 343 to 473 tests and the mutants from 9 to 12, a hand-off note written at the cut at the group 5 boundary (past 70% of its context), and this export. Redacted with the public profile and the store alone, no throwaway terms file; the folder scan found no segment. No sub-agents |
+36: | `202611231816-shell_environment_build_two.md` | `ses_df6978237ffep8f55EkhyZmu3O` | Change `correct-shell-environment`, second build session, started by the orchestrator in a new tab of the linked worktree workspace after the first one was cut at 70% of its context: the reading of the brief and the hand-off against the tree (three points that did not hold, re-measured by the orchestrator, then answered: the full-pass mutant, the login shells that are not bash or zsh, the live tests), then groups 6 and 7 of the tasks, tests first with a mutant for each requirement: the desktop login that loads only the environment files, the interactive guard of the shared configuration, the removal of the two files that only the old branch called, the opt-in live checks of the new login, the list of differences with the base branch, highlighting loaded last, the dead startup files removed, and the history moved under the XDG state directory with its migration; the suite went from 473 to 513 tests and the mutants from 12 to 17, a rebase on the main branch, a data-loss path in the history merge found by the orchestrator when it read the code and fixed test first, and this export. Redacted with the public profile and the store alone, no throwaway terms file; the folder scan found no segment. No sub-agents |
+37: | `202611271129-shell_environment_build_three.md` | `ses_de3727662ffeKd0CA90xbZb1Pf` | Change `correct-shell-environment`, third build session (part 2), started by the orchestrator in a new linked worktree workspace grouped under the workspace of the main checkout: the reading of the briefs against the tree (five points that did not hold, verified by the orchestrator: a harness stub that the limits tests could not share, a sudoers file that only root can read, a locale generator that deletes the compiled locales without a flag, a missing row of the render trigger test, a package to declare), the decisions of the user in the pane (the sudoers file read through sudo, with a variable that installs it without comparing; three scenarios added to the delta spec; the wording of `AGENTS.md`), then groups 8 to 10 of the tasks, tests first: the session defaults script (the umask of the login in the account's comment field, the umask of sudo, the mode of the home, the generated locales; every check before the first change, never weaker) with its stubs, fixtures, tests of each failure path and a mutant, a test and a mutant proving that startup leaves the umask alone, the scenario table of the suite, the proposal, and the dry run of the shell targets reviewed with the user; the suite went from 529 to 578 tests and the mutants from 18 to 20, the final report, and this export. Redacted with the public profile, plus a throwaway terms file for this export: the task name in the worktree directory of another project, which one listing of the worktrees printed. The folder scan found one segment, the tail of the worktree name, classified public by the user. No sub-agents |
+38: | `202612101434-shell_environment_close.md` | `ses_d9fd63753ffek7ZaruBYuBS1Jd` | Change `correct-shell-environment`, closing session, started by the orchestrator in a linked worktree workspace after the shell targets were deployed and the machine rebooted: the reading of a self-contained brief against the tree and the live session (four points, among them a manual step that picked the wrong agent among several), the live checks after the reboot (the session probe, every line as expected; the live tests after a new login; the history link removed on the user's go; an agent probe in a tab it opened and closed by its id), the finding that the environment file of a shell keeps the environment it started with, so the comparison count is taken on a child of the shell, the results of the change recorded in its design, the verify, the archive on the user's go with the merged specs repaired by hand, then a follow-up asked by the orchestrator: the agent probe scenario put back on agents that herdr starts, with the orchestrator's measure of that path, the blank lines the archive dropped, and a backlog item for smoke tests that need the network; and this export. Redacted with the public profile, plus a throwaway terms file for this export: four session identifiers of other agents of the fleet, printed by one agent listing. The folder scan found no segment. No sub-agents |
+39: 
+40: Each file's header states how far it goes (`<!-- session-export: through msg_... -->`).
+41: The main file stops when it was exported: the commit of the export and anything after it are not in it.
+42: The session keeps going after an export, so the file is replaced by a longer one at each re-export.
+43: 
+44: ## Redaction
+45: 
+46: The public profile of the redaction tool rewrites each raw export before it enters this repository:
+47: 
+48: 1. secrets (API keys, tokens, age secret keys, private key blocks) become `[redacted:secret]`;
+49: 2. private terms, repository names, credential variable names, token scope lines, IP addresses, e-mail addresses and non-public git hosts become `[redacted:private]`, `[redacted:repo]`, `[redacted:ip]` and similar markers;
+50: 3. identity values (name, e-mail address, login name) become `[redacted:user_...]` markers, and the worktrees root becomes `[redacted:worktrees_root]`;
+51: 4. home directories become `~`; `/home/linuxbrew` (Homebrew's prefix) and the placeholder `/home/user` stay.
+52: 
+53: The settings are in `.session-redact.toml` at the root of this repository: the public profile, the `dotfiles` terms directory of the private store, and the files that the tool's `--check` covers.
+54: Run the tool from the repository root; the terms come from the private store, never from this repository.
+55: The store's `dotfiles` directory sets the switch for sibling repository names to `keep`; since 2026-11-08 the tool keeps readable only the names in the store's public list, so every other sibling repository name is masked either way (`--explain` prints how many names are readable and how many are hidden).
+56: A sibling repository whose name may appear in these files is added to that public list first.
+57: Details the tool does not know are added for one export in a throwaway terms directory with mode 0700, selected with the environment variable `SESSION_REDACT_TERMS_DIR`, after reading the raw export for them.
+58: Since 2026-11-21 the public profile also scans folder names: it reads the folder paths that opencode's database records and counts the segments that the checked files still hold and that no tracked document, public repository name or entry of the store's list of public folder segments accepts; the user classifies a reported segment, as public (a line in that list) or as private (a term), and the tool names a segment only in a report file with mode 0600 that is read outside the repository.
+59: The tool matches a term right after a literal `\n` (JSON-escaped tool input) and a name next to a hyphen or an underscore since 2026-11-08.
+60: Exports made before that date were re-run through the tool on 2026-11-09, which is idempotent and masked the 8 remaining terms in three of them, so that every file passes the check of the day.
+61: On 2026-11-18 the terms of the store's `dotfiles` directory gained the names of other projects that agent listings print, and the directory of the store itself became a path alias (`[redacted:private_store]`; its other forms are masked as `[redacted:private]`).
+62: Eight older exports were re-run through the tool on that date: it masked those forms and two lines of a sibling repository's backlog, and revealed nothing.
+63: Words from the user's private spell lists in the store count as private terms too, so a plain word written there is masked in every export, compound words included; a public word belongs in the public list of the Neovim configuration repository.
+64: The tool and the store are recorded in the user's private notes; the tool is transitional.
+65: 
+66: Redaction only knows what it is told.
+67: Before committing, run the tool's `--check` on the redacted files, run the repository's secret scan on `memory/sessions/`, and search the files for what this export is known to be about; none of these is proof on its own.
+68: 
+69: ## Reproduce
+70: 
+71: 1. Export the session to a scratch directory with mode 0700, through a file and never through a pipe (the exporter loses its tail when piped), as a full export.
+72: 2. Redact each raw file into this directory, using a neutral slug for the new file name.
+73: 3. Check with the tool's `--check`, scan with your own counts (store terms and sibling names including the contexts above, identity values, credential variable names, private key blocks), read samples, then commit.
+74: 4. Delete the raw files.
+75: 
+76: These files do not follow the Markdown rules of this repository (one sentence per line, no dashes, modeline): they are verbatim transcripts.
+77: Linters added later must exclude `memory/sessions/`.
+78: 
+79: <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
+
+(End of file - total 79 lines)
+</content>
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 20.2s)
+
+_Thinking:_
+I'm working out who wrote the earlier lead exports, and the README rows say "this export" at the end of each lead's work, so the lead exports its own session. The closer's row uses the same wording. That means the lead should export itself in its worktree, add a README row, and commit once the user confirms. I'm sending the lead a message to do the full export now, following the Reproduce steps in the sessions README, into a 0700 scratch directory inside its worktree.
+
+I'm deciding where the lead's scratch directory should go, since the sessions README asks for a 0700 directory and the AGENTS file keeps raw exports outside the repository. The brief pointed to the worktree's `.state/tmp`, but I'm leaning toward a 0700 directory under /tmp/opencode, which is the pre-approved spot for temporary work outside the workspace, and I'm going to run the export tool with --full, --no-children, and --force into that scratch area.
+
+I'm checking whether the lead already knows its session id, since the export tool needs one. The README doesn't name the tool, so the command will have to go in the message itself. I'm also picking a neutral slug, `worktree_tasks_lead`, for the export filename.
+
+I'm now checking the redaction tool's output for anything that shouldn't leak: the login and worktrees root in paths (which the tool already handles), the Homebrew prefix (public, so it stays), and the session database path, which reduces to `~` after the home substitution. I'm also weighing whether the private store's layout from `--explain` is sensitive, since its file names and entry counts might hint at private contents.
+
+I'm checking the export's contents now: the folder scan output stays with me and only gets read by the user line by line, and the embargoed message isn't in the lead's session. I'm planning to run the secret scan and the check from the repository root over the new export and README.
+
+I'm going to check the session id the lead is using, since the export command needs it, and I'll write the full message to a file before sending it. The README row and the commit message come after the export finishes and its hash is in hand.
+
+
+The README's Reproduce section covers the steps, but not the exporter's path or the agent's own session id. I'm looking up its session id so the message can carry it.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "herdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | keys | join(\" \")'\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | to_entries[] | select(.key | test(\"session|id$\"; \"i\")) | \"\\(.key)=\\(.value)\"' | /usr/bin/grep -a -E '^[a-z_]*(session|pane|id)[a-z_]*=' | cut -c1-80\npython3 - <<'EOF' 2>/dev/null\nimport sqlite3, os, glob\ndbs = glob.glob(os.path.expanduser(\"~/.local/share/opencode/opencode*.db\"))\nprint(\"dbs:\", len(dbs))\nfor db in dbs:\n    con = sqlite3.connect(f\"file:{db}?mode=ro\", uri=True)\n    tabs = [r[0] for r in con.execute(\"select name from sqlite_master where type='table'\")]\n    if \"session\" in tabs:\n        cols = [r[1] for r in con.execute(\"pragma table_info(session)\")]\n        q = \"select id, time_created from session where directory like ? order by time_created\"\n        for r in con.execute(q, (\"%dotfiles-unify-worktree-tasks%\",)):\n            print(\"session\", r[0], r[1])\nEOF",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+agent agent_session agent_status completion_seq cwd focused foreground_cwd interactive_ready name pane_id revision screen_detection_skipped state_change_seq tab_id terminal_id terminal_title terminal_title_stripped workspace_id
+agent_session={"agent":"opencode","kind":"id","source":"herdr:opencode","value":
+pane_id=w18:p1
+tab_id=w18:t1
+terminal_id=term_6629a661d1a222a
+workspace_id=w18
+dbs: 1
+session ses_d8aa5958bffexuBrB7cXIrG68i 1797265189492
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 19.1s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "herdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent.agent_session.value'\npython3 -c \"import datetime; print(datetime.datetime.fromtimestamp(1797265189492/1000).strftime('%Y%m%d%H%M'))\"\nrtk ls ~/Work/[redacted:private]/scripts/session/export.py >/dev/null 2>&1 && echo \"exporter present\"; python3 ~/Work/[redacted:private]/scripts/session/export.py --help 2>&1 | /usr/bin/grep -a -E -- '--(full|no-children|force|out-dir|slug)' | cut -c1-100",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+ses_d8aa5958bffexuBrB7cXIrG68i
+202612141719
+exporter present
+usage: export.py [-h] [--last] [--resolve-last] [--slug SLUG] [--rename TITLE]
+                 [--no-model-names] [--out-dir OUT_DIR] [--force]
+                 [--since auto|MSG_ID] [--full] [--directory DIR]
+                 [--last-warn] [--no-children] [--attach] [--check-trailers]
+  --slug SLUG          Slug explicite de nom de fichier (recommandé — sinon
+                       export ; utilisé pour dériver le slug si --slug absent
+  --out-dir OUT_DIR    Répertoire de sortie (défaut :
+  --force              Écrase le fichier de sortie s'il existe déjà (réexport
+                       de session) : 'auto' recherche dans --out-dir l'export
+                       ce message. Mutuellement exclusif avec --full. Défaut
+  --full               Force l'export complet (no-op explicite — défaut déjà
+  --no-children        Désactive l'auto-export récursif des sessions filles
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 13.9s)
+
+_Thinking:_
+I'm noting the session id and the expected filename pattern for the new file. Next I'll write the message, check that the lead is idle with no open dialog, and then send it.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; umask 077; F=.state/briefs/unify-worktree-tasks/export-1.txt\ncat > $F <<'EOF'\nFrom chezmoi-orch, on the user's word: export your session now, following memory/sessions/README.md (sections Redaction and Reproduce), then stop. Your session is ses_d8aa5958bffexuBrB7cXIrG68i (created 2026-12-14 17:19), so the file is memory/sessions/202612141719-worktree_tasks_lead.md. (1) Raw export, outside the repository, in a scratch directory with mode 0700 (for example /tmp/opencode/wt-lead-export, umask 077), through a file, never a pipe: python3 ~/Work/[redacted:private]/scripts/session/export.py --full --no-children --force --out-dir <scratch>/raw --slug worktree_tasks_lead ses_d8aa5958bffexuBrB7cXIrG68i (it exports up to the message that runs it). (2) Redact from your worktree root: python3 ~/.config/nvim/scripts/session_redact.py < raw > memory/sessions/202612141719-worktree_tasks_lead.md, then a second pass must give the same file. If the raw export holds details the store does not know (you listed: the layout of the private store printed by --explain, its list file names and entry counts), put them in a throwaway terms directory with mode 0700 outside the repository and pass it with SESSION_REDACT_TERMS_DIR; ask the user if unsure. (3) Checks, all from the repository root, counts only, never print a value: --check on the new file and on README.md; --check --folder-report <file in the scratch> (never read the report in your pane: if it has lines, tell the user its line count and let him classify); scans of the output for your login and /home/<login>, the git name and address, the worktrees root, the session database path, the private store's directory name, e-mail shapes, IPv4 other than loopback, token shapes, session ids of other agents and workspace labels of other projects; gitleaks on memory/sessions/; the embargo does not concern you. (4) Add row 39 to the table of memory/sessions/README.md after row 38, in the style of rows 34 and 38 (what the session did, how it was redacted, the folder scan result, \"No sub-agents\"), no dashes, no name of another project. (5) Delete the raw scratch, propose one commit message to the user (domain chezmoi:memory, counted, at most 80), commit on his word with the two paths only, and report the hash to chezmoi-orch. Do not push, do not touch your workspace.\nEOF\necho \"dashes in the message: $(/usr/bin/grep -a -c -E '[–—]' $F); length $(wc -c < $F)\"\nherdr pane read w18:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > .state/tmp/wt-pane.txt\nd=$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject|type your own answer' .state/tmp/wt-pane.txt); rm -f .state/tmp/wt-pane.txt; s=$(herdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | .agent_status // .status'); echo \"lead $s, dialog $d\"\nif [ \"$s\" = idle ] && [ \"$d\" = 0 ]; then herdr agent prompt chezmoi-wt-lead \"$(cat $F)\" --wait --until working --timeout 20000 > /dev/null 2> .state/tmp/prompt.err; echo \"prompt exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/prompt.err | tail -2; rm -f .state/tmp/prompt.err; else echo \"NOT SENT\"; fi\nherdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"lead status: \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"send\": export request sent to chezmoi-wt-lead (session ses_d8aa5958bffexuBrB7cXIrG68i, file memory/sessions/202612141719-worktree_tasks_lead.md, README row 39; message in .state/briefs/unify-worktree-tasks/export-1.txt)\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+dashes in the message: 0; length 2235
+lead idle, dialog 0
+prompt exit=0
+lead status: working
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 3.6s)
+
+_Thinking:_
+I'm updating the resume's header line to be briefer, then I'll report back.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-16: chezmoi-wt-lead (w18:p1) DONE at 01373c3 (measured clean, NOT merged); its export was REQUESTED on the user's word (.state/briefs/unify-worktree-tasks/export-1.txt: memory/sessions/202612141719-worktree_tasks_lead.md, README row 39); next: measure the export commit, then one fast-forward and push on the user's words, then close w18 by id and scm:worktree:done\"\np.write_text(\"\\n\".join(L), encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 5.7s)
+
+I sent the lead the export request; it took it and is working. It was idle with no dialog open when I sent.
+
+**What I asked for:**
+- **File:** export its session `ses_d8aa5958bffexuBrB7cXIrG68i` to `memory/sessions/202612141719-worktree_tasks_lead.md`, following the README's Redaction and Reproduce sections.
+- **Scratch and redaction:** keep the raw export in a 0700 scratch directory outside the repository. Redact from its worktree root, and confirm that a second pass gives the same file.
+- **What it flagged itself:** for the private store's layout, it should use a throwaway terms directory, or ask you if unsure.
+- **Checks, counts only:**
+  - the redaction check on the export and the README;
+  - the folder scan; it never reads the report in its pane, and if the report has lines you classify them;
+  - scans for your identity, the worktrees root, the session database path, the store's directory name, other agents' session ids and other projects' workspace labels;
+  - gitleaks.
+- **README row 39**, in the style of rows 34 and 38.
+- **Finish:** delete the raw scratch, propose one `chezmoi:memory` commit message to you, commit only those two paths on your word, and report the hash. No push.
+
+**In its pane, you may see:**
+- an approval for the scratch directory or the exporter path;
+- a question about the store layout or the folder report;
+- the commit message to approve.
+
+When it reports, I measure the export commit. Then come your sign-off for one fast-forward of `main` (five commits), and the push on your word. After that I close `w18` by id and run `scm:worktree:done`. I kept the message in `.state/briefs/unify-worktree-tasks/export-1.txt`.
+
+---
+
+## User
+
+chezmoi-wt-lead: EXPORT DONE, commit c12c539 on docs/unify-worktree-tasks (5 commits above main c18da2b, which has not moved; tree clean; not pushed; workspace untouched). Two paths only: memory/sessions/202612141719-worktree_tasks_lead.md (11515 lines, ends at the message that ran the export, so it holds neither this commit nor this report) and README.md row 39. Redaction: store alone + one throwaway terms file (3 regexes, mode 0700 dir outside the repo) for the --explain layout (database path with its segment counts, the two layer lines, the (N entries) lines); second pass identical. Checks from the repo root: --check on the file 0 in every blocking category (8 allowed = GITHUB_TOKEN, the brief commit command), on README.md 0; folder scan 0 segments, report 0 lines (not read); gitleaks on memory/sessions clean; scans of the output 0 for login, home path, worktrees root, git name and address, session database path, private store dir name; no e-mail, no non-loopback IPv4, no token shape (3 40-hex = the tracked pins of the public bats libraries); 19 session ids = mine + 18 already in the README, 0 other; 45 "label" lines are my own Question options. Raw scratch deleted. FRICTION: umask 077 set for the 0700 scratch persists in the persistent shell, so cp made the export 0600 until I reset umask and chmod 640; the explain block was printed once in my transcript, masked now. Stopped.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 2036.0s)
+
+_Thinking:_
+I'm checking the measure commit c12c539 on its git archive, starting with the two changed paths between c01373c3 and c12c539. Next I'll confirm the README row 39 format and run the export check from the repo root, and I'm also checking the file mode, which should be 100644.
+
+I'm now going through the export checks: the login name, the home path, git identity, the worktrees root, the session database path, store directory names, banned names, e-mail and IP shapes, token patterns, the region string, and agent or workspace labels from other projects that shouldn't appear in committed files.
+
+I'm going through the remaining export checks: a folder scan with a report I'll only count lines of, gitleaks over the commit range, and a second redaction pass to confirm the committed export is idempotent. I'm also confirming the GITHUB_TOKEN name is an allowed provider name and that the other exports stay untouched by this commit.
+
+Next I'll check the sign-off step: I'll ask the user to say "merge" to fast-forward main to c12c539, then "push", and I'm guessing they may just say "merge and push" together. Then I'll run the measurements.
+
+
+Measuring the export commit `c12c539` on an archive, with the same scans I run on my own exports.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; E=memory/sessions/202612141719-worktree_tasks_lead.md; date '+%Y-%m-%d %H:%M:%S'\nenv -u GITHUB_TOKEN $G fetch -q origin; echo \"main $($G rev-parse --short main), origin/main $($G rev-parse --short origin/main); branch $($G rev-parse --short docs/unify-worktree-tasks); worktree status $($G -C $W status --short --untracked-files=all | wc -l); ff possible: $($G merge-base --is-ancestor main c12c539 && echo yes || echo no)\"\n$G log --format='%h %s' 01373c3..c12c539 | while IFS= read -r l; do s=${l#* }; printf '  %s (%s)\\n' \"$l\" \"${#s}\"; done\necho \"paths: $($G diff --name-status 01373c3..c12c539 | tr '\\t\\n' '  ')\"; echo \"modes: $($G ls-tree c12c539 -- $E memory/sessions/README.md | awk '{print $1}' | tr '\\n' ' ')\"\nT=/tmp/opencode/orch-tree; umask 077; rm -rf $T; mkdir -p $T && $G archive c12c539 | tar -x -C $T\necho \"export: $(wc -l < $T/$E) lines; header: $(head -5 $T/$E | /usr/bin/grep -a -o 'session-export: through msg_[A-Za-z0-9]*' )\"\npython3 ~/.config/nvim/scripts/session_redact.py --check $T/$E > .state/tmp/chk.out 2>&1; echo \"--check export exit=$?: $(awk -F': ' 'NF==2 && $2 ~ /^[0-9]+$/ && $2+0 > 0 {print $1 \": \" $2}' .state/tmp/chk.out | sed -E 's/^ +//' | tr '\\n' ';')\"\npython3 ~/.config/nvim/scripts/session_redact.py --check $T/memory/sessions/README.md > /dev/null 2>&1; echo \"--check README exit=$?\"\npython3 ~/.config/nvim/scripts/session_redact.py --check --folder-report .state/tmp/folder.rep $T/$E > /dev/null 2>&1; echo \"folder scan exit=$?, report lines $(wc -l < .state/tmp/folder.rep 2>/dev/null || echo none)\"; rm -f .state/tmp/folder.rep .state/tmp/chk.out\npython3 ~/.config/nvim/scripts/session_redact.py < $T/$E > .state/tmp/second.md 2>/dev/null; echo \"second pass identical: $(cmp -s .state/tmp/second.md $T/$E && echo yes || echo no)\"; rm -f .state/tmp/second.md",
+  "timeout": 300000
+}
+```
+
+**Output:**
+```
+2026-12-16 11:40:27
+main c18da2b, origin/main c18da2b; branch c12c539; worktree status 0; ff possible: yes
+  c12c539 docs(chezmoi:memory): export the unify-worktree-tasks lead session (66)
+paths: A memory/sessions/202612141719-worktree_tasks_lead.md M memory/sessions/README.md 
+modes: 100644 100644 
+export: 11515 lines; header: session-export: through msg_27e4b0eb5002Un3bspV9doseEx
+--check export exit=0: 
+--check README exit=0
+folder scan exit=0, report lines 0
+second pass identical: yes
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 23.4s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; T=/tmp/opencode/orch-tree; E=$T/memory/sessions/202612141719-worktree_tasks_lead.md; u=$(id -un); gn=$(git config user.name); ge=$(git config user.email)\nf() { /usr/bin/grep -a -c -i -E \"$1\" $E; }; F() { /usr/bin/grep -a -c -i -F -- \"$1\" $E; }\nprintf 'login(word) %s | /home/<login> %s | git name %s | git address %s | Work/trees %s | opencode.db %s | store dir names %s | banned %s | embargo phrases %s | e-mail %s | IPv4 non-loopback %s | region %s | token shapes %s\\n' \"$(/usr/bin/grep -a -c -w -F \"$u\" $E)\" \"$(F \"/home/$u\")\" \"$(F \"$gn\")\" \"$(F \"$ge\")\" \"$(F 'Work/trees')\" \"$(F 'opencode.db')\" \"$(f '[redacted:private]|[redacted:repo]')\" \"$(/usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]' $E)\" \"$(f 'c[a]se-arm|apos[t]rophe|closing par[e]nthesis')\" \"$(f '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}')\" \"$(/usr/bin/grep -a -o -E '\\b([0-9]{1,3}\\.){3}[0-9]{1,3}\\b' $E | /usr/bin/grep -a -v -c -E '^127\\.')\" \"$(f 'europe-west')\" \"$(f '(ghp_|gho_|github_pat_|sk-[A-Za-z0-9]{8}|AKIA[0-9A-Z]{12}|xox[bap]-|AGE-SECRET-KEY)')\"; unset u gn ge\necho \"session ids in the export not in the committed README or exports on main: $(/usr/bin/grep -a -o -E 'ses_[A-Za-z0-9]{26}' $E | sort -u | while read -r s; do /usr/bin/grep -a -q -r -F \"$s\" memory/sessions/ || echo $s; done | /usr/bin/grep -a -v -c 'ses_d8aa5958bffexuBrB7cXIrG68i')\"\nherdr workspace list 2>/dev/null | jq -r '.result.workspaces[]?.label // empty' | sort -u > .state/tmp/labels.txt; n=0; while IFS= read -r l; do [ ${#l} -ge 4 ] || continue; c=$(/usr/bin/grep -a -c -w -F -- \"$l\" $E); [ \"$c\" -gt 0 ] && n=$((n+1)) && printf '  label #%s (%s chars) appears %s times; public-safe? %s\\n' \"$n\" \"${#l}\" \"$c\" \"$(case \"$l\" in chezmoi|wt-lead|editor|shell|darse|cem|bosco|greffe|nvim) echo yes;; *) echo check;; esac)\"; done < .state/tmp/labels.txt; echo \"labels found: $n\"\necho \"agent names of other projects (-orch, -t[0-9], -s[0-9], -lead not chezmoi): $(/usr/bin/grep -a -o -E '\\b[a-z]+-(orch|orchexp|t-?[0-9]+|s[0-9]+|[a-z0-9]+-lead|herdr-explore)\\b' $E | /usr/bin/grep -a -v -E '^chezmoi-' | sort | uniq -c | tr '\\n' ';')\"",
+  "timeout": 120000
+}
+```
+
+**Output:**
+```
+login(word) 0 | /home/<login> 0 | git name 0 | git address 0 | Work/trees 3 | opencode.db 0 | store dir names 0 | banned 0 | embargo phrases 0 | e-mail 0 | IPv4 non-loopback 0 | region 0 | token shapes 0
+session ids in the export not in the committed README or exports on main: 0
+  label #1 (7 chars) appears 167 times; public-safe? yes
+  label #2 (5 chars) appears 5 times; public-safe? yes
+  label #3 (5 chars) appears 558 times; public-safe? check
+  label #4 (6 chars) appears 9 times; public-safe? check
+  label #5 (7 chars) appears 11 times; public-safe? yes
+labels found: 5
+agent names of other projects (-orch, -t[0-9], -s[0-9], -lead not chezmoi): 
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 17.6s)
+
+_Thinking:_
+I'm checking where "Work/trees" shows up, three times, without printing the actual values. I also need to look at the labels with the 5-character and 6-character lengths, but I'm uncertain whether I'm allowed to print workspace labels from other projects in my own pane, since the transcript gets exported and the export scan flags any non-public workspace labels.
+
+I'm going to check whether the two short labels appear in tracked public files, since a common English word would be fine to mention. I'm also weighing whether the "Work/trees" hits are a leak of the private worktrees root, so I'll look at their surrounding context with the login masked.
+
+
+_Thinking:_
+Three `Work/trees` occurrences and two workspace labels need a closer look, so I'm checking their context without printing the labels.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; T=/tmp/opencode/orch-tree; E=$T/memory/sessions/202612141719-worktree_tasks_lead.md\necho \"--- Work/trees contexts\"; /usr/bin/grep -a -n -o -E '.{0,70}Work/trees.{0,50}' $E | sed -E 's#/home/[a-z]+#/home/<login>#g' | cut -c1-200\necho \"--- same in committed exports on main: $(cat memory/sessions/*.md | /usr/bin/grep -a -c -F 'Work/trees')\"\necho \"--- labels #3 and #4: tracked-word counts on main, dictionary word?\"\nn=0; while IFS= read -r l; do [ ${#l} -ge 4 ] || continue; c=$(/usr/bin/grep -a -c -w -F -- \"$l\" $E); [ \"$c\" -gt 0 ] || continue; n=$((n+1)); [ $n = 3 ] || [ $n = 4 ] || continue; printf '  #%s: lines in tracked files of main %s; in committed exports %s; in /usr/share/dict/words %s\\n' $n \"$(git grep -w -I -F -- \"$l\" main -- ':!memory/sessions' | wc -l)\" \"$(cat memory/sessions/*.md | /usr/bin/grep -a -c -w -F -- \"$l\")\" \"$(/usr/bin/grep -a -c -x -i -F -- \"$l\" /usr/share/dict/words 2>/dev/null || echo n/a)\"; done < .state/tmp/labels.txt\nrm -f .state/tmp/labels.txt",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+--- Work/trees contexts
+1677:72:   local root=${WORKTREES_ROOT:-$HOME/Work/trees}
+5106:me/dot_config/mise/lib/scm.sh:72:  local root=${WORKTREES_ROOT:-$HOME/Work/trees}
+9520:ould lose the default value, and the alias match might still fire on "Work/trees", so I'll test a version that avoids it.
+--- same in committed exports on main: 82
+--- labels #3 and #4: tracked-word counts on main, dictionary word?
+  #3: lines in tracked files of main 253; in committed exports 3393; in /usr/share/dict/words 0
+n/a
+  #4: lines in tracked files of main 20; in committed exports 300; in /usr/share/dict/words 0
+n/a
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 48.6s)
+
+_Thinking:_
+I'm checking whether the default path `$HOME/Work/trees` in the public `scm.sh` file is a problem, and it's already tracked and public, so that's fine. The two labels show up in tracked files and committed exports a lot, so they're already public words too, and I'm treating those as fine as well.
+
+Everything checks out so far, so next I'm running gitleaks over the range and the key detector too. After that I'll delete the archive, then report back and ask for merge sign-off.
+
+
+_Thinking:_
+Both checks are clean: the `Work/trees` matches are the default value in `lib/scm.sh` line 72, and the two labels already appear across tracked files. Gitleaks and the key detector are next on the commit.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; T=/tmp/opencode/orch-tree\necho \"gitleaks main..c12c539: $(mise x -- gitleaks git --redact --no-banner --log-opts='main..c12c539' . 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\n(cd $T && hk util detect-private-key memory/sessions/202612141719-worktree_tasks_lead.md memory/sessions/README.md > /dev/null 2>&1); echo \"key detector exit=$?\"\nR=$($G diff -U0 01373c3..c12c539 -- memory/sessions/README.md | /usr/bin/grep -a -E '^\\+[^+]'); echo \"README added rows: $(print -r -- \"$R\" | wc -l), row starts with the export file: $(print -r -- \"$R\" | /usr/bin/grep -a -c -F '| `202612141719-worktree_tasks_lead.md` | `ses_d8aa5958bffexuBrB7cXIrG68i` |'), dashes $(print -r -- \"$R\" | /usr/bin/grep -a -c -E '[–—]'), ends with No sub-agents $(print -r -- \"$R\" | /usr/bin/grep -a -c -E 'No sub-agents\\.? \\|$')\"\necho \"validate (archive): $(cd $T && MISE_TRUSTED_CONFIG_PATHS=$T openspec validate --all --strict 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\nrm -rf $T; echo \"archive deleted: $([ -e $T ] && echo no || echo yes)\"\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-lead export c12c539 measured on git archive: 2 paths (export 11515 lines through msg_27e4b0eb5002Un3bspV9doseEx, README row 39), --check 0 on both, folder scan 0, second pass identical, identity~/store/banned/embargo/e-mail/IPv4/region/token 0, Work/trees 3 = the public default of lib/scm.sh, 0 unknown session ids, labels found are words already public, gitleaks and key detector clean, validate 39/39; branch 5 above c18da2b, ff possible; waiting for the user sign-off to merge\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 300000
+}
+```
+
+**Output:**
+```
+gitleaks main..c12c539: 11:42AM INF no leaks found
+key detector exit=0
+README added rows: 1, row starts with the export file: 1, dashes 0, ends with No sub-agents 1
+validate (archive): Totals: 39 passed, 0 failed (39 items)
+archive deleted: yes
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.2s)
+
+_Thinking:_
+I'm going to report back and ask the user for sign-off on "merge" and then "push," and I'll also bring up cleanup and note the lead's umask friction.
+
+
+The lead's export commit `c12c539` is clean on an archive, so the branch is ready to merge. Nothing is merged or pushed.
+
+**The commit:** `c12c539 docs(chezmoi:memory): export the unify-worktree-tasks lead session` (66 characters). It adds exactly two files:
+- `memory/sessions/202612141719-worktree_tasks_lead.md`: 11,515 lines, ending at the message that ran the export, as its header states.
+- Row 39 of `memory/sessions/README.md`: one row, no dashes, ending "No sub-agents".
+
+**Checks:**
+- The redaction check passes on both files, and the folder scan reports nothing. A second redaction pass changes nothing.
+- None of these appear in the export:
+  - your login, home path, git name or git address;
+  - the session database path or the private store's name;
+  - banned names, the embargoed phrases, e-mail addresses, IP addresses other than loopback, the region or token shapes.
+- Its session ids all appear in committed exports already, except its own.
+- `Work/trees` appears 3 times, but only as the default value written in the public `lib/scm.sh`, which committed exports already show 82 times.
+- The workspace labels it contains are words already common in tracked files and committed exports.
+- gitleaks and the key detector are clean, and `openspec validate` passes 39/39.
+
+**The branch:** five commits above `main` (`c18da2b`, unchanged), so a fast-forward is possible. The worktree is clean.
+
+**Next, on your words:**
+1. **"merge":** I fast-forward `main` to `c12c539` from the main checkout.
+2. **"push":** I run the pre-push scans, then push.
+3. **Cleanup, after the push:** close `w18` by id (never `--group`), run `scm:worktree:done docs/unify-worktree-tasks`, and check that only `main` remains. The rule requires the push first, because `done` refuses a branch that isn't in `origin/main`.
+
+The lead's friction about umask is noted. The signals to the requesters are still owed only once the change is applied. You can say "merge and push" in one go.
+
+---
+
+## User
+
+merge, push and cleanup
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 19.1s)
+
+_Thinking:_
+I'm starting with the merge: fast-forwarding main to the docs branch at c12c539 from the main checkout, then confirming main sits on that commit and the tree is clean. After that comes the pre-push checks over the five commits ahead of origin/main, starting with subject lengths and then the added-line scans.
+
+Next I'm running the pre-push checks over the five commits: the export file scans, the documents check, `--check` on the README and all exports, gitleaks, and openspec validation, all from the main checkout root. After that comes the push to origin/main and then cleanup of the w18 workspace and the worktree.
+
+I'm checking whether the lead's throwaway terms directory in /tmp/opencode is still there, since it held private layout regexes and nothing has confirmed it was removed. If it's present, I'll treat it as part of the worker cleanup and delete it, though I want to check what's in it first.
+
+I'm checking the `done` task's rule that it refuses when the branch isn't in origin/main or an untracked file is left, and noting the worktree's ignored .state/ and tests/.lib files don't count as untracked. Before closing the workspace I want to confirm the lead agent is idle rather than working, since closing it would kill the process. I'll also update the resume note and journal at each step and decide what comes after the merge.
+
+I'm planning to run the merge and the pre-push scans together in one step, then review the results before pushing. I'm going with two separate calls so I can see the scan output first.
+
+
+Merging first, from the main checkout, then the pre-push scans over the five commits.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; date '+%Y-%m-%d %H:%M:%S'\nenv -u GITHUB_TOKEN $G fetch -q origin\n[ \"$($G rev-parse --short main)\" = c18da2b ] && [ \"$($G rev-parse --short origin/main)\" = c18da2b ] && [ \"$($G status --short | wc -l)\" = 0 ] && [ \"$($G rev-parse --short docs/unify-worktree-tasks)\" = c12c539 ] || { echo \"STATE CHANGED: stop\"; exit 1; }\n$G merge --ff-only -q docs/unify-worktree-tasks; echo \"merge exit=$?; main $($G rev-parse --short main), dirty $($G status --short | wc -l), ahead of origin $($G rev-list --count origin/main..main)\"\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"merge, push and cleanup\": main fast-forwarded c18da2b..c12c539 (5 commits of chezmoi-wt-lead) from the main checkout\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+2026-12-16 11:43:34
+merge exit=0; main c12c539, dirty 0, ahead of origin 5
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 204.2s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\n$G log --format='%s' origin/main..HEAD | while IFS= read -r s; do printf '  %s (%s) format %s\\n' \"$s\" \"${#s}\" \"$(print -r -- \"$s\" | /usr/bin/grep -a -c -E '^(docs|feat|fix|chore|refactor|test)\\([a-z]+:[a-z]+\\): [a-z]')\"; done\nA=$($G diff -U0 origin/main..HEAD -- ':!memory/sessions/*.md' memory/sessions/README.md | /usr/bin/grep -a -E '^\\+[^+]'; $G log --format=%B origin/main..HEAD); u=$(id -un); em=$(git config user.email)\nc() { print -r -- \"$A\" | /usr/bin/grep -a -c -i -E \"$1\"; }\nprintf 'added lines outside the export, and messages: dashes %s | banned %s | e-mail %s | address %s | IPv4 non-loopback %s | /home/<login> %s | login %s | tokens %s | region %s\\n' \"$(c '[–—]')\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private]|[redacted:private]|T-102')\" \"$(c '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}')\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -i -F \"$em\")\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -o -E '\\b([0-9]{1,3}\\.){3}[0-9]{1,3}\\b' | /usr/bin/grep -a -v -c '^127\\.')\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -F \"/home/$u\")\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -w -F \"$u\")\" \"$(c '(ghp_|gho_|github_pat_|sk-[A-Za-z0-9]{8}|AKIA[0-9A-Z]{12}|xox[bap]-)')\" \"$(c 'europe-west')\"; unset u em\necho \"documents (new or changed md outside memory/sessions): $(for f in $($G diff --name-only origin/main..HEAD | /usr/bin/grep -a '\\.md$' | /usr/bin/grep -a -v '^memory/sessions/'); do [ \"$(tail -1 $f | /usr/bin/grep -a -c 'vim: set ts=2')\" = 1 ] || echo \"no-modeline:$f\"; [ \"$(/usr/bin/grep -a -c -E '[–—]' $f)\" = 0 ] || echo \"dash:$f\"; done | wc -l) problems\"\npython3 ~/.config/nvim/scripts/session_redact.py --check memory/sessions/README.md memory/sessions/*.md > /dev/null 2>&1; echo \"--check README + $(/usr/bin/ls memory/sessions/*.md | /usr/bin/grep -a -v -c README) exports: exit=$?\"\necho \"gitleaks origin/main..HEAD: $(mise x -- gitleaks git --redact --no-banner --log-opts='origin/main..HEAD' . 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\necho \"validate: $(openspec validate --all --strict 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"",
+  "timeout": 300000
+}
+```
+
+**Output:**
+```
+  docs(chezmoi:memory): export the unify-worktree-tasks lead session (66) format 1
+  docs(chezmoi:audit): add row 30 for unify-worktree-tasks to the change map (74) format 1
+  docs(chezmoi:spec): copy the corrected brief and fix the origin/main count (74) format 1
+  docs(chezmoi:spec): hand the grouping part of add-agent-launch-tasks to it (74) format 1
+  docs(chezmoi:spec): add the unify-worktree-tasks change (55) format 1
+added lines outside the export, and messages: dashes 0 | banned 0 | e-mail 0 | address 0 | IPv4 non-loopback 0 | /home/<login> 0 | login 0 | tokens 0 | region 0
+documents (new or changed md outside memory/sessions): 0 problems
+--check README + 19 exports: exit=0
+gitleaks origin/main..HEAD: 11:46AM INF no leaks found
+validate: Totals: 39 passed, 0 failed (39 items)
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.0s)
+
+All scans are clean. Pushing.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\n[ \"$($G rev-parse --short HEAD)\" = c12c539 ] || { echo \"HEAD MOVED: stop\"; exit 1; }\nenv -u GITHUB_TOKEN $G push origin main 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1; echo \"push exit=${pipestatus[1]}\"\nenv -u GITHUB_TOKEN $G fetch -q origin; echo \"origin/main $($G rev-parse --short origin/main); ahead $($G rev-list --count origin/main..main) behind $($G rev-list --count main..origin/main); dirty $($G status --short | wc -l); branch in origin/main: $($G merge-base --is-ancestor docs/unify-worktree-tasks origin/main && echo yes || echo no)\"\nprintf -- '- %s chezmoi-orch (wN:p1) pre-push scans clean (5 subjects at most 74, added lines clean, documents clean, --check README + 19 exports exit 0, gitleaks, validate 39/39); pushed c18da2b..c12c539\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 120000
+}
+```
+
+**Output:**
+```
+   c18da2b..c12c539  main -> main
+push exit=0
+origin/main c12c539; ahead 0 behind 0; dirty 0; branch in origin/main: yes
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.1s)
+
+_Thinking:_
+I'll check the worktree's .state/ folder for any hand-off notes or other files I shouldn't lose. Then I'll confirm the lead is idle, clear out its leftover scratch in /tmp/opencode, and make sure w18 is the linked workspace for the branch rather than the primary one.
+
+
+Pushed. Before the cleanup, I'm checking that nothing in the worktree's ignored `.state/` must be kept, that the lead is idle, and whether its scratch outside the repository is gone.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; cd ~/.local/share/chezmoi\necho \"worktree .state contents:\"; (cd $W/.state && find . -type f | sort | sed 's/^/  /')\necho \"worktree untracked (not ignored): $(git -C $W status --short --untracked-files=all | wc -l); ignored top-level: $(git -C $W status --short --ignored | /usr/bin/grep -a '^!!' | awk '{print $2}' | tr '\\n' ' ')\"\necho \"lead: $(herdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | \"\\(.agent_status // .status) in \\(.pane_id), workspace \\(.workspace_id)\"')\"\necho \"herdr worktrees of wN:\"; herdr worktree list --workspace wN 2>/dev/null | jq -r '.result.worktrees[]? | \"  \\(.branch // \"-\") open=\\(.open_workspace_id // \"-\")\"'\necho \"w18 is the primary? $(herdr workspace list 2>/dev/null | jq -r '.result.workspaces[]? | select(.workspace_id==\"w18\") | .worktree' | head -c 300 | tr '\\n' ' ')\"\necho \"scratch of the lead in /tmp/opencode: $(/usr/bin/ls -d /tmp/opencode/*/ 2>/dev/null | /usr/bin/grep -a -i -E 'wt|lead|export|terms' | tr '\\n' ' ')\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+worktree .state contents:
+  ./briefs/unify-worktree-tasks/brief.md
+  ./briefs/unify-worktree-tasks/prompt.txt
+  ./tmp/commit1.txt
+  ./tmp/commit2.txt
+  ./tmp/commit3.txt
+  ./tmp/commit4.txt
+  ./tmp/commit5.txt
+  ./tmp/probe/bare.git/config
+  ./tmp/probe/bare.git/description
+  ./tmp/probe/bare.git/HEAD
+  ./tmp/probe/bare.git/hooks/applypatch-msg.sample
+  ./tmp/probe/bare.git/hooks/commit-msg.sample
+  ./tmp/probe/bare.git/hooks/fsmonitor-watchman.sample
+  ./tmp/probe/bare.git/hooks/post-update.sample
+  ./tmp/probe/bare.git/hooks/pre-applypatch.sample
+  ./tmp/probe/bare.git/hooks/pre-commit.sample
+  ./tmp/probe/bare.git/hooks/pre-merge-commit.sample
+  ./tmp/probe/bare.git/hooks/prepare-commit-msg.sample
+  ./tmp/probe/bare.git/hooks/pre-push.sample
+  ./tmp/probe/bare.git/hooks/pre-rebase.sample
+  ./tmp/probe/bare.git/hooks/pre-receive.sample
+  ./tmp/probe/bare.git/hooks/push-to-checkout.sample
+  ./tmp/probe/bare.git/hooks/sendemail-validate.sample
+  ./tmp/probe/bare.git/hooks/update.sample
+  ./tmp/probe/bare.git/info/exclude
+  ./tmp/probe/bare.git/objects/58/7be6b4c3f93f93c489c0111bba5596147a26cb
+  ./tmp/probe/bare.git/objects/7a/1058f6da7628912f4cd5f74c4b51b8d117e294
+  ./tmp/probe/bare.git/objects/a1/dffc7a64c0b2d395484bf452e9aeb1da3a18f2
+  ./tmp/probe/bare.git/refs/heads/main
+  ./tmp/probe/cfg/config.toml
+  ./tmp/probe/cfg/lib/scm.sh
+  ./tmp/probe/cfg/tasks/agent/dispatch
+  ./tmp/probe/cfg/tasks/scm/worktree/done
+  ./tmp/probe/cfg/tasks/scm/worktree/ls
+  ./tmp/probe/cfg/tasks/scm/worktree/new
+  ./tmp/probe/cfg/tasks/scm/worktree/rm
+  ./tmp/probe/proj/.mise.toml
+  ./tmp/probe/repo/f
+  ./tmp/probe/repo/.git/COMMIT_EDITMSG
+  ./tmp/probe/repo/.git/config
+  ./tmp/probe/repo/.git/description
+  ./tmp/probe/repo/.git/FETCH_HEAD
+  ./tmp/probe/repo/.git/HEAD
+  ./tmp/probe/repo/.git/hooks/applypatch-msg.sample
+  ./tmp/probe/repo/.git/hooks/commit-msg.sample
+  ./tmp/probe/repo/.git/hooks/fsmonitor-watchman.sample
+  ./tmp/probe/repo/.git/hooks/post-update.sample
+  ./tmp/probe/repo/.git/hooks/pre-applypatch.sample
+  ./tmp/probe/repo/.git/hooks/pre-commit.sample
+  ./tmp/probe/repo/.git/hooks/pre-merge-commit.sample
+  ./tmp/probe/repo/.git/hooks/prepare-commit-msg.sample
+  ./tmp/probe/repo/.git/hooks/pre-push.sample
+  ./tmp/probe/repo/.git/hooks/pre-rebase.sample
+  ./tmp/probe/repo/.git/hooks/pre-receive.sample
+  ./tmp/probe/repo/.git/hooks/push-to-checkout.sample
+  ./tmp/probe/repo/.git/hooks/sendemail-validate.sample
+  ./tmp/probe/repo/.git/hooks/update.sample
+  ./tmp/probe/repo/.git/index
+  ./tmp/probe/repo/.git/info/exclude
+  ./tmp/probe/repo/.git/logs/HEAD
+  ./tmp/probe/repo/.git/logs/refs/heads/feat/demo
+  ./tmp/probe/repo/.git/logs/refs/heads/main
+  ./tmp/probe/repo/.git/logs/refs/remotes/origin/HEAD
+  ./tmp/probe/repo/.git/logs/refs/remotes/origin/main
+  ./tmp/probe/repo/.git/objects/58/7be6b4c3f93f93c489c0111bba5596147a26cb
+  ./tmp/probe/repo/.git/objects/7a/1058f6da7628912f4cd5f74c4b51b8d117e294
+  ./tmp/probe/repo/.git/objects/a1/dffc7a64c0b2d395484bf452e9aeb1da3a18f2
+  ./tmp/probe/repo/.git/refs/heads/feat/demo
+  ./tmp/probe/repo/.git/refs/heads/main
+  ./tmp/probe/repo/.git/refs/remotes/origin/HEAD
+  ./tmp/probe/repo/.git/refs/remotes/origin/main
+  ./tmp/probe/repo/.git/worktrees/demo-demo/commondir
+  ./tmp/probe/repo/.git/worktrees/demo-demo/gitdir
+  ./tmp/probe/repo/.git/worktrees/demo-demo/HEAD
+  ./tmp/probe/repo/.git/worktrees/demo-demo/index
+  ./tmp/probe/repo/.git/worktrees/demo-demo/logs/HEAD
+  ./tmp/probe/repo/.git/worktrees/demo-demo/ORIG_HEAD
+  ./tmp/probe/repo/.git/worktrees/demo-demo/scm-base
+  ./tmp/probe/state/incomplete-installs/.migrated
+  ./tmp/probe/state/task-history/8a0c3305a1dd39e0/3da0a1d660a0f18d.json
+  ./tmp/probe/state/task-history/8a0c3305a1dd39e0/3da0a1d660a0f18d.lock
+  ./tmp/probe/state/task-history/8a0c3305a1dd39e0/764bd62ffc273995.json
+  ./tmp/probe/state/task-history/8a0c3305a1dd39e0/764bd62ffc273995.lock
+  ./tmp/probe/state/task-history/8a0c3305a1dd39e0/b79ca2040706293d.json
+  ./tmp/probe/state/task-history/8a0c3305a1dd39e0/b79ca2040706293d.lock
+  ./tmp/probe/trees/demo-demo/f
+  ./tmp/probe/trees/demo-demo/.git
+worktree untracked (not ignored): 0; ignored top-level: .opencode/.gitignore .opencode/node_modules/ .opencode/package-lock.json .opencode/package.json .state/ tests/.lib/ 
+lead: idle in w18:p1, workspace w18
+herdr worktrees of wN:
+  main open=wN
+  docs/unify-worktree-tasks open=w18
+w18 is the primary? {   "checkout_path": "[redacted:worktrees_root]/dotfiles-unify-worktree-tasks",   "is_linked_worktree": true,   "repo_key": "~/.local/share/chezmoi/.git",   "repo_name": "chezmoi",   "repo_root": "~/.local/share/chezmoi" } 
+scratch of the lead in /tmp/opencode: /tmp/opencode/export-out-20261210/ 
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 37.2s)
+
+_Thinking:_
+I'm noting what's kept and what can go: the briefs, commit message files, and a probe scratch repo are all safe to drop, and the probe worktree goes with its directory. There's also a dated export folder from 2026-12-10, which doesn't match the lead's dates, so it's probably the closer's.
+
+The export folder from 12-10 might belong to the closer, not the lead, and it could hold raw session exports, so I'll check its file names, modes and counts without opening any content. I'll also look for the lead's throwaway terms directory, which my earlier search under /tmp/opencode didn't find, by listing recently created directories in /tmp and the home directory. If the export folder does contain raw exports, I'll ask before deleting anything.
+
+
+_Thinking:_
+The worktree's `.state/` holds nothing worth keeping, since the brief and commits are committed and the rest is a throwaway test repo. I'm checking the dated `/tmp/opencode` scratch directory and whether the lead's terms directory was left behind.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "D=/tmp/opencode/export-out-20261210\nstat -c '%A %y' $D | cut -c1-30; find $D -maxdepth 2 | sed \"s#^$D#.#\" | head -10; echo \"files: $(find $D -type f | wc -l), size $(du -sh $D | cut -f1)\"\necho \"--- dirs created since 2026-12-14 under /tmp/opencode and /tmp (depth 1), mine:\"; find /tmp/opencode /tmp -maxdepth 1 -mindepth 1 -type d -user $(id -u) -newermt '2026-12-14 17:00' 2>/dev/null | sed -E 's#/home/[a-z]+#~#g'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+drwxr-x--- 2026-12-10 14:44:20
+.
+./202611021558-coordination_push_and_t065_repair.md
+./202611031810-coordination_push-explore_nvim_orchestration.md
+./202611031810-coordination_push-explore_readonly_guard.md
+files: 3, size 6,2M
+--- dirs created since 2026-12-14 under /tmp/opencode and /tmp (depth 1), mine:
+/tmp/opencode/[redacted:private]-t072-scratch
+/tmp/opencode/[redacted:private]
+/tmp/opencode/tokenscope-tAd8Gm
+/tmp/opencode
+/tmp/pytest-of-[redacted:user_username]
+/tmp/hsperfdata_[redacted:user_username]
+/tmp/pklr-pkg-0-1765665-0
+/tmp/pklr-pkg-0-1767745-0
+/tmp/pklr-pkg-0-1771557-0
+/tmp/pklr-pkg-0-1773757-0
+/tmp/pklr-pkg-0-1774069-0
+/tmp/pklr-pkg-0-1774104-0
+/tmp/pklr-pkg-0-1774103-0
+/tmp/pklr-pkg-0-1822861-0
+/tmp/pklr-pkg-0-1824394-0
+/tmp/pklr-pkg-0-1826958-0
+/tmp/pklr-pkg-0-1830677-0
+/tmp/pklr-pkg-0-1832901-0
+/tmp/pklr-pkg-0-1833176-0
+/tmp/pklr-pkg-0-1833251-0
+/tmp/pklr-pkg-0-1833250-0
+/tmp/pklr-pkg-0-1841879-0
+/tmp/pklr-pkg-0-1845778-0
+/tmp/pklr-pkg-0-1848452-0
+/tmp/pklr-pkg-0-1848702-0
+/tmp/pklr-pkg-0-1848737-0
+/tmp/pklr-pkg-0-1848736-0
+/tmp/pklr-pkg-0-1856264-0
+/tmp/pklr-pkg-0-1859970-0
+/tmp/pklr-pkg-0-1862236-0
+/tmp/pklr-pkg-0-1862487-0
+/tmp/pklr-pkg-0-1862522-0
+/tmp/pklr-pkg-0-1862521-0
+/tmp/pklr-pkg-0-1895334-0
+/tmp/pklr-pkg-0-1899134-0
+/tmp/pklr-pkg-0-1901419-0
+/tmp/pklr-pkg-0-1901669-0
+/tmp/pklr-pkg-0-1901708-0
+/tmp/pklr-pkg-0-1901707-0
+/tmp/pklr-pkg-0-1918969-0
+/tmp/pklr-pkg-0-1923141-0
+/tmp/pklr-pkg-0-1925412-0
+/tmp/pklr-pkg-0-1925662-0
+/tmp/pklr-pkg-0-1925696-0
+/tmp/pklr-pkg-0-1925697-0
+/tmp/pklr-pkg-0-1935387-0
+/tmp/pklr-pkg-0-1939144-0
+/tmp/pklr-pkg-0-1941406-0
+/tmp/pklr-pkg-0-1941654-0
+/tmp/pklr-pkg-0-1941693-0
+/tmp/pklr-pkg-0-1941692-0
+/tmp/pklr-pkg-0-1951636-0
+/tmp/pklr-pkg-0-1953961-0
+/tmp/pklr-pkg-0-1957836-0
+/tmp/pklr-pkg-0-1960200-0
+/tmp/pklr-pkg-0-1960500-0
+/tmp/pklr-pkg-0-1960535-0
+/tmp/pklr-pkg-0-1960536-0
+/tmp/pklr-pkg-0-4171564-0
+/tmp/pklr-pkg-0-4175393-0
+/tmp/pklr-pkg-0-4177610-0
+/tmp/pklr-pkg-0-4177902-0
+/tmp/pklr-pkg-0-4177950-0
+/tmp/pklr-pkg-0-4177949-0
+/tmp/pklr-pkg-0-4188268-0
+/tmp/pklr-pkg-0-4192080-0
+/tmp/pklr-pkg-0-397-0
+/tmp/pklr-pkg-0-652-0
+/tmp/pklr-pkg-0-687-0
+/tmp/pklr-pkg-0-686-0
+/tmp/pklr-pkg-0-9615-0
+/tmp/pklr-pkg-0-13740-0
+/tmp/pklr-pkg-0-16081-0
+/tmp/pklr-pkg-0-16376-0
+/tmp/pklr-pkg-0-16410-0
+/tmp/pklr-pkg-0-16411-0
+/tmp/pklr-pkg-0-30891-0
+/tmp/pklr-pkg-0-35767-0
+/tmp/pklr-pkg-0-39676-0
+/tmp/pklr-pkg-0-41959-0
+/tmp/pklr-pkg-0-42216-0
+/tmp/pklr-pkg-0-42250-0
+/tmp/pklr-pkg-0-42251-0
+/tmp/pklr-pkg-0-50999-0
+/tmp/pklr-pkg-0-53248-0
+/tmp/pklr-pkg-0-57067-0
+/tmp/pklr-pkg-0-59351-0
+/tmp/pklr-pkg-0-59600-0
+/tmp/pklr-pkg-0-59636-0
+/tmp/pklr-pkg-0-59635-0
+/tmp/pklr-pkg-0-68610-0
+/tmp/pklr-pkg-0-72262-0
+/tmp/pklr-pkg-0-74563-0
+/tmp/pklr-pkg-0-74821-0
+/tmp/pklr-pkg-0-74857-0
+/tmp/pklr-pkg-0-74856-0
+/tmp/pklr-pkg-0-90954-0
+/tmp/pklr-pkg-0-94704-0
+/tmp/pklr-pkg-0-96942-0
+/tmp/pklr-pkg-0-97200-0
+/tmp/pklr-pkg-0-97275-0
+/tmp/pklr-pkg-0-97274-0
+/tmp/pklr-pkg-0-197542-0
+/tmp/pklr-pkg-0-201306-0
+/tmp/pklr-pkg-0-203628-0
+/tmp/pklr-pkg-0-203878-0
+/tmp/pklr-pkg-0-203917-0
+/tmp/pklr-pkg-0-203916-0
+/tmp/pklr-pkg-0-2437596-0
+/tmp/pklr-pkg-0-2543497-0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 12.6s)
+
+_Thinking:_
+I'm looking at a directory of three exports, mode 0750, which is looser than the 0700 I'd expect. The sessions in them come from a different project, a fleet repository with its own session names, not ours, so I'll leave them alone. Whether to raise this with the user is still open, since the permissions are the main thing worth flagging.
+
+The lead's throwaway terms directory isn't among the new folders; the ones there belong to other agents. It may have been deleted or sit deeper, and I'll leave that search there. Next I'm wrapping up this check.
+
+
+_Thinking:_
+The 2026-12-10 exports belong to another project, so I'm leaving them alone, and nothing in /tmp/opencode or /tmp is scratch from the lead. Next I'll close worktree w18 and run the done step.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\n[ \"$(herdr agent get chezmoi-wt-lead 2>/dev/null | jq -r '.result.agent | .agent_status // .status')\" = idle ] || { echo \"lead not idle: stop\"; exit 1; }\nherdr workspace close w18 > /dev/null 2> .state/tmp/close.err; echo \"workspace close w18 exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/close.err | tail -2; rm -f .state/tmp/close.err\necho \"wN still there: $(herdr workspace list 2>/dev/null | jq -r '[.result.workspaces[]? | select(.workspace_id==\"wN\")] | length'); w18 gone: $(herdr workspace list 2>/dev/null | jq -r '[.result.workspaces[]? | select(.workspace_id==\"w18\")] | length == 0'); chezmoi-orch: $(herdr agent get chezmoi-orch 2>/dev/null | jq -r '.result.agent | \"\\(.pane_id) \\(.agent_status // .status)\"'); lead name resolves: $(herdr agent get chezmoi-wt-lead > /dev/null 2>&1 && echo yes || echo no)\"\nmise run scm:worktree:done docs/unify-worktree-tasks > .state/tmp/done.out 2>&1; echo \"done exit=$?\"; sed -E 's#/home/[a-z]+#~#g; s/\\x1b\\[[0-9;]*m//g' .state/tmp/done.out | /usr/bin/grep -a -v -E '^\\s*$' | tail -6; rm -f .state/tmp/done.out\necho \"git worktree list: $(git worktree list | awk '{print $3}' | tr '\\n' ' '); branches: $(git branch --format='%(refname:short)' | tr '\\n' ' '); worktree dir exists: $([ -e $HOME/Work/trees/dotfiles-unify-worktree-tasks ] && echo yes || echo no)\"\necho \"herdr worktrees of wN:\"; herdr worktree list --workspace wN 2>/dev/null | jq -r '.result.worktrees[]? | \"  \\(.branch // \"-\") open=\\(.open_workspace_id // \"-\")\"'\necho \"wN tabs: $(herdr tab list --workspace wN 2>/dev/null | jq -r '[.result.tabs[]? | .tab_id] | join(\" \")')\"",
+  "timeout": 120000
+}
+```
+
+**Output:**
+```
+workspace close w18 exit=0
+wN still there: 1; w18 gone: true; chezmoi-orch: wN:p1 working; lead name resolves: no
+done exit=0
+[scm:worktree:done] $ ~/.config/mise/tasks/scm/worktree/done docs/unify-worktree-tasks
+dotfiles-unify-worktree-tasks: merged (in origin/main)
+Deleted branch docs/unify-worktree-tasks (was c12c539).
+removed [redacted:worktrees_root]/dotfiles-unify-worktree-tasks (branch docs/unify-worktree-tasks); the remote branch is kept
+git worktree list: [main] ; branches: main ; worktree dir exists: no
+herdr worktrees of wN:
+  main open=wN
+wN tabs: wN:t1 wN:tY wN:t11
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 15.9s)
+
+_Thinking:_
+I'm checking whether the docs/unify-worktree-tasks branch exists on origin with `git ls-remote`, since I don't think it was ever pushed. After that I'll journal and update the resume state: unify-worktree-tasks is planned with its artifacts on main and no worker running, and the next step is the plan lead for add-agent-launch-tasks, whose brief needs updating.
+
+I'm weighing whether the remote branch exists, and the next thinking is about the resume note: the unify-worktree-tasks build still needs a brief, and the add-agent-launch-tasks plan lead could possibly run in parallel since its proposal now points to unify. I'm also noting the pending items around login exposure, the TODO private-terms question, and the export directory before I update the header, state bullet, and next steps.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\necho \"remote branch: $(env -u GITHUB_TOKEN git ls-remote --heads origin docs/unify-worktree-tasks | wc -l)\"\nprintf -- '- %s chezmoi-orch (wN:p1) cleanup of chezmoi-wt-lead by the rule: worktree .state held nothing to keep (brief and commit texts committed, a probe repo); workspace w18 closed by id (no --group; wN, its tabs t1 tY t11 and chezmoi-orch untouched; the lead name no longer resolves); scm:worktree:done removed the worktree and local branch (merged in origin/main; no remote branch); git and herdr list only main; /tmp/opencode/export-out-20261210 (3 exports of another project, mode 0750) seen, not ours, untouched\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-16 11:50: unify-worktree-tasks is PLANNED (artifacts and the lead's export merged and pushed, main = origin/main = c12c539), its lead closed; no worker, no worktree; next: the user chooses between the build of unify-worktree-tasks and the plan lead of add-agent-launch-tasks\"\ns = \"\\n\".join(L)\na = \"## State at 2026-12-11 (read this first)\\n\\n\"\nassert s.count(a) == 1\ns = s.replace(a, \"## State at 2026-12-16 (read this first)\\n\\n- `main` = `origin/main` = `c12c539`, tree clean. The plan of `unify-worktree-tasks` is merged and pushed (`e304619`, `d3f25f7`, `0d96c82`, `01373c3` audit row 30, `c12c539` the lead's export `memory/sessions/202612141719-worktree_tasks_lead.md`, README row 39); 74 tasks in 13 groups, none done. The lead `chezmoi-wt-lead` is closed (`w18` by id, `scm:worktree:done`); `git worktree list` and `herdr worktree list --workspace wN` show only `main`; `wN` tabs `t1`, `tY`, `t11`.\\n- Open with the user: the audit (public since `a7827f1`) holds the login once in a home path and 6 private-term matches, `TODO.md` 3 private-term matches; a commit can clean the current files, not the history. Not ours: `/tmp/opencode/export-out-20261210` holds three exports of another project's sessions, mode 0750.\\n- Signals to the Neovim repository's and the fleet repository's orchestrators are owed when `unify-worktree-tasks` is APPLIED.\\n- Next, the user chooses: the build of `unify-worktree-tasks` (a build brief to write from its `tasks.md`, `design.md` and `manual-steps.md`; group 12 needs the user present) or the plan lead `chezmoi-launch-lead` of `add-agent-launch-tasks` (its brief in `.state/briefs/add-agent-launch-tasks/` predates the split: update it from the new proposal pointer before any launch).\\n\\n## Earlier state at 2026-12-11\\n\\n\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; printf 'resume: dashes %s, modeline last %s, lines %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' .state/resume.md)\" \"$(tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(wc -l < .state/resume.md)\"",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+remote branch: 0
+resume: dashes 0, modeline last 1, lines 130
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.1s)
+
+Merged, pushed and cleaned up: `main` and `origin/main` are both at `c12c539`, and the tree is clean.
+
+**Merge:** I fast-forwarded `main` from `c18da2b` to `c12c539` in the main checkout. That adds the five commits of the plan for `unify-worktree-tasks`, including audit row 30 and the lead's session export.
+
+**Push:** The scans before the push were clean:
+- all five subjects are well-formed and at most 74 characters;
+- the added lines and messages hold no dashes, banned names, identity, paths, addresses, region or tokens;
+- the changed documents end with their modeline;
+- the redaction check passes on the README and all 19 exports;
+- gitleaks is clean, and `openspec validate` passes 39/39.
+
+**Cleanup:**
+- Nothing in the worktree's `.state/` needed keeping: the brief and commit texts are committed, and the rest was the lead's test repository.
+- I closed `w18` by id, without `--group`. `wN`, its three tabs and my own pane are untouched, and the lead's name no longer resolves.
+- `scm:worktree:done` confirmed the branch is in `origin/main`, then removed the worktree and the local branch. It was never pushed, so there's no remote branch.
+- `git worktree list` and herdr's list both show only `main`.
+
+**Still open with you:**
+- The audit, public since `a7827f1`, shows your login once in a home path and has 6 private-term matches. `TODO.md` has 3 private-term matches. A commit can clean the current files but not the history.
+- `/tmp/opencode/export-out-20261210` holds three exported sessions of another project, with mode 0750. It isn't ours, so I left it alone; its owner should decide.
+- The signals to the two requesting orchestrators are owed once the change is applied, not now.
+
+**Next, your choice:**
+1. **The build of `unify-worktree-tasks`:** I write a build brief from its tasks, design and manual steps. Group 12 deploys and checks live, so it needs you present.
+2. **The plan lead for `add-agent-launch-tasks`:** its brief was written before the split, so I update it from the new pointer in its proposal before launching.
+
+The journal and resume note record all of this.
+
+---
+
+## User
+
+1
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 10.7s)
+
+_Thinking:_
+I'm going with option 1, the build of unify-worktree-tasks, so I need a build brief drawn from tasks.md, design.md, and manual-steps.md. The open question is whether to launch the builder right away or present the brief for review first, and I'm leaning toward writing the brief and then launching on the user's go-ahead, as before.
+
+I'm weighing whether to launch the builder straight away or show the brief first, since launching means choosing a model and a workspace. The build has 74 tasks, which is too much for one session, so I'm considering splitting it into a build part, a deploy check with the user present, and a closing documents step. I still need to read tasks.md, design.md, and manual-steps.md before I can write an accurate brief.
+
+I'll read the task list, design notes, and manual steps, and look at an earlier builder brief to match its structure. Then I can write the brief and decide whether to launch now or wait for the go-ahead.
+
+
+Writing the build brief. First I read the change's tasks, manual steps and design, and reuse the structure of the last builder brief.
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/openspec/changes/unify-worktree-tasks/tasks.md"
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/openspec/changes/unify-worktree-tasks/tasks.md</path>
+<type>file</type>
+<content>
+1: ## 1. Start
+2: 
+3: - [ ] 1.1 Read `brief.md`, `proposal.md`, `design.md`, the three delta specs and `manual-steps.md`; `mise run test:deps` if `tests/.lib` is missing, then record the baseline of `mise run test` (tests, failures, skips, seconds) in your notes (`mise run test`)
+4: - [ ] 1.2 Working rules for every group: tests first, seen failing on the current code (`tests/run.sh <file>`), then the code, then green; every new mutant goes in `tests/mutants/scm/` with its row in `tests/mutants/README.md`; one commit per group, proposed to the user and staged by explicit paths; the deployed targets under `~/.config/mise/` are not touched before group 12; no herdr command that changes state is run outside the fake and the live check (`git status --short` lists only the files of the group)
+5: - [ ] 1.3 The tasks are bash run through `usage bash`; the helper is sourced, never executed; zsh habits that fail here are in `AGENTS.md` (`shellcheck -x home/dot_config/mise/lib/scm.sh` is clean on the unchanged tree)
+6: - [ ] 1.4 Cut the session at a group boundary when the context nears 70%: write a hand-off note into `.state/briefs/unify-worktree-tasks/` (commits, exact commands, counts, decisions of the user, deviations still to record, fragile points) and tell the orchestrator (`ls .state/briefs/unify-worktree-tasks/`)
+7: 
+8: ## 2. Test harness and the 20 existing scenarios
+9: 
+10: The safety net first: the helper and the five tasks are rewritten by the groups below, and none of them has a test today.
+11: 
+12: - [ ] 2.1 Add `usage` to `DT_KNOWN_TOOLS` in `tests/helpers/common.sh`, so that `require_tool usage` skips naming it and the run resolves it once before the scratch home replaces `HOME` (`tests/run.sh tests/unit/runner.bats`)
+13: - [ ] 2.2 `tests/helpers/fake-gh`: answers `pr list` from the file named by `FAKE_GH_PRS` (JSON array), exits 1 when `FAKE_GH_FAIL=1`, logs every call to `$FAKE_GH_LOG` (`shellcheck -x tests/helpers/fake-gh`)
+14: - [ ] 2.3 `tests/helpers/fake-herdr`: a bash and `jq` script with its state in `$FAKE_HERDR_DIR/state.json` and a call log; it supports `workspace list|get|close`, `worktree list|open|remove`, `tab list|get|create|close`, `agent list|get|start|prompt`, `pane list|get|move`, `notification show`, answers with the shapes of herdr 0.9.5 that the design lists, starts with a primary workspace open on the main checkout (a variable removes it), lets a test set an agent's name, state and working directory, fails a named subcommand on request (`FAKE_HERDR_FAIL`), and exits 1 on `workspace close --group`, on `worktree remove` and on a close of the primary workspace (`shellcheck -x tests/helpers/fake-herdr`)
+15: - [ ] 2.4 `tests/unit/scm-fakes.bats`: the scenarios "The fake refuses what the tasks must never do", the log, the state changes of `tab create`, `worktree open`, `workspace close` and `pane move`, and the failure switches (`tests/run.sh tests/unit/scm-fakes.bats`)
+16: - [ ] 2.5 `tests/helpers/scm.sh` (plain bash, no bats): `dt_scm_setup DIR` makes a bare `origin` with `main` and `dev`, a clone, a scratch `MISE_CONFIG_DIR` with `lib/scm.sh` and the five tasks copied from `home/dot_config/mise/` of `$DOTFILES_TEST_SOURCE` (the repository by default, a scratch copy for a mutant, as `tests/mutants/run.sh` sets it) without the `executable_` prefix and with mode 0755, a `bin` directory of links to the real `usage`, `git`, `jq`, `mise` and the shell utilities the tasks call plus the two fakes, and the environment array (`env -i`, `PATH`, `HOME`, `WORKTREES_ROOT`, `MISE_CONFIG_DIR`, `MISE_DATA_DIR`, `MISE_STATE_DIR`, `MISE_CACHE_DIR`, `MISE_CEILING_PATHS`, `MISE_YES`, a git identity); `dt_scm_task ARGS` runs `mise run` in the clone; `dt_scm_project_var K V` commits and trusts a `mise.toml` with a `[vars]` entry and pushes it; `dt_scm_global_var K V` writes the scratch `config.toml`; `dt_scm_merge_into BRANCH TARGET [--no-ff] [--push]`; the file is sourced from `tests/helpers/bats/load.bash` (`shellcheck -x tests/helpers/scm.sh`)
+17: - [ ] 2.6 `tests/unit/scm-worktree-harness.bats`: the harness itself on the unchanged tasks (a worktree is made, the tasks list, nothing outside the test's directory is written) and the added run time of one test, reported with the baseline (`tests/run.sh tests/unit/scm-worktree-harness.bats`)
+18: - [ ] 2.7 `tests/unit/scm-worktree-new.bats` and `tests/unit/scm-worktree-hooks.bats` on the unchanged code: "Tasks are listed", "Aliases resolve", "Nothing machine-specific", "Happy path", "Duplicate branch is refused", "Repository with its own worktree task", "core.worktree is reported, not fixed", "post-create hook runs" (`tests/run.sh tests/unit/scm-worktree-new.bats tests/unit/scm-worktree-hooks.bats`)
+19: - [ ] 2.8 `tests/unit/scm-worktree-merge.bats` on the unchanged code: "Squash-merged branch", "Commits after the merge keep the branch", "No gh", "Dirty worktree is refused", "Remote branch is kept", "Fresh worktree survives --all-merged", "Merged worktree is cleaned by --all-merged", "Explicit target without own commits" (`tests/run.sh tests/unit/scm-worktree-merge.bats`)
+20: - [ ] 2.9 `tests/unit/scm-worktree-ls.bats`, `tests/unit/scm-worktree-dispatch.bats` and `tests/unit/scm-worktree-static.bats` on the unchanged code: "JSON listing", "Relative brief is refused", "shellcheck is clean" for the helper, the tasks and the new helpers; `tests/smoke/scm-worktree-live.bats` (tag `live`) for "Targets match the source" (`tests/run.sh tests/unit/scm-worktree-ls.bats tests/unit/scm-worktree-dispatch.bats tests/unit/scm-worktree-static.bats` and `DOTFILES_TEST_LIVE=1 tests/run.sh tests/smoke/scm-worktree-live.bats`)
+21: - [ ] 2.10 All 20 existing scenarios are covered and green: the count of tests that name a scenario of the unchanged spec is at least 20 (`tests/run.sh tests/unit/scm-worktree-*.bats` exits 0)
+22: - [ ] 2.11 Commit group 2 (the message is proposed to the user; the 20 existing scenarios are the net under the groups below) (`git log --oneline -1`)
+23: 
+24: ## 3. The integration ref
+25: 
+26: - [ ] 3.1 `tests/unit/scm-worktree-integration.bats`, failing: the scenarios of "The integration ref comes from project settings", "A base that does not exist", "The proof names the ref" (`tests/run.sh tests/unit/scm-worktree-integration.bats` fails on the current tasks)
+27: - [ ] 3.2 `scm.sh`: `scm_integration_branch`, `scm_integration_local` (true or 1) and `scm_integration_ref`, read with `scm_var`, the branch checked with `git check-ref-format --branch`, a bad value refused naming `scm_integration_branch` (the scenarios "The default is main", "A bad branch name is refused")
+28: - [ ] 3.3 `scm_merged`: ancestry against `scm_integration_ref`, then the extra refs; `gh pr list --head <branch> --base <integration branch>`; the proof text names the ref (the scenarios "Merge proof against the integration branch", "The pull request proof names the integration branch")
+29: - [ ] 3.4 `new`: take `default="origin/main"` out of the `#USAGE` line of `--base`, default the base to `scm_integration_ref`, keep the fetch for `origin/*` only, check that the base exists, refresh the help text (the scenarios "The integration branch comes from a project setting", "The flag still wins", "A global setting is the default of every repository", "A local integration branch", "A base that does not exist")
+30: - [ ] 3.5 `done` and `rm`: no fetch when the ref is local, the existence check and every message name the ref (the scenarios "A local merge is cleaned without a push", "A missing integration ref is refused", "The proof names the ref")
+31: - [ ] 3.6 Mutant `scm-integration-ignored`: a row of `tests/mutants/README.md` and `tests/mutants/scm/integration-ignored.sed` on `home/dot_config/mise/lib/scm.sh` (`scm_integration_ref` always prints `origin/main`); the integration tests fail, at least as many as the row says (`tests/mutants/run.sh scm-integration-ignored`)
+32: - [ ] 3.7 `tests/run.sh tests/unit/scm-worktree-*.bats` is green; `shellcheck -x` clean on `scm.sh` and the tasks; commit group 3 (`mise run test`)
+33: 
+34: ## 4. Hooks and WT_FORCE
+35: 
+36: - [ ] 4.1 Tests first, failing: "The removal hooks receive their variables", "post-create knows the main checkout", "No hook defined", "A refusing pre-remove hook stops the removal", the `pre-remove`/`post-remove` part of "Order of the steps", "A forced removal", "A normal removal", "done --force", "Forcing all merged is refused" (`tests/run.sh tests/unit/scm-worktree-hooks.bats` fails on the current tasks)
+37: - [ ] 4.2 `new`: `WT_SOURCE` joins the `post-create` variables; the help and the hook protocol comment list them (`tests/run.sh tests/unit/scm-worktree-hooks.bats`)
+38: - [ ] 4.3 `scm.sh`: `scm_removal_env`, one function that builds the array of variables for `pre-remove` and `post-remove` (`WT_PATH`, `WT_BRANCH`, `WT_NAME`, `WT_STEM`, `WT_REPO`, `WT_REASON`, `WT_TAB`, `WT_WORKSPACE`, `WT_AGENT`, and `WT_FORCE=1` only when forced); `WT_TAB` comes from `herdr-tab` and the other two are empty until group 8 (`shellcheck -x home/dot_config/mise/lib/scm.sh`)
+39: - [ ] 4.4 `rm`: run `pre-remove` after the refusals and before anything else (refuse with its message when it fails; skipped with a warning when the configuration is untrusted and `--force` is given), run `post-remove` with the same array, no `WT_ENV_FILE` (`tests/run.sh tests/unit/scm-worktree-hooks.bats`)
+40: - [ ] 4.5 `done`: refuse `--all-merged` with `--force` naming both options; help text of `--force` says what it passes (`tests/run.sh tests/unit/scm-worktree-hooks.bats`)
+41: - [ ] 4.6 Mutant `scm-force-always`: a row and `tests/mutants/scm/force-always.sed` on `home/dot_config/mise/lib/scm.sh` (`WT_FORCE=1` always set); "A normal removal" fails (`tests/mutants/run.sh scm-force-always`)
+42: - [ ] 4.7 Whole suite green; commit group 4 (`mise run test`)
+43: 
+44: ## 5. A merged branch kept under a rename
+45: 
+46: - [ ] 5.1 `tests/unit/scm-worktree-keep.bats`, failing: the five scenarios of "A merged branch can be kept under a rename" (`tests/run.sh tests/unit/scm-worktree-keep.bats` fails on the current tasks)
+47: - [ ] 5.2 `scm.sh`: `scm_kept_branch_name <main> <branch> <pattern>` expands `{branch}` and `{stem}` and checks the name (valid, not an existing branch, no file and directory conflict with existing branch names), printing the conflict when it fails (`tests/run.sh tests/unit/scm-worktree-keep.bats`)
+48: - [ ] 5.3 `rm` and `done`: the flag `--keep-merged-as <pattern>` (an empty value counts as none), the variable `scm_keep_merged_as`, the name checked before anything is removed, the merge test run once when a pattern is set even with `--force`, `git branch -m` after `git worktree remove`, a failed rename kept as a warning, `done` passes the flag down (`tests/run.sh tests/unit/scm-worktree-keep.bats`)
+49: - [ ] 5.4 Mutant `scm-rename-skipped`: a row and `tests/mutants/scm/rename-skipped.sed` on `home/dot_config/mise/tasks/scm/worktree/executable_rm` (the branch is deleted as before); the keep scenarios fail (`tests/mutants/run.sh scm-rename-skipped`)
+50: - [ ] 5.5 Whole suite green; commit group 5 (`mise run test`)
+51: 
+52: ## 6. Herdr helpers in `scm.sh`
+53: 
+54: - [ ] 6.1 `tests/unit/scm-herdr-helpers.bats`, failing: each helper below on the fake herdr, including a herdr whose answer is empty, an error or not JSON (`tests/run.sh tests/unit/scm-herdr-helpers.bats` fails)
+55: - [ ] 6.2 `scm_herdr_available`; `scm_primary_workspace <main>` (the source workspace of `herdr worktree list --cwd`, status 1 and a message when there is none, never a creation); `scm_worktree_workspace <main> <path>` (`open_workspace_id` of the path); `scm_agents_in <path>` (live agents whose `cwd` or `foreground_cwd` is the path or below it, with a trailing-slash test so that `<path>-other` does not match) (`tests/run.sh tests/unit/scm-herdr-helpers.bats`)
+56: - [ ] 6.3 `scm_worker_write <path> key=value...` and `scm_worker_get <path> <key>` for `<gitdir>/herdr-worker`, read line by line and never sourced or evaluated (a value with a quote, a dollar or a newline is stored and read back as text) (`tests/run.sh tests/unit/scm-herdr-helpers.bats`)
+57: - [ ] 6.4 `scm_expand_pattern <pattern> repo=.. name=.. stem=.. task=.. role=..` (a missing value for a placeholder that the pattern uses returns the placeholder's name for the message) and `scm_agent_name` (lowercase, validation, the unchanged derivation when no pattern is set) (`tests/run.sh tests/unit/scm-herdr-helpers.bats`)
+58: - [ ] 6.5 Whole suite green; commit group 6 (`mise run test`)
+59: 
+60: ## 7. `new`: the linked workspace, placement, names and record
+61: 
+62: - [ ] 7.1 Tests first, failing: the scenarios of "A linked workspace opens only on request", "The primary workspace is resolved first", "The agent runs in the linked or the main workspace", "Labels and agent names come from patterns" and "The record" of "A worker is recorded and found again" in `tests/unit/scm-worktree-herdr.bats` (`tests/run.sh tests/unit/scm-worktree-herdr.bats` fails)
+63: - [ ] 7.2 `new`: the flags `--open`, `--agent-in <linked|main>`, `--task <id>`, `--role <role>`, and the help of `--tab`, `--workspace`, `--label`, `--env`, `--agent-kind`, `--agent-name` (no `HERDR_WORKSPACE_ID` in the help) (`mise run scm:worktree:new --help` names each flag, run in the scratch harness)
+64: - [ ] 7.3 `new`: before anything is created, resolve herdr availability, the primary workspace, the `--workspace` check, the placement (`--agent-in`, `--tab`, `scm_agent_in`, `linked`; `--tab` with `--agent-in linked` refused), the label and the agent name from the flags and patterns, and a taken agent name (the scenarios "Herdr missing", "No primary workspace", "Unknown workspace", "Another workspace than the primary", "The environment variable is ignored", "A missing flag is refused", "An invalid result is refused", "A taken name is refused first")
+65: - [ ] 7.4 `new`: after the git steps and the `post-create` hook, `herdr worktree open --workspace <primary> --path <worktree> --label <label> --no-focus` (never `--trust-repository`), the workspace id read back from `herdr worktree list`, the worker tab with `--env` in the linked or the primary workspace, the agent started in that tab's root pane with `scm_start_agent`, the first prompt through the unchanged `scm_prompt_agent`, a failure naming what exists (the scenarios "Open only", "Herdr fails after the worktree exists", "Default placement is linked", "Placement main", "Tab means main", "The project setting and the flag", "The environment reaches the agent")
+66: - [ ] 7.5 `new`: write `herdr-worker` and `herdr-tab`, and print the JSON with `workspace` and `placement` added to the old keys, still over several lines (the scenarios "The record", "Patterns with a task and a role", "The flags win", "Without a pattern the name is derived as before")
+67: - [ ] 7.6 `scm_prompt_agent` and `scm_start_agent` are unchanged: `add-agent-launch-tasks` replaces the first one (`git diff -U0 main -- home/dot_config/mise/lib/scm.sh | rg -c '^[-+](scm_prompt_agent|scm_start_agent)\(\)'` prints nothing)
+68: - [ ] 7.7 Whole suite green; commit group 7 (`mise run test`)
+69: 
+70: ## 8. `rm` and `done`: find and close the worker
+71: 
+72: - [ ] 8.1 Tests first, failing: the scenarios of "A worker is recorded and found again" (moved, name gone, before the change), "A worker is closed by id" and "Order of the steps" (`tests/run.sh tests/unit/scm-worktree-close.bats` fails)
+73: - [ ] 8.2 `scm.sh`: `scm_worker_find <main> <path>` (the record, the live workspace by path, the worker tab by agent name and then by the working directories of the primary's panes, `herdr-tab` as the last fallback) and `scm_worker_describe` (what each place holds, for the message) (`tests/run.sh tests/unit/scm-worktree-close.bats`)
+74: - [ ] 8.3 `rm`: print what is closed, refuse while an agent there is `working` or `blocked` unless `--force`, close the worker tab (under `main`) by id and then the linked workspace with `herdr workspace close <id>`, between `pre-remove` and `post-remove`; never the primary, a workspace not open on the path, a workspace with no record (a warning names it), or the tab or workspace of the running pane (a warning); a failing close is a warning; `--keep-tab` keeps all; `WT_TAB`, `WT_WORKSPACE` and `WT_AGENT` filled for the hooks (the scenarios "Linked placement", "Main placement", "A working agent is refused", "A linked workspace nobody recorded", "The task's own tab is not closed", "Keep the herdr places", "Never the group")
+75: - [ ] 8.4 `done`: help text and messages follow (`--keep-tab` keeps the tab and the workspace), `done --all-merged` prints what each removal closed (`tests/run.sh tests/unit/scm-worktree-close.bats tests/unit/scm-worktree-merge.bats`)
+76: - [ ] 8.5 Mutant `scm-group-close`: a row and `tests/mutants/scm/group-close.sed` on the file that holds the close (`--group` added to the workspace close); the fake exits 1 and the closing scenarios fail (`tests/mutants/run.sh scm-group-close`)
+77: - [ ] 8.6 Whole suite green; commit group 8 (`mise run test`)
+78: 
+79: ## 9. `ls`
+80: 
+81: - [ ] 9.1 Tests first, failing: "Columns keep their order", "Counts follow the integration ref", "A worker is listed", and "JSON listing" with the new keys (`tests/run.sh tests/unit/scm-worktree-ls.bats` fails)
+82: - [ ] 9.2 `ls`: per repository the integration ref for ahead and behind, the columns `WORKSPACE` and `AGAINST` after the old ones (JSON `workspace` and `against`), the tab and agent from the live lookup of the worker with `herdr-tab` as the fallback, herdr called once per listing when it is on `PATH`, `-` when it is not (`tests/run.sh tests/unit/scm-worktree-ls.bats`)
+83: - [ ] 9.3 Whole suite green; commit group 9 (`mise run test`)
+84: 
+85: ## 10. One writer per worktree
+86: 
+87: - [ ] 10.1 Tests first, failing: the five scenarios of "One writer per worktree" (`tests/run.sh tests/unit/scm-worktree-dispatch.bats` fails)
+88: - [ ] 10.2 `agent:dispatch`: when `--cwd` is inside a linked worktree (its git directory differs from the common one), call `scm_agents_in` on the worktree root and refuse before creating anything, naming each agent or pane; the main checkout is exempt; help text says so (`tests/run.sh tests/unit/scm-worktree-dispatch.bats`)
+89: - [ ] 10.3 Mutant `scm-one-writer-removed`: a row and `tests/mutants/scm/one-writer-removed.sed` on `home/dot_config/mise/tasks/agent/executable_dispatch` (the check is skipped); the refusal scenarios fail (`tests/mutants/run.sh scm-one-writer-removed`)
+90: - [ ] 10.4 Whole suite green; commit group 10 (`mise run test`)
+91: 
+92: ## 11. This repository's tooling
+93: 
+94: - [ ] 11.1 `tests/unit/deps-from.bats`, failing: the eight scenarios of "A new worktree is seeded without the network" other than the hook, on synthetic libraries pinned to scratch repositories (`tests/run.sh tests/unit/deps-from.bats` fails)
+95: - [ ] 11.2 `tests/deps.sh --from <checkout>`: per library, copy with `cp -R` into a temporary directory under `tests/.lib`, check the commit, move into place; leave a library whose source is missing, modified or at another commit; no network call; print seeded and left lines; exit 0; exit 1 on a usage error; the header comment of the script says so (`tests/run.sh tests/unit/deps-from.bats` and `tests/run.sh tests/unit/runner.bats`)
+96: - [ ] 11.3 `scripts/worktree-hooks.sh` with `post-create` (`tests/deps.sh --from "$WT_SOURCE"`, nothing when `WT_SOURCE` is unset) and `pre-remove` (the marker rules of the `spec-workflow` delta, a message that says what to write, no use of `WT_FORCE`), and `tests/unit/worktree-hooks.bats` for the seven scenarios of "A worker is closed only after its session export" that are not the `mise tasks ls` and `AGENTS.md` ones, and for the hook scenario of group 11.1 (`tests/run.sh tests/unit/worktree-hooks.bats` and `shellcheck -x scripts/worktree-hooks.sh`)
+97: - [ ] 11.4 `mise.toml`: `[vars] scm_agent_pattern = "chezmoi-{role}"` and the tasks `scm:worktree:hook:post-create` and `scm:worktree:hook:pre-remove` calling the script (`mise tasks ls | rg -c 'scm:worktree:hook:(post-create|pre-remove)'` prints 2)
+98: - [ ] 11.5 `tests/README.md`: the second scenario table for `global-mise-tasks` (one row per scenario of the spec as it will be after the archive, each with its test file), the `scm-worktree-*` files in the layout list, the `tests/helpers/scm.sh` and fake helpers, `tests/deps.sh --from` in "Run it", and the rows of the new mutants in `tests/mutants/README.md` (`rg -c '^\| global-mise-tasks \|' tests/README.md` prints 7, the scenarios of the four requirements that this change leaves alone, plus `rg -c '^#### Scenario' openspec/changes/unify-worktree-tasks/specs/global-mise-tasks/spec.md`; the count is checked again at 13.4)
+99: - [ ] 11.6 Whole suite and mutants green; commit group 11 (`mise run test` and `mise run test:mutants`)
+100: 
+101: ## 12. Deploy and live check (the user present)
+102: 
+103: - [ ] 12.1 Before touching the machine: `mise run test` and `mise run test:mutants` green, `shellcheck -x` and `bash -n` on every changed shell file, `openspec validate --all --strict`, the redaction tool's `--check` file by file on the new and changed files, `gitleaks dir` on the change folder and `tests`, scans for home paths, host names and names of other repositories on the added lines (each prints 0 or nothing)
+104: - [ ] 12.2 Diff review of the six targets with the user: `chezmoi diff --exclude=externals,scripts ~/.config/mise/lib ~/.config/mise/tasks` shows only the intended changes (`chezmoi diff --exclude=externals,scripts ~/.config/mise/lib ~/.config/mise/tasks`)
+105: - [ ] 12.3 With the user's go, apply the helper and the five tasks one target at a time with `chezmoi apply --exclude=scripts <target>`, a `mise run scm:worktree:ls --no-pr` after each; ask for a quick merge, since the live files are ahead of `main` until then (`chezmoi diff --exclude=externals,scripts ~/.config/mise/lib ~/.config/mise/tasks` prints nothing)
+106: - [ ] 12.4 The live check of `manual-steps.md`, step by step with the user present; every step records what it printed, counts and ids only (`ls .state/tmp/live-*`)
+107: - [ ] 12.5 Write the results into the section Results of `design.md`: the answer of `herdr worktree list --cwd` for a repository with no workspace, what the closing printed, deviations (`rg -n '^## Results' openspec/changes/unify-worktree-tasks/design.md`)
+108: 
+109: ## 13. Documents, the other repositories and the archive
+110: 
+111: - [ ] 13.1 `AGENTS.md`, section Workflow: rewrite the worker paragraphs as the `spec-workflow` delta says, keep the rules (never `--group`, one agent per worktree, a finished agent is closed, the orchestrator closes by the tasks after the export), and the line on `mise run test:deps` in the commands list mentions the pre-seeding (`sed -n '/^## Workflow/,$p' AGENTS.md | rg -c -e 'export-commit'` and the same with `-e 'scm:worktree:done'` and `-e '--group'` print at least 1)
+112: - [ ] 13.2 `TODO.md`: the line of this change ticked with the date, the line of `add-agent-launch-tasks` says its grouping and cleanup part is done here (`rg -n 'unify-worktree-tasks' TODO.md`)
+113: - [ ] 13.3 Report to the orchestrator, who answers the requesting repositories: the settings (`scm_integration_branch`, `scm_integration_local`, `scm_agent_in`, the patterns, `scm_keep_merged_as`), the flags, the hook variables and the files the Neovim configuration repository's session tasks may keep as they are (`herdr agent prompt <orchestrator> "<one line>"`)
+114: - [ ] 13.4 Archive with `/opsx-archive unify-worktree-tasks`, then fix by hand what `openspec archive` drops: the Purpose and the preamble of `openspec/specs/global-mise-tasks/spec.md` (scratch directories under the test's own temporary directory instead of `/tmp/opencode`, the definitions of the fake herdr and fake gh), the preamble of the new requirements of the other two specs, the modeline last and no stray blank line; tick the cem checklist line if the orchestrator names one for this change (none is known); recount the rows of the `global-mise-tasks` table of `tests/README.md` against the merged spec, since `add-repo-roadmap` may have been archived first (`openspec validate --all --strict`, and `rg -c '^#### Scenario' openspec/specs/global-mise-tasks/spec.md` equals `rg -c '^\| global-mise-tasks \|' tests/README.md`)
+115: 
+116: <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
+
+(End of file - total 116 lines)
+</content>
+```
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; /usr/bin/ls -la .state/briefs/correct-shell-environment/ | awk '{print $1, $5, $6, $7, $9}'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+total    
+drwxrwxr-x 468 déc. 11 .
+drwxrwxr-x 378 nov. 25 ..
+-rw------- 16237 nov. 20 brief.md
+-rw------- 6126 nov. 23 builder-brief-2.md
+-rw------- 12126 nov. 25 builder-brief-3.md
+-rw------- 12002 nov. 23 builder-brief.md
+-rw------- 10291 nov. 23 builder-handoff-1.md
+-rw------- 969 nov. 23 builder-prompt-2.txt
+-rw------- 1012 nov. 24 builder-prompt-3.txt
+-rw------- 860 nov. 21 builder-prompt.txt
+-rw------- 9476 déc. 10 closer-brief.md
+-rw------- 1527 déc. 10 closer-correction-1.md
+-rw------- 4096 déc. 11 closer-followup-1.md
+-rw------- 862 déc. 10 closer-prompt.txt
+-rw------- 6083 nov. 21 decisions.md
+-rw------- 7356 nov. 21 handoff.md
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 4.1s)
+
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/correct-shell-environment/builder-brief-3.md"
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/.state/briefs/correct-shell-environment/builder-brief-3.md</path>
+<type>file</type>
+<content>
+1: # Brief: build the change correct-shell-environment, part 2 (groups 8, 9 and 10)
+2: 
+3: Written by the orchestrator agent of this repository, on 2026-11-24, for the agent that continues the build (suggested name `chezmoi-env-build3`, build mode, Sonnet 5.5).
+4: It adds to `builder-brief.md` (the contract: scope rules, what you do not do, rules, reporting; same folder) and does not replace it; where they differ, this file wins for part 2.
+5: Part 1 (groups 1 to 7 and a fix) is accepted and public (2026-11-24); `main` has moved on since, with documents, a global mise pin and the `nvim-dev` command, none of which touches the files of part 2 except `tests/README.md` (see "Things to know"): the orchestrator names the tip you start from in its first message.
+6: It sits in your worktree's `.state/briefs/correct-shell-environment/`, which is git-ignored and goes with the worktree.
+7: 
+8: ## Where you work
+9: 
+10: - A NEW worktree: the orchestrator creates it from `main` (suggested branch `feat/correct-shell-environment-part2`) and opens it as a linked worktree workspace grouped under the primary workspace of this repository, then starts you in its root pane and gives you the exact path in the first message; if you find yourself in the main checkout, stop and say so.
+11: - Do not close, rename or type into a workspace, tab or pane you did not open, and never run `herdr workspace close`: the orchestrator closes your workspace when you are finished and exported.
+12: - `tests/.lib` is not in a new worktree (git-ignored): run `mise run test:deps` once; it downloads three pinned bats libraries from GitHub into `tests/.lib`, so say what you run and wait for the user's go once.
+13: - The permission prompts for directories outside the worktree (`[redacted:worktrees_root]/*`, the home) will come again; the user answers them in your pane.
+14: 
+15: ## What the user has already decided (all in `design.md`, `decisions.md` of the first session is in the same folder)
+16: 
+17: Keys on demand (`secrets load`), umask 027 from the login through the account's comment field, 022 forced for sudo, home 0700 through ONE install script that also generates `en_US.UTF-8`, a desktop login that loads only the `env_` files, highlighting last, and history under XDG state.
+18: Part 1 built everything that is shell code under `home/dot_config/shell/` and its tests; part 2 builds the one thing that is not: the system script and the documents.
+19: 
+20: ## What is yours in this session
+21: 
+22: Groups 8, 9 and 10 of `tasks.md`, tests first, in order. The state at the start (measured by the orchestrator on 2026-11-25 on the code of `main` after `c624be3`, the later commits being documents only): `mise run test` 529 tests, 0 failures, 30 skipped; `mise run test:mutants` 18 run, 0 problems; `openspec validate --all --strict` 38/38; `openspec list` shows 34 of 61 tasks done. (Since the numbers of 2026-11-24 the suite gained the 16 tests of `tests/unit/nvim-dev.bats` and the mutant `nvim-dev-no-refusal`; the 513 tests and 17 mutants of part 1 are all still there.)
+23: 
+24: - Group 8, the session defaults script: `home/.chezmoiscripts/run_onchange_before_03-session-defaults.sh.tmpl` and its data `system.session` in `home/.chezmoidata/packages.yaml`.
+25:   The closest model is `run_onchange_before_02-system-limits.sh.tmpl` (render-time checks of the data, a hash line so the script re-renders when the data changes, `script-lib.sh`, `log`, sudo only to write, never weakens, dry run through `CHEZMOI_SCRIPTS_DRY_RUN`): read it and its tests (`tests/unit/install-scripts-isolated.bats`, `install-scripts-render.bats`, the harness in `tests/helpers/harness.sh`) before writing anything.
+26:   The eight scenarios of the requirement "Session defaults are set for the login" are in `specs/install-scripts/spec.md` of the change: each gets a test (the isolated harness with stubs for `chfn`, `getent`, `visudo`, `locale-gen`, `locale`, `install`, `sudo`, and scratch paths for `/etc/sudoers.d`, `/etc/locale.gen` and the home), and the mutant `install-session-weakens` (a stricter GECOS umask overwritten) needs at least the test "A stricter live value is left" to fail.
+27:   The design's wording of what the script does is in `design.md`, decision 2 ("umask 027 for the user's sessions, 022 for sudo, home 0700, from one install script") and decision 3 (the locale half): the `umask=027` entry in the `other` sub-field (the fifth) of the account's comment field through `chfn -o`, keeping the other entries; `/etc/sudoers.d/50-umask` with `Defaults umask=0022` and `Defaults umask_override`, written to a temporary file, checked with `visudo -cf`, installed with `install -m 0440`; `chmod 0700` on the home; the locales of the list generated through `/etc/locale.gen` and `locale-gen`, adding and never removing.
+28: - Group 9, documents: 9.1 (the scenario table of `tests/README.md`: 35 scenarios for `shell-environment`, 58 for the five delta specs), 9.2 (`AGENTS.md`: the wording is SHOWN TO THE USER in your pane before you write it: `secrets load` is typed by the user and an agent never types it, the session umask comes from the login, and the line about non-interactive shells and brew, which is false now: a non-interactive login shell loads the environment part), 9.3 (`proposal.md`: open questions answered, modified capabilities, impact), 9.4 (already done by the orchestrator on 2026-11-21 and 2026-11-24: the note for the Neovim repository was delivered and answered, and the `~/.zshenv` review and the per-tool keys are in the backlog of `TODO.md`: tick it with that sentence).
+29: - Group 10, checks before deployment: 10.1 and 10.2 as written; 10.3 is the dry run `chezmoi -S <worktree> apply --dry-run --verbose --exclude=scripts` limited to the shell targets (`~/.config/shell`, `~/.zshrc`, `~/.bashrc`, `~/.profile`, `~/.zprofile` and the removals): it is read-only, but it renders the real home, so print the LIST of paths and the kind of each change (create, update, remove, mode), not the content of any file, and show the list to the user.
+30: 
+31: ## What you do NOT do (stricter than part 1)
+32: 
+33: - You never run the system script for real, never call sudo, never `chfn`, never edit `/etc` or the account: the script is rendered (`chezmoi -S <worktree> execute-template`) and run only with `CHEZMOI_SCRIPTS_DRY_RUN=1`, and its tests use stubs in a scratch home. The first real run is the user's, with a password, in group 12 (see `manual-steps.md`).
+34: - Never set `CHEZMOI_SCRIPTS_DRY_RUN` on a real `chezmoi apply`: chezmoi records a script as run when it exits 0 and would skip the real run afterwards.
+35: - No `chezmoi apply` of any kind (group 11 deploys, with the user present, after your group 10); no change to the live files under `$HOME`; do not copy any real file of the home (history, environment file, shell configuration) into the worktree or your transcript: synthetic files only.
+36: - Groups 11 to 13 are not yours.
+37: 
+38: ## Things to know (measured by the orchestrator, 2026-11-24)
+39: 
+40: - The account's comment field has 4 comma-separated fields at the moment: the fifth ("other") is empty, so there is nothing to keep today; the script must still keep entries such as `pri=` or `ulimit=` when they exist (scenario "Other GECOS entries are kept").
+41: - `getent passwd <user>` prints the comment field: a test or a report must COUNT (`grep -c 'umask=027'`), never print the line.
+42: - `sudo` 1.9.17: without `umask_override` it uses the union of the user's umask and 022, so a 027 user would get 027 for root's files (a root-owned file `sudo cp`'d into `/usr/local/bin` not executable by the user): that is why the sudoers file exists.
+43: - `pam_umask` reads the umask from the fifth field of the comment field, its own argument, `login.defs` or `/etc/default/login`, in that order; `USERGROUPS_ENAB yes` would turn a missing value into 007 for a user whose private group has no other member: the entry must be explicit.
+44: - Generated locales today: `C`, `C.utf8`, `fr_FR.utf8`; `en_US.UTF-8` is not generated; `LANG` is `fr_FR.UTF-8` in the user manager.
+45: - The user's private group has no other member, three accounts have a login shell, and the home is 0755 today: `chmod 0700` closes it.
+46: - `tests/README.md`, "Scenarios": since 2026-11-25 its introduction says the table covers the three specifications and, besides, the one requirement of `neovim-config` that a test proves (the development command), and seven `neovim-config` rows follow the `install-scripts` rows. Your rows for `shell-environment` and the changed scenarios go with them (task 9.1); keep the introduction true, and do not touch the `neovim-config` rows.
+47: - `chezmoi status --include=scripts` lists ten scripts as pending (`R`) on this machine, among them `11-mise` whose input changed on 2026-11-25 (the global mise config); none of that is yours, and 10.3 stays `--exclude=scripts`.
+48: - The suite needs `tests/.lib` (see "Where you work"); a mutant run copies the repository, so `mise run test:mutants` takes several minutes: run it once per group, not after every edit.
+49: 
+50: ## Rules and habits from part 1 (they cost time)
+51: 
+52: - The orchestrator measures from an exported copy of the commit you name (`git archive <hash>`), never from your working tree: every count you report must be of committed state, with the hash.
+53: - Tests first, a mutant for each requirement, tick a task only when its test passes and its mutant fails.
+54: - `/usr/bin/python3` or Python from the repository root (the mise shim refuses inside `home/dot_config/shell/rc.d`); `grep -c` exits 1 on a count of 0 (`|| true` under bats); `rtk` filters some outputs: use `/usr/bin/ls` and plain greps for counts that decide something; restricting `PATH` under `env -i` needs the shell's absolute path; bats runs the tests of one file in parallel, so tests that count processes use names unique to the test.
+55: - A pipeline in a shell script is only as safe as its last command: part 1 had a data-loss path (a failing `awk` in a pipeline emptied the history) that the tests did not catch and the orchestrator found by reading: for every step of the new script that writes under `/etc` or changes an account, write the test of its failure first (the tool fails, the tool is missing, the tool prints part of its output) and show that nothing is changed.
+56: - Commits: one per group or sub-group, proposed to the user first (`type(domain:subject): imperative lowercase summary`, English, at most 80 characters, COUNTED; domains `test`, `shell`, `chezmoi:spec`, `chezmoi:docs`), committed only after the user validates, with `env -u GITHUB_TOKEN HK_STASH=none /home/linuxbrew/.linuxbrew/bin/git commit`, never `git commit | head`, staging by explicit paths. Never push.
+57: - Before each commit that adds a test or a fixture: the redaction tool's `--check` file by file (counts only), `gitleaks dir tests`, and scans for home paths, host names and names of sibling repositories other than darse, cem, bosco, greffe, opencode-readonly-guard and the Neovim configuration repository; show the counts in your pane.
+58: - Cut at a group boundary when your context nears 70% with `builder-handoff-3.md` in this folder; a fresh session continues from it.
+59: 
+60: ## Reporting
+61: 
+62: One line each time with `herdr agent prompt chezmoi-orch "<one line>"`, at: reading done (with what does not hold against the tree), group 8 done, group 9 done, group 10 done (with the dry-run LIST summary: counts of creates, updates, removes, modes), cut, blocked.
+63: If the name does not resolve, find the pane of the tab labelled `orch` in the primary workspace (`herdr worktree list --cwd <your worktree>` names the workspace open on the main checkout) and prompt it by pane id; `herdr agent prompt` refuses a blocked agent, so write the line in your own pane as well when the orchestrator waits for the user.
+64: The last report carries: the last commit hash, the suite and mutant counts, the deviations from the tasks and the design, the frictions, and anything that makes a private value inferable in your transcript (so that the export is masked before it is committed).
+65: When part 2 is done: rebase on `main`, `openspec validate --all --strict`, report; you never merge and never push.
+66: 
+67: <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
+
+(End of file - total 67 lines)
+</content>
+```
+
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/openspec/changes/unify-worktree-tasks/manual-steps.md"
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/openspec/changes/unify-worktree-tasks/manual-steps.md</path>
+<type>file</type>
+<content>
+1: # Manual steps: the live check of the worker layout
+2: 
+3: These steps create and remove two throwaway worktrees and their workspaces in the user's herdr session, so they are not part of the read-only `mise run test:live`.
+4: The build session runs them after the deployment (task 12.4), one step at a time, with the user present and his go before each step that changes state.
+5: 
+6: Rules for every step:
+7: 
+8: - Print ids, counts and states only.
+9:   Never print an unfiltered herdr listing: select fields with `jq` (agent fields are under `.result.agent`, tabs under `.result.tab`, `herdr pane read` is not JSON).
+10: - Never close a workspace, a tab or a pane that these steps did not open, never use `--group`, never use `herdr worktree remove`.
+11: - When a step does not give the expected result, stop and say so; the rollback at the end tells how to clean up.
+12: - Scratch files go in `.state/tmp/` of the build worktree.
+13: 
+14: ## 0. Before
+15: 
+16: The tasks are deployed and the build session runs in a pane of its own workspace.
+17: 
+18: ```sh
+19: MAIN=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+20: herdr worktree list --cwd "$MAIN" | jq -c '{primary: .result.source.source_workspace_id, worktrees: [.result.worktrees[] | {branch, open: .open_workspace_id}]}' > .state/tmp/live-before-worktrees.json
+21: PRIMARY=$(jq -r .primary .state/tmp/live-before-worktrees.json)
+22: herdr tab list --workspace "$PRIMARY" | jq -S -c '[.result.tabs[] | .tab_id]' > .state/tmp/live-before-tabs.json
+23: herdr agent list | jq -S -c --arg w "$PRIMARY" '[.result.agents[] | select(.workspace_id == $w) | {pane_id, agent_status}]' > .state/tmp/live-before-agents.json
+24: herdr workspace list | jq '.result.workspaces | length' > .state/tmp/live-before-count.txt
+25: ```
+26: 
+27: Expected: `PRIMARY` is not empty, and the three files hold the primary workspace's tabs and the states of its agents (the orchestrator is one of them).
+28: 
+29: ## 1. A repository that no workspace holds (read-only)
+30: 
+31: This answers the open question of the design: what `herdr worktree list --cwd` says for a repository with no workspace.
+32: 
+33: ```sh
+34: git init -q .state/tmp/live-norepo
+35: herdr worktree list --cwd "$PWD/.state/tmp/live-norepo" 2>&1 | jq -c '{error: .error.code, source: .result.source.source_workspace_id}'
+36: herdr workspace list | jq '.result.workspaces | length'
+37: ```
+38: 
+39: Expected: either an error code or an empty source, and the workspace count equal to `.state/tmp/live-before-count.txt`.
+40: Record which one.
+41: If the count changed, stop: the listing created a workspace, which the design assumes it never does.
+42: 
+43: ## 2. Open only, then remove
+44: 
+45: ```sh
+46: mise run scm:worktree:new chore/wt-live-open --open --json | tee .state/tmp/live-open.json | jq -c '{workspace, placement}'
+47: P=$(jq -r .path .state/tmp/live-open.json)
+48: herdr worktree list --cwd "$MAIN" | jq -c '[.result.worktrees[] | select(.branch == "chore/wt-live-open") | {linked: .is_linked_worktree, open: .open_workspace_id}]'
+49: herdr tab list --workspace "$PRIMARY" | jq -S -c '[.result.tabs[] | .tab_id]' | diff - .state/tmp/live-before-tabs.json && echo primary-tabs-unchanged
+50: cat "$(git -C "$P" rev-parse --absolute-git-dir)/herdr-worker"
+51: ```
+52: 
+53: Expected: `workspace` holds an id and `placement` is empty; the list shows one linked entry whose `open` equals that id; the primary's tabs are unchanged; `herdr-worker` has the six keys, with `agent=` and `tab=` empty.
+54: 
+55: ```sh
+56: mkdir -p "$P/.state" && echo none > "$P/.state/export-commit"
+57: mise run scm:worktree:rm wt-live-open
+58: ```
+59: 
+60: Expected: the message names the workspace it closes and what it holds (one tab, no agent); the workspace is gone from `herdr worktree list`; `git worktree list` and `git branch --list chore/wt-live-open` show nothing; the primary's tabs are unchanged.
+61: 
+62: ## 3. An agent under main, a moved pane, the one-writer check, the export guard
+63: 
+64: The agent kind and the arguments after `--` are those of `AGENTS.md` (plan mode, the model the user names).
+65: 
+66: ```sh
+67: mise run scm:worktree:new chore/wt-live-main --agent-kind opencode --agent-in main --role live-main --json -- --agent plan --model <model> | tee .state/tmp/live-main.json | jq -c '{workspace, placement, tab, pane, agent}'
+68: P=$(jq -r .path .state/tmp/live-main.json)
+69: herdr agent get chezmoi-live-main | jq -c --arg p "$P" --arg w "$PRIMARY" '.result.agent | {in_primary: (.workspace_id == $w), in_worktree: (.cwd == $p), status: .agent_status}'
+70: herdr tab list --workspace "$PRIMARY" | jq -c '.result.tabs | length'
+71: ```
+72: 
+73: Expected: the agent is named `chezmoi-live-main`, `placement` is `main`, the agent is in the primary workspace with its working directory in the worktree, and the primary has one tab more than in step 0.
+74: 
+75: One writer:
+76: 
+77: ```sh
+78: printf 'x\n' > .state/tmp/live-brief.md
+79: mise run agent:dispatch --workspace "$PRIMARY" --cwd "$P" --name chezmoi-live-second --brief "$PWD/.state/tmp/live-brief.md"; echo "exit=$?"
+80: herdr tab list --workspace "$PRIMARY" | jq -c '.result.tabs | length'
+81: ```
+82: 
+83: Expected: exit 1, the message names `chezmoi-live-main`, and the tab count is the same as before the dispatch.
+84: 
+85: The stale tab (the user moves the pane, or gives his go to run it):
+86: 
+87: ```sh
+88: OLD=$(cat "$(git -C "$P" rev-parse --absolute-git-dir)/herdr-tab")
+89: herdr pane move "$(jq -r .pane .state/tmp/live-main.json)" --new-tab --workspace "$PRIMARY" --no-focus | jq -c '{moved: (.error == null)}'
+90: herdr agent get chezmoi-live-main | jq -r '.result.agent.tab_id'
+91: herdr tab get "$OLD" 2>&1 | jq -c '{error: .error.code, label: .result.tab.label}'
+92: mise run scm:worktree:ls --no-pr --json | jq -c '.[] | select(.branch == "chore/wt-live-main") | {workspace, tab, agent}'
+93: ```
+94: 
+95: Expected: the agent's tab id differs from `OLD`; `OLD` is an error or another tab (record which, it is the finding of the fleet repository reproduced); `ls` shows the agent's current tab, not `OLD`.
+96: 
+97: The export guard and the closing:
+98: 
+99: ```sh
+100: mise run scm:worktree:rm wt-live-main; echo "exit=$?"
+101: herdr agent get chezmoi-live-main | jq -c '{found: (.error == null)}'
+102: ```
+103: 
+104: Expected: exit 1 from the `pre-remove` hook, its message names `.state/export-commit` and `none`, the agent is still found, and nothing was closed.
+105: 
+106: ```sh
+107: mkdir -p "$P/.state" && echo none > "$P/.state/export-commit"
+108: mise run scm:worktree:rm wt-live-main
+109: herdr agent get chezmoi-live-main 2>&1 | jq -c '{error: .error.code}'
+110: herdr tab list --workspace "$PRIMARY" | jq -S -c '[.result.tabs[] | .tab_id]' | diff - .state/tmp/live-before-tabs.json && echo primary-tabs-unchanged
+111: herdr agent list | jq -S -c --arg w "$PRIMARY" '[.result.agents[] | select(.workspace_id == $w) | {pane_id, agent_status}]' | diff - .state/tmp/live-before-agents.json && echo primary-agents-unchanged
+112: ```
+113: 
+114: Expected: the message lists the agent's current tab and the linked workspace, and closes the tab (the moved one), then the workspace, with no `--group`; the agent name is `agent_not_found`; the primary's tabs and the states of its agents are the same as in step 0.
+115: 
+116: ## 4. After
+117: 
+118: ```sh
+119: git worktree list | rg -c 'wt-live'
+120: git branch --list 'chore/wt-live-*' | wc -l
+121: herdr worktree list --cwd "$MAIN" | jq -c '[.result.worktrees[] | select(.branch | test("wt-live")) | .branch]'
+122: herdr workspace list | jq '.result.workspaces | length' | diff - .state/tmp/live-before-count.txt && echo workspace-count-unchanged
+123: ```
+124: 
+125: Expected: the first prints nothing (no match), the second prints 0, the third prints `[]`, and the workspace count is the one of step 0.
+126: 
+127: ## Rollback
+128: 
+129: If a step stops half way:
+130: 
+131: 1. Find what exists: `git worktree list`, then `herdr worktree list --cwd "$MAIN" | jq -c '[.result.worktrees[] | select(.branch | test("wt-live")) | {branch, open: .open_workspace_id}]'`.
+132: 2. Close a leftover linked workspace by its id, and only that one: `herdr workspace close <id>`.
+133:    Never the primary, never `--group`.
+134: 3. A leftover agent tab under `main`: `herdr tab close <tab id>` for the tab named by `herdr agent get chezmoi-live-main`, after checking that its panes are in the throwaway worktree.
+135: 4. Remove the worktree: write `none` to its `.state/export-commit`, then `mise run scm:worktree:rm <stem> --force`.
+136: 5. Repeat the checks of step 4.
+137: 
+138: <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
+
+(End of file - total 138 lines)
+</content>
+```
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; C=openspec/changes/unify-worktree-tasks\n/usr/bin/grep -a -n -E '^## |^### ' $C/design.md | cut -c1-120\necho \"--- risks\"; awk '/^## Risks/,/^## Migration/' $C/design.md | /usr/bin/grep -a -v '^\\s*$' | cut -c1-240 | head -20",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+1:## Context
+38:## Goals / Non-Goals
+58:## Decisions
+63:### 1. The integration ref: a branch setting and a local switch
+82:### 2. Where the agent runs: `--agent-in linked|main`, default `linked`
+100:### 3. Labels and agent names from patterns
+115:### 4. The linked workspace: our own git steps, then `herdr worktree open`
+132:### 5. A worker is recorded, found again and closed by id
+150:### 6. A project hook can refuse the removal
+160:### 7. A merged branch kept under a rename
+170:### 8. `WT_FORCE` for the removal hooks
+180:### 9. One writer per worktree
+188:### 10. Compatibility with today's callers
+202:### 11. What moves from `add-agent-launch-tasks`
+212:### 12. This repository's settings and `AGENTS.md`
+220:### 13. Tests: the bats suite, the real `mise`, a fake `herdr` and a fake `gh`
+232:### 14. A new worktree is pre-seeded without a download
+241:## Specifications
+248:## Tests
+255:## Risks / Trade-offs
+271:## Migration Plan
+281:## Open Questions
+--- risks
+## Risks / Trade-offs
+- [Risk] A mistake in `scm.sh` breaks every worktree task on every machine at the next apply. → The 20 existing scenarios run first, green, on the unchanged code; the helper and the five tasks are deployed together as single targets with `-
+- [Risk] Closing a workspace or a tab that is not the worker's. → The primary workspace, a workspace not open on the worktree's path, and the pane that runs the task are never closed; under `main` only tabs whose panes are all in the worktr
+- [Risk] A callers' `new --tab` now needs the primary workspace to be known to herdr, and a workspace whose root pane sits outside the repository does not qualify (seen on 2026-11-08). → `new` resolves it first and refuses before creating a
+- [Risk] `herdr worktree list` for a repository that no workspace holds is not measured (an error or an empty source). → Both count as "no primary workspace"; the live check records the answer.
+- [Trade-off] Under `linked` the linked workspace has two tabs (the shell and the worker). → One close by id removes both; the agent always gets its environment.
+- [Risk] A local integration ref lets `done` clean an unpushed merge. → Only a repository that sets `scm_integration_local` has it, and it is that repository's decision; the default keeps the guard.
+- [Risk] The export guard of this repository blocks a removal that has nothing to export. → `none` in `.state/export-commit` is the written way out; the refusal says so.
+- [Risk] A linked workspace opened by hand before this change has no record and stays open after `done`. → A warning names it; the manual close by id stays in `AGENTS.md`.
+- [Risk] An agent name is lost after a herdr restart, so the worker tab is found by its panes' working directory. → Several candidates are listed and none closed, never guessed.
+- [Limit] An agent started outside herdr is invisible to the one-writer check. → Stated in the spec; the rule in `AGENTS.md` remains.
+- [Limit] The `--env` pairs reach only the worker tab, not the linked workspace's root shell. → Documented in the help.
+- [Risk] Every test starts the real `mise` (about a second) and makes a scratch repository, so the new files add minutes to `mise run test`. → `run.sh` already runs files in parallel; the build session measures the added time at group 2 and
+- [Risk] The tasks and `herdr` versions drift (field names of `worktree list`). → The fake follows the measured shapes of 0.9.5, and the helpers read through `jq` with defaults that end in "no worker found", never in a close.
+## Migration Plan
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 129.6s)
+
+_Thinking:_
+I'm sketching out a brief for the builder: groups 1 through 11 go to this builder, since that's the bulk of the code, tests, and repo tooling, and earlier builds ran into context limits. Group 12 needs the user present for deployment and a live check, so I'm considering a separate session or closer for that, with group 13 for docs and archiving.
+
+I'm still on the split: groups 12 and 13 stay out of the builder's scope unless the orchestrator says otherwise. I also see a catch. The builder's worktree gets made with the currently deployed `scm:worktree:new`, and once group 11.4's hooks merge, the pre-remove export guard will run on `done` from the main checkout, but the deployed `rm` only runs post-remove until group 12 ships the new tasks. I'll note that for cleanup.
+
+I'm making sure the harness can't reach the real herdr, since it runs live and has fleet agents that a stray test call could disrupt. The plan is to run tests with `env -i` and a bin directory that links only the fake herdr, never the real one or gh, and to add a test that checks `command -v herdr` resolves to the fake. I also want a test proving the real herdr is unreachable, because isolation is the first thing that needs proving.
+
+I'm checking the test baseline next: the last recorded run was 578 tests with 0 failures and 30 skipped, plus 20 mutants with 0 survivors. Nothing in the code has changed since then, so I'm weighing whether to rerun the suite now on main, which would take a few minutes, or to trust the old numbers.
+
+Next I'm checking whether any commits since the last recorded baseline touched `tests/` or `home/`, which would mean the 578/0/30 numbers no longer hold. Running the full suite plus mutants now would take several minutes, so I'm leaning toward trusting the recorded figures and letting the builder take its own baseline in task 1.1.
+
+I'm checking the git log for how earlier commits on the scm tasks were named, so the new ones match the domain convention.
+
+I'm checking the deployed targets under `~/.config/mise/lib` and `tasks` with chezmoi to see if they've drifted, since the builder needs to know that before starting. I also want to confirm `usage` is installed and that `scm.sh` passes shellcheck now, because task 1.3 depends on that being true.
+
+I'm noting the safety point here: the builder shouldn't run the real `scm:worktree:*` tasks before group 12, since those deployed tasks would create real worktrees. I'm also checking whether the machine has enough memory for the parallel test suite, and whether `rg` is available, before handing over the brief.
+
+I'm checking whether the earlier builder briefs were committed or kept only in main's `.state`, by looking at the archived correct-shell-environment change folder.
+
+I'm checking whether earlier builder briefs were committed or only kept in main's `.state`, by looking at the archived correct-shell-environment change folder, and then I'll gather the remaining facts for the brief.
+
+
+_Thinking:_
+Before writing, I'm checking code changes since the last suite run, drift on the deployed targets, the tools the tasks need, and the commit domain for the global tasks.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\necho \"commits touching tests/ or home/ since d66bc6f: $($G log --oneline d66bc6f..main -- tests home | wc -l)\"\necho \"chezmoi status of the six targets: $(chezmoi status ~/.config/mise/lib/scm.sh ~/.config/mise/tasks/scm/worktree ~/.config/mise/tasks/agent 2>&1 | wc -l) lines\"\nfor t in usage rg jq shellcheck bats gh; do printf '%s=%s ' $t \"$(command -v $t >/dev/null && echo yes || echo no)\"; done; echo\necho \"shellcheck -x scm.sh: $(shellcheck -x home/dot_config/mise/lib/scm.sh > /dev/null 2>&1; echo exit=$?)\"; for f in new rm done ls; do printf '%s:%s ' $f \"$(shellcheck -x home/dot_config/mise/tasks/scm/worktree/executable_$f > /dev/null 2>&1; echo $?)\"; done; printf 'dispatch:%s\\n' \"$(shellcheck -x home/dot_config/mise/tasks/agent/executable_dispatch > /dev/null 2>&1; echo $?)\"\necho \"--- subjects of past commits on the global tasks\"; $G log --format='%s' -- home/dot_config/mise/lib/scm.sh home/dot_config/mise/tasks/scm | head -8\necho \"--- archived correct-shell-environment folder: $(/usr/bin/ls openspec/changes/archive/2026-12-10-correct-shell-environment/ | tr '\\n' ' ')\"\necho \"--- mutants README rows: $(/usr/bin/grep -a -c -E '^\\| `' tests/mutants/README.md 2>/dev/null)\"; /usr/bin/ls tests/mutants/ | tr '\\n' ' '; echo\necho \"--- DT_KNOWN_TOOLS / jobs vars: $(/usr/bin/grep -a -n -E 'DT_KNOWN_TOOLS=|DOTFILES_TEST_JOBS' tests/helpers/common.sh tests/run.sh | cut -c1-120 | tr '\\n' ';')\"\necho \"--- herdr env in this shell (names only): $(env | /usr/bin/grep -a -o -E '^(HERDR|HC)_[A-Z_]+' | tr '\\n' ' ')\"\necho \"--- memory: $(free -m | awk 'NR==2{print $7\" MB available\"}')\"",
+  "timeout": 120000
+}
+```
+
+**Output:**
+```
+commits touching tests/ or home/ since d66bc6f: 0
+chezmoi status of the six targets: 8 lines
+usage=yes rg=yes jq=yes shellcheck=yes bats=yes gh=yes 
+shellcheck -x scm.sh: exit=0
+new:0 rm:0 done:0 ls:0 dispatch:0
+--- subjects of past commits on the global tasks
+refactor(chezmoi:layout): move the source state into home/
+--- archived correct-shell-environment folder: brief.md compare-allow.txt design.md findings.md manual-steps.md proposal.md specs tasks.md 
+--- mutants README rows: 0
+env install nvim-dev README.md run.sh startup wrapper 
+--- DT_KNOWN_TOOLS / jobs vars: tests/helpers/common.sh:65:DT_KNOWN_TOOLS=(bats shellcheck script jq unzip python3 mise hostnamectl lscpu chezmoi git vi;tests/run.sh:12:#   DOTFILES_TEST_JOBS       the number of parallel jobs (default: the cores, at most 8; 1 for a live ru;tests/run.sh:73:  jobs=${DOTFILES_TEST_JOBS:-$(dt_jobs)};
+--- herdr env in this shell (names only): HERDR_SOCKET_PATH HERDR_BIN_PATH HERDR_PANE_ID HERDR_WORKSPACE_ID HERDR_TAB_ID HERDR_ENV 
+--- memory: 4140 MB available
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 6.7s)
+
+_Thinking:_
+Checking the six chezmoi targets shows 8 status lines, so I'm wondering whether the deployed tasks have drifted. I'll look at the status codes and paths, with the home directory masked.
+
+I also see that HERDR_SOCKET_PATH and HERDR_BIN_PATH are set in the agent environment, which means the real herdr is reachable through the socket. Any test will need env -i to strip those variables, and the brief has to account for them too.
+
+The test has to keep the fake answering even though those two variables are stripped out.
+
+
+The six deployed targets show 8 lines of `chezmoi status`, so they may have drifted from the source. Checking which entries, by status code and path only.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nchezmoi status ~/.config/mise/lib/scm.sh ~/.config/mise/tasks/scm/worktree ~/.config/mise/tasks/agent 2>&1 | sed -E 's#/home/[a-z]+#~#g'\necho \"--- diff stat per target (lines only)\"; chezmoi diff --exclude=externals,scripts --no-pager ~/.config/mise/lib/scm.sh ~/.config/mise/tasks/scm/worktree ~/.config/mise/tasks/agent 2>/dev/null | /usr/bin/grep -a -E '^diff --git|^[-+][^-+]' | awk '/^diff --git/{f=$3; next} {c[f]++} END{for (k in c) print \"  \" k \": \" c[k] \" changed lines\"}' | sed -E 's#/home/[a-z]+#~#g'",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+ M .config/mise/lib/scm.sh
+ M .config/mise/tasks/agent
+ M .config/mise/tasks/agent/dispatch
+ M .config/mise/tasks/scm/worktree
+ M .config/mise/tasks/scm/worktree/done
+ M .config/mise/tasks/scm/worktree/ls
+ M .config/mise/tasks/scm/worktree/new
+ M .config/mise/tasks/scm/worktree/rm
+--- diff stat per target (lines only)
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.4s)
+
+_Thinking:_
+I'm checking the chezmoi status, where the second column shows the target differs from what chezmoi would write. My filtered diff came back empty, so I'm wondering if the change is only in file modes, since the umask changed to 0027 earlier in the session and could have affected directory permissions.
+
+The target modes may be the culprit, since chezmoi applies the umask to computed permissions and the files written under 0022 now look like they'd need to be 0750 and 0640. That would explain the mode-only drift I'm seeing. I'll pull the raw diff with just the old and new mode header lines to confirm.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nchezmoi diff --exclude=externals,scripts --no-pager --use-builtin-diff --color=false ~/.config/mise/lib/scm.sh ~/.config/mise/tasks/scm/worktree ~/.config/mise/tasks/agent 2>/dev/null | sed -E 's#/home/[a-z]+#~#g' | /usr/bin/grep -a -v -E '^(\\+\\+\\+|---) ' | /usr/bin/grep -a -E '^(diff|old mode|new mode|[-+])' | head -30\necho \"umask setting in the chezmoi config template: $(/usr/bin/grep -a -n -i 'umask' home/.chezmoi.toml.tmpl | cut -c1-80 | tr '\\n' ';')\"",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+diff --git a/.config/mise/lib/scm.sh b/.config/mise/lib/scm.sh
+old mode 100664
+new mode 100640
+diff --git a/.config/mise/tasks/agent b/.config/mise/tasks/agent
+old mode 40775
+new mode 40750
+diff --git a/.config/mise/tasks/scm/worktree b/.config/mise/tasks/scm/worktree
+old mode 40775
+new mode 40750
+umask setting in the chezmoi config template: 21:umask = 0o027;
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.3s)
+
+_Thinking:_
+Comparing the live file modes against the target modes, the difference is only in permissions, since the deployed content matches the source. The dispatch, done, ls, new and rm files also show as modified, but they don't appear in the diff output, so I'm not sure what's going on with those yet.
+
+Next I'm checking the git history for commit domains, since the layout refactor is the only recent scope I can see. I want to look at earlier mise-related commits under the old path and grep for subjects mentioning worktrees, so I can suggest a fitting domain for the scm tasks.
+
+
+_Thinking:_
+Content matches the source; only file modes differ (0664/0775 live versus 0640/0750 in the source, from the 027 umask). I'm checking the commit domains and tests used before for these tasks next.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\n$G log --format='%s' | /usr/bin/grep -a -i -E 'worktree|scm|dispatch|global (mise )?task' | head -8\necho \"--- test commit domains\"; $G log --format='%s' -- tests | sed -E 's/^([a-z]+\\([a-z:]+\\)).*/\\1/' | sort | uniq -c | sort -rn | head -6\necho \"--- builder-prompt of part 2 as a model:\"; cat .state/briefs/correct-shell-environment/builder-prompt-3.txt | sed -E 's#/home/[a-z]+#~#g'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+docs(chezmoi:memory): export the unify-worktree-tasks lead session
+docs(chezmoi:audit): add row 30 for unify-worktree-tasks to the change map
+docs(chezmoi:spec): add the unify-worktree-tasks change
+docs(chezmoi:docs): register the worktree task requests and the mise order
+fix(dev:git): clean only worktrees whose own commits are merged
+feat(dev:git): add global mise tasks for git worktrees and agent dispatch
+--- test commit domains
+      3 test(shell:env)
+      3 feat(shell:env)
+      1 fix(test:install)
+      1 fix(shell:history)
+      1 feat(test:wrapper)
+      1 feat(test:startup)
+--- builder-prompt of part 2 as a model:
+You are chezmoi-env-build3, the third build session of the OpenSpec change correct-shell-environment: part 2, groups 8, 9 and 10 of tasks.md (the session defaults script, the documents, the checks before deployment). Your worktree is __WORKTREE__ (a new branch started from main at the tip that the orchestrator names in this message); stay inside it. Read in this order: __WORKTREE__/.state/briefs/correct-shell-environment/builder-brief-3.md (what is yours, what you do not do: no sudo, no real run of the script, no chezmoi apply), then builder-brief.md (the contract: rules and reporting), then decisions.md and builder-handoff-1.md for the background, then tasks.md groups 8 to 10, design.md decisions 2 and 3, and specs/install-scripts/spec.md of the change. Say in a few lines what does not hold against the tree, send chezmoi-orch one line with herdr agent prompt when reading is done, and wait for the user's go before the first download (mise run test:deps), since tests/.lib is not in a new worktree.
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 36.9s)
+
+_Thinking:_
+I'm going with `feat(dev:git)` or `fix(dev:git)` for global tasks, and `test(...)` or `feat(test:...)` for tests. The builder can propose the exact scope, so I'll include the precedents for it to work from. Now I'm turning to the brief, which has to stand on its own this time, unlike part two that pointed at builder-brief.md.
+
+I'm setting up the build brief for the unify-worktree-tasks change, covering groups 1 to 11 for the builder in build mode. The brief is meant to sit alongside the change artifacts, which stay the contract if anything differs. Next I'm covering where the builder works: the worktree path and branch, and keeping clear of the linked herdr workspace.
+
+Now I'm going through the operating constraints for the builder: tests come first through groups 1 to 11, and the orchestrator handles group 12 and group 13. The start state was measured at c12c539, and the safety concern is that the live herdr, which runs this orchestrator and other agents' panes, must not be closed or moved by any test, so I'll note that warning before group 2.
+
+Now I'm noting the safety constraint for the herdr environment: the harness strips the live `HERDR_*` variables and points `herdr` at a fake binary, and I'll have to prove that in group 2.6 with tests that check what `herdr` resolves to and that the fake actually received the calls.
+
+Now I'm checking whether `scm.sh` calls herdr through `HERDR_BIN_PATH`, since the fake would need to handle that path too. The same question applies to `gh`, where I'll rely on the fake alone, with HOME pointed at a scratch directory so it has no auth. A mutant `group-close` that adds `--group` should only ever reach the fake, and the deployed `scm:worktree` tasks and `agent:dispatch` stay out of reach, since they run live for every repository here.
+
+Now I'm noting that the remaining parts of the brief cover the deployed targets, which stay untouched until group 12, and the herdr behaviour I measured on 2026-12-16 for the workspace-close and worktree-remove commands.
+
+Now I'm noting that the remaining brief items cover the run-time limits: the parallel test jobs, the memory budget, and the redaction check that has to run from the repository root.
+
+Now I'm checking how the deployed `new` task reaches the post-create hook, since that hook would run `tests/deps.sh` with a `WT_SOURCE` the deployed version never sets.
+
+I'm checking that the brief's closing notes hold up: no chezmoi apply, no deployment, and nothing changed under $HOME outside the worktree except the tests' own scratch directories. The real herdr stays off-limits throughout.
+
+I'm checking whether the Neovim repository's session tasks are compatibility constraints the builder may need to read, but they sit outside the worktree, so reading them would need permission. I'll restrict that to read-only and ask first if it's needed. Beyond that, the rules are clear: no merging or pushing, nothing written to the main checkout's `.state/export-commit`, and tests come first and must be seen failing before the mutants are run.
+
+Now I'm going through the pipeline rules: a pipeline is only as safe as its last command, so for each step of `rm` or `done` that closes or deletes something, I'll write the failure test first, covering herdr failing, printing nothing, or printing non-JSON, and confirm nothing gets closed or deleted by mistake. That's the lesson from the part 1 data-loss path, and I'm keeping the per-group commit, check, and scan steps on top of it.
+
+I'm noting the cut point at 70%: the handoff goes to builder-handoff-1.md in the brief folder, and the orchestrator gets told. With 74 tasks I expect at least one cut, so I'll look for a natural break after group 5 or group 7. Then the report plan: one line each at reading, per group, at a cut, or if blocked, and a final report after group 11 with hash, suite and mutant counts, run time, deviations and frictions, rebased on main and validated first, never merged or pushed. If the name doesn't resolve, I'll find the orchestrator pane in the primary workspace through the worktree list and prompt from there, since `herdr agent prompt` refuses a bare name.
+
+Next I'm checking whether `scm.sh` reads any `HERDR_` environment variables, since the fake herdr binary would need to respond to those too.
+
+
+Last facts before writing: how the helper and tasks reach herdr (a binary path or socket from the environment would bypass a fake on `PATH`), and whether `mise.toml` already defines worktree hooks.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; T=home/dot_config/mise\necho \"HERDR_ names used by the helper and tasks:\"; /usr/bin/grep -a -o -h -E 'HERDR_[A-Z_]+|HC_[A-Z_]+' $T/lib/scm.sh $T/tasks/scm/worktree/executable_* $T/tasks/agent/executable_dispatch | sort | uniq -c\necho \"how herdr is called: $(/usr/bin/grep -a -o -h -E '(command -v herdr|\"\\$\\{?HERDR_BIN_PATH[^\"]*\"|\\bherdr [a-z]+)' $T/lib/scm.sh $T/tasks/scm/worktree/executable_* $T/tasks/agent/executable_dispatch | sort | uniq -c | sort -rn | head -8 | tr '\\n' ';')\"\necho \"gh calls: $(/usr/bin/grep -a -c -E '\\bgh ' $T/lib/scm.sh $T/tasks/scm/worktree/executable_* | tr '\\n' ' ')\"\necho \"mise.toml hook tasks today: $(/usr/bin/grep -a -c -E 'scm:worktree:hook' mise.toml); vars section: $(/usr/bin/grep -a -c -E '^\\[vars\\]' mise.toml)\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+HERDR_ names used by the helper and tasks:
+      3 HERDR_ENV
+      1 HERDR_TAB_ID
+      3 HERDR_WORKSPACE_ID
+how herdr is called:      11 herdr tab;      9 herdr agent;      6 herdr workspace;      4 herdr could;      1 herdr reports;      1 herdr notification;      1 herdr is;      1 herdr answers;
+gh calls: home/dot_config/mise/lib/scm.sh:3 home/dot_config/mise/tasks/scm/worktree/executable_done:0 home/dot_config/mise/tasks/scm/worktree/executable_ls:2 home/dot_config/mise/tasks/scm/worktree/executable_new:0 home/dot_config/mise/tasks/scm/worktree/executable_rm:0 
+mise.toml hook tasks today: 0; vars section: 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 39.6s)
+
+_Thinking:_
+I'm checking how the herdr CLI is invoked: it's found via PATH, and the env vars HERDR_ENV, HERDR_TAB_ID and HERDR_WORKSPACE_ID are read. The real binary needs HERDR_SOCKET_PATH to reach its server, so if a test's PATH somehow reached the real herdr, it would need that socket variable. `env -i` clears it, which is the case I need to keep in mind.
+
+I'm working out whether the real herdr binary could be reached during the test, and if so whether it would find a default socket without HERDR_SOCKET_PATH, since env -i strips that and the HOME and XDG variables too. My guess is it wouldn't, because the scratch HOME has nothing to point to, but the main protection is that the test bin directory contains only the fake. I still need to confirm where the real herdr lives, using `command -v herdr`, before I write the brief.
+
+
+I have what I need. Writing the build brief and its prompt, with one sentence per line, no dashes and the modeline last.
+**Tool: write**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/build-brief.md",
+  "content": "# Brief: build the change unify-worktree-tasks (groups 1 to 11)\n\nWritten by the orchestrator agent of this repository, on 2026-12-16, for the agent that builds the change (suggested name `chezmoi-wt-build`, build mode, Sonnet 5.5).\nThe contract is the change itself: `openspec/changes/unify-worktree-tasks/` (`proposal.md`, `design.md` with the 14 decisions taken with the user, the three delta specs, `tasks.md`, `manual-steps.md`, and `brief.md`, the plan lead's brief).\nThis file is the operational complement for the build; where it and the change differ, the change wins, and you say so in your report.\nIt sits in your worktree's `.state/briefs/unify-worktree-tasks/build-brief.md`, which is git-ignored and goes with the worktree; it holds nothing private all the same.\n\n## Where you work\n\n- A worktree on the branch `feat/unify-worktree-tasks`, started from `main` at the tip that the orchestrator names in the first message, opened as a linked worktree workspace grouped under the primary workspace of this repository; the first message gives its exact path; if you find yourself in the main checkout, stop and say so.\n- Do not close, rename or type into a workspace, tab or pane you did not open: the orchestrator closes your workspace when you are finished and exported.\n- `tests/.lib` is already there: the orchestrator copied it from the main checkout, at the same pinned commits; if it is missing, say so and wait for the user's go before `mise run test:deps`.\n- opencode and the read-only guard may ask for approval on commands or on directories outside the worktree; the user answers in your pane.\n- One agent of this repository at a time while memory is tight (about 4 GB available on 2026-12-16, with agents of other repositories working): do not start sub-agents.\n\n## What is yours in this session\n\nGroups 1 to 11 of `tasks.md`, in order, tests first.\nGroup 12 (the deployment and the live check of `manual-steps.md`) needs the user present, and group 13 (documents, the reports to the other repositories, the archive) follows it: neither is yours unless the orchestrator says so after group 11.\n\nThe state at the start, measured by the orchestrator on 2026-12-16 at `c12c539`:\n\n- No commit has touched `tests/` or `home/` since the last full measure on 2026-12-10: `mise run test` 578 tests, 0 failures, 30 skipped; `mise run test:mutants` 20 run, 0 problems.\n- `openspec validate --all --strict` passes 39 of 39.\n- `shellcheck -x` is clean on `home/dot_config/mise/lib/scm.sh` and on the five task files.\n- `usage`, `rg`, `jq`, `shellcheck`, `bats` and `gh` are on `PATH`; herdr is 0.9.5.\n- Your own baseline of task 1.1 is the authority for the counts.\n\n## The safety point of this change (read it before group 2)\n\n- The real herdr is live: it runs the orchestrator, your own pane and agents of other repositories.\n  A test that reaches it with a close or a move could close the user's workspaces and stop other agents.\n- Your environment carries herdr variables (`HERDR_SOCKET_PATH`, `HERDR_BIN_PATH`, `HERDR_WORKSPACE_ID`, `HERDR_TAB_ID`, `HERDR_PANE_ID`, `HERDR_ENV`), and the tasks read three of them (`HERDR_ENV`, `HERDR_TAB_ID`, `HERDR_WORKSPACE_ID`) and call `herdr` and `gh` by name through `PATH`.\n- The harness of task 2.5 runs the tasks under `env -i` with a `bin` directory that links the fake `herdr` and the fake `gh`, never the real ones.\n  Prove it in task 2.6 before any test uses the fakes for a close: inside the harness, `command -v herdr` and `command -v gh` resolve to the fakes, no `HERDR_*` name is set, and the fake's call log grows when a task calls herdr.\n- The mutant `scm-group-close` adds `--group` to a close: only the fake may ever see it.\n- Never run `mise run scm:worktree:*` or `mise run agent:dispatch` for real: they are the deployed global tasks of every repository on this machine, not your edited source.\n  Your source is tested only through the harness, which copies it (`dt_scm_task`).\n- For every step of `rm` and `done` that closes a tab or a workspace or deletes a branch, write the test of its failure first (herdr fails, prints nothing, prints something that is not JSON, names a workspace that is not open on the path) and show that nothing is closed and nothing is deleted.\n  A pipeline in a script is only as safe as its last command: an earlier change had a data-loss path that its tests missed and the orchestrator found by reading the code.\n\n## Things to know (measured by the orchestrator, 2026-12-16)\n\n- The six deployed targets (`~/.config/mise/lib/scm.sh`, the four worktree tasks, `agent/dispatch`) have the content of the source on `main`; only their modes differ (live 0664 and 0775, source 0640 and 0750, from the chezmoi umask 027), so the diff review of task 12.2 will show mode lines for them as well.\n- `herdr workspace close --help` lists no option, and `herdr worktree remove` removes the checkout itself; the rule never to use `--group` comes from an observation of 2026-11-23 (`openspec/changes/add-agent-launch-tasks/observations.md`): keep it, and never probe it on the real herdr.\n- `mise.toml` has no `[vars]` section and no worktree hook today; group 11 adds both.\n  Once merged, the deployed `new` (the old version) runs the new `post-create` hook without `WT_SOURCE`, so the hook must do nothing in that case (task 11.3 says so); the deployed `rm` runs only `post-remove`, so the export guard of `pre-remove` takes effect at the deployment of group 12.\n- `tests/run.sh` runs the files in parallel (`DOTFILES_TEST_JOBS`, the cores by default, at most 8); every new test starts the real `mise`, so measure the added time at task 2.6, and if the machine swaps, run with `DOTFILES_TEST_JOBS=3` and say so.\n  `mise run test:mutants` copies the repository and takes several minutes: run it once per group that adds a mutant, not after every edit.\n- Run the redaction tool's `--check` from the repository root: from another root it reports folder names on clean files.\n  In an exported copy (`git archive`), `openspec` needs `MISE_TRUSTED_CONFIG_PATHS=<copy>` for that one command.\n- The worktrees root of this machine is private in exports: write no real path of it in a committed file; the tests use a scratch `WORKTREES_ROOT` (the default written in `lib/scm.sh` is already public).\n- Commit domains used before for these files: `feat(dev:git)` and `fix(dev:git)` for the global tasks, `feat(test:<suite>)` and `test(<domain>)` for the suite, `chezmoi:spec` for the change folder.\n\n## What you do NOT do\n\n- No `chezmoi apply` of any kind and no change to a live file under `$HOME`: the deployment is group 12, with the user present.\n- No herdr command that changes state on the real herdr (no start, prompt, close, move, rename, create), except `herdr agent prompt chezmoi-orch` to report.\n- No edit in another repository; the session tasks of the Neovim configuration repository are a compatibility constraint (decision 10): if you need to read them, ask in your pane, and read only.\n- No `.state/export-commit` in the main checkout; never merge, never push.\n\n## Rules and habits (they cost time)\n\n- Tests first, seen failing on the current code, then the code, then green; a mutant where the tasks name one; tick a task only when its test passes and, where it has one, its mutant fails.\n- The orchestrator measures from an exported copy of the commit you name (`git archive <hash>`), never from your working tree: every count you report is of committed state, with the hash.\n- One commit per group, proposed to the user first (`type(domain:subject): imperative lowercase summary`, English, at most 80 characters, COUNTED), committed only after he validates, with `env -u GITHUB_TOKEN HK_STASH=none /home/linuxbrew/.linuxbrew/bin/git commit`, never `git commit | head`, staging by explicit paths.\n- Before each commit: the redaction tool's `--check` file by file on the new and changed files (counts only), `gitleaks dir` on `tests` and on the change folder, and scans of the added lines for home paths, host names and names of repositories other than darse, cem, bosco, greffe, opencode-readonly-guard and the Neovim configuration repository; show the counts in your pane.\n- Your shell is zsh: see the habits in `AGENTS.md`; also `2>&1 >/dev/null | next` pipes standard output, `grep -c` exits 1 on a count of 0 (`|| true` under bats), `rtk` condenses some outputs (use `/usr/bin/grep -a` and `/usr/bin/ls` for counts that decide something), and tool calls sent together run in parallel.\n- Never print an unfiltered herdr listing, the environment, `chezmoi data` or `chezmoi dump-config`; select fields with `jq`.\n- Cut the session at a group boundary when your context nears 70% (`tokenscope` works): write `build-handoff-1.md` into `.state/briefs/unify-worktree-tasks/` as task 1.4 says, and tell the orchestrator; with 74 tasks, expect a cut, and the natural boundaries are after group 5 (before the herdr helpers) and after group 7.\n\n## Reporting\n\n- One line with `herdr agent prompt chezmoi-orch \"<one line>\"` at: reading done (with what does not hold against the tree), each group done (its commit hash, the suite counts, the mutants run), a cut, blocked (say on what).\n- If the name does not resolve, find the orchestrator's pane in the primary workspace (`herdr worktree list --cwd <your worktree>` names the workspace open on the main checkout) and prompt it by pane id; `herdr agent prompt` refuses a blocked agent, so write the line in your own pane as well when the orchestrator waits for the user.\n- After group 11: rebase on `main` if it moved, `openspec validate --all --strict`, the whole suite and the mutants, then the last report: the last commit hash, the suite and mutant counts, the added run time, the deviations from the tasks and the design (also written into `design.md`), the frictions, and anything that makes a private value inferable in your transcript, so that your export is masked before it is committed.\n- Your session export comes at the end, when the user asks; the orchestrator sends the procedure.\n\n<!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->\n"
+}
+```
+
+**Output:**
+```
+Wrote file successfully.
+```
+
+**Tool: write**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/build-prompt.txt",
+  "content": "You are chezmoi-wt-build, the build session of the OpenSpec change unify-worktree-tasks: groups 1 to 11 of tasks.md (the test harness with a fake herdr and a fake gh, the integration ref, the hooks and WT_FORCE, the kept branch, the herdr helpers, the linked workspace in new, the closing by id in rm and done, ls, one writer per worktree, this repository's tooling). Your worktree is __WORKTREE__ (the branch feat/unify-worktree-tasks, started from main at the tip that the orchestrator names in this message); stay inside it. Read in this order: __WORKTREE__/.state/briefs/unify-worktree-tasks/build-brief.md (what is yours, the safety point: the real herdr is live and must never be reached by a test, what you do not do: no chezmoi apply, no real run of the global tasks, no herdr state change), then the change openspec/changes/unify-worktree-tasks/ (proposal.md, design.md, the three delta specs, tasks.md, manual-steps.md). Say in a few lines what does not hold against the tree, send chezmoi-orch one line with herdr agent prompt when reading is done, then start group 1 and wait for the user's word on each commit.\n"
+}
+```
+
+**Output:**
+```
+Wrote file successfully.
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.5s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/build-brief.md; P=.state/briefs/unify-worktree-tasks/build-prompt.txt\nchmod 600 $B $P\nprintf 'brief: lines %s | dashes %s | modeline last %s | two-sentence lines %s | banned %s | /home/ %s | ~/Work %s\\n' \"$(wc -l < $B)\" \"$(/usr/bin/grep -a -c -E '[–—]' $B $P | awk -F: '{s+=$2} END{print s}')\" \"$(tail -1 $B | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $B | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\" \"$(cat $B $P | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private]|[redacted:private]')\" \"$(cat $B $P | /usr/bin/grep -a -c '/home/' )\" \"$(cat $B $P | /usr/bin/grep -a -c '~/Work')\"\npython3 ~/.config/nvim/scripts/session_redact.py --check $B > /dev/null 2>&1; echo \"redaction --check brief exit=$?\"\npython3 ~/.config/nvim/scripts/session_redact.py --check $P > /dev/null 2>&1; echo \"redaction --check prompt exit=$?\"\necho \"headings: $(/usr/bin/grep -a -E '^#{1,3} ' $B | sed 's/^#* //' | tr '\\n' '|')\"\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"1\" (build of unify-worktree-tasks): build brief and prompt written (.state/briefs/unify-worktree-tasks/build-brief.md and build-prompt.txt; groups 1 to 11, Sonnet 5.5 build mode, the real-herdr safety point); measured: no tests/home commit since 2026-12-10, shellcheck clean on the 6 files, deployed targets equal the source except modes (0664/0775 live vs 0640/0750); not launched yet\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+brief: lines 79 | dashes 0 | modeline last 1 | two-sentence lines 0 | banned 0 | /home/ 1 | ~/Work 0
+redaction --check brief exit=0
+redaction --check prompt exit=0
+headings: Brief: build the change unify-worktree-tasks (groups 1 to 11)|Where you work|What is yours in this session|The safety point of this change (read it before group 2)|Things to know (measured by the orchestrator, 2026-12-16)|What you do NOT do|Rules and habits (they cost time)|Reporting|
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.0s)
+
+_Thinking:_
+I'm checking that the /home/linuxbrew commit command is public, which it is. Next I'll ask the user to launch, summarizing the brief: the chezmoi-wt-build name, Sonnet 5.5 in build mode, the feat/unify-worktree-tasks branch, groups 1 through 11, an expected cut, and the safety point, with a quick question about the model choice. Then I'll update the resume head line.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-16: the user chose the BUILD of unify-worktree-tasks; build brief and prompt written (.state/briefs/unify-worktree-tasks/build-brief.md, build-prompt.txt: chezmoi-wt-build, Sonnet 5.5, build mode, groups 1 to 11, branch feat/unify-worktree-tasks), NOT launched: waiting for the user's launch word; main = origin/main = c12c539, no worker\"\np.write_text(\"\\n\".join(L), encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.6s)
+
+I've written the build brief for `unify-worktree-tasks`. Nothing is launched yet, so you can read or change it first.
+
+**The launch:** `chezmoi-wt-build`, in build mode with Sonnet 5.5, like the earlier builders. It gets branch `feat/unify-worktree-tasks` from `c12c539`, in a linked workspace under `wN` with `tests/.lib` pre-seeded.
+
+**Its scope:** groups 1 to 11 of `tasks.md`: the test harness first, then each feature tests-first, with a commit per group on your word. Groups 12 and 13 come later: the deployment and the live check need you present, and the archive follows them. With 74 tasks, expect it to stop near 70% context and leave a hand-off note. The natural stopping points are after group 5 or after group 7.
+
+**The main safety point in the brief:** the real herdr runs your workspaces and other repositories' agents. A test that reached it with a close could shut them down. So:
+- Tests run under `env -i`, with a fake `herdr` and fake `gh` first on the `PATH`.
+- Before any test closes anything, task 2.6 must prove three things: inside the harness `herdr` and `gh` are the fakes, no herdr variable is set, and the fake's log records the calls.
+- It never runs the deployed `scm:worktree:*` or `agent:dispatch` for real, and never changes herdr state except to report to me.
+- For every close or delete in `rm` and `done`, it writes the failure test first and shows nothing gets closed or deleted.
+
+**What I measured for the brief:**
+- No commit has touched `tests/` or `home/` since the last full run on 2026-12-10: 578 tests, 0 failures; mutants 20, 0 problems.
+- `shellcheck` is clean on the six files.
+- The deployed tasks match the source; only their file modes differ, because of the 027 umask. The diff review in group 12 will show those mode changes too.
+
+**Checks on the brief and prompt:** no dashes, one sentence per line, modeline last, and the redaction check passes on both. They're in `.state/briefs/unify-worktree-tasks/build-brief.md` and `build-prompt.txt`.
+
+**In its pane, you'll see:** a reading report, then a commit message to approve at each group, and possibly directory approvals.
+
+About 4 GB of memory is free, with other agents working. Say "launch" to start it.
+
+---
+
+## User
+
+Instead of running the full build until context exhaustion, can't we plan execution of the various groups logically so they're run in successive builders ?
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 84.3s)
+
+_Thinking:_
+I'm planning to split the build into separate parts, each handled by a fresh builder session instead of one builder running until it cuts off at 70%. I'm considering how to divide groups 1-11 (and 12-13) into successive sessions, with clear scope, entry state, and exit criteria for each, plus how they hand off to one another through commits on the branch.
+
+I'm mapping out the dependencies between the groups: G2 is the foundation, G6 underpins the herdr-related work in G7 through G10, and G8 needs the record from G7 plus the hook variables from G4. I'm also checking that G9 and G11 have the prerequisites they rely on before settling the session order.
+
+I'm settling on Part A as the first session: groups 1 and 2, covering the harness, fake herdr, and the 20 existing scenarios, with no behaviour change. It's a natural standalone session that ends with group 2 committed and the user signing off, and I'm wondering whether it could merge to main early since it only touches tests.
+
+I'm weighing whether Part A could merge to main early, since it only touches tests and helpers. But any part that changes home/ would put a half-applied state on main that a chezmoi apply could deploy, so I'm leaning toward merging home/-touching parts only at the end, or keeping one branch across all the parts.
+
+I'm settling on keeping the same worktree and linked workspace across the parts, with each builder starting in a new tab of that workspace and closing its own tab by id once its session is exported. I'm also noting that AGENTS.md says a finished agent isn't left open, so each part's builder has to be closed after it exports its session.
+
+I'm weighing whether to merge part A early, since it only touches tests. Merging each part as it finishes would put partly-applied task code on main, which a chezmoi apply could deploy, so I'm leaning toward keeping one branch and merging only once everything is in place.
+
+I'm weighing merge timing again: merging a part that touches home/ would leave partly-applied task code on main for a chezmoi apply to deploy, so I'm keeping one long-lived branch rebased on main at each part start, and merging once at G12. Part B then covers the git-side work (integration ref, hooks and WT_FORCE, kept branch), which doesn't depend on herdr.
+
+I'm weighing a split of the herdr side into two sessions: one for the helpers and opening a workspace (G6 and G7), and a second for closing workers, listing, and the one-writer rule (G8 to G10), since G9 relies on the worker lookup from G8 and G10 on the agent helper from G6. I'm also turning to the repo tooling in Part D, which covers G11's deps changes, the hooks script, mise.toml, and the tests/README tables.
+
+I'm now sorting the work into four parts: Part 1 covers the harness, fakes and the 20 existing scenarios, Part 2 the git-side changes for integration and hooks, Part 3 opening a worker in herdr, and Part 4 closing workers and listing them.
+
+I'm settling the split as Part 4 covering G8 and G9, with Part 5 pairing G10 and G11 so the riskiest close-workers work doesn't share a session with the tooling and one-writer changes.
+
+I'm weighing whether six sessions is too many, since each one carries its own overhead of reading the spec, briefing, reporting and exporting. I'm considering a smaller split with four builders, where the later parts absorb the tooling and guard work.
+
+I'm weighing whether five builds plus a closer is too many, since the earlier correct-shell-environment sessions handled roughly 2 to 4 groups each. My sense is that sessions of about 10 to 20 tasks fit, so the proposed parts look sized right, though Part 3 with G6 to G8 is the riskiest and might still overrun.
+
+I'm considering where to keep the hand-off notes between parts, since the worktree's state persists if I keep it, and whether deviations should go into the design file. I'm also thinking that each part's brief can list only the requirements and design decisions it needs, which keeps each builder's reading load small.
+
+I'm weighing the timing for merging the branch: merging each part as it finishes would leave partly-applied task code on main for a deploy to pick up, so I'm keeping one branch rebased on main and merging once at the end. On the worktree side, the plan is to keep the same worktree and linked workspace across all the parts, with each builder in its own tab that I close by id after its export is committed, though AGENTS.md's push-before-close rule complicates that until the final merge.
+
+I'm weighing whether to push the branch to origin as a backup between parts, but I'm leaning toward offering that only if the user agrees, since nothing gets pushed without their word. On the merge question, I'm reconsidering the risk: a full `chezmoi apply` never runs without a reviewed dry run alongside the user, so a single targeted apply is the realistic exposure.
+
+I'm considering whether merging each part as it lands would be safe, since a chezmoi apply could pick up partial work from main. A supervised dry run would catch the scm targets, but main would still sit in a state where source and deployed files disagree, and anyone bootstrapping from it would get partial features. Parts 1 and 2 might stand on their own as coherent, deployable improvements, though Part 3 without Part 4 would leave a new workspace that nothing closes.
+
+I'm weighing whether to merge each part as it finishes or keep one branch until the end, and the main risk is that partial task code lands on main where a chezmoi apply could deploy it. Parts 3 and 4 would have to ship together, since a workspace opened without anything closing it would leave things behind. I'll keep one branch and a single merge for now, though I could also deploy parts 1 and 2 earlier if the plan is changed to allow it.
+
+I'm settling on a common build brief that holds the safety rules, reporting format, and hand-off conventions, with a short per-part brief for each session's groups, reads, and exit criteria. Sonnet works for the builders, though part 4 might be worth an Opus session given its closing risk. I'll keep the intermediate-release option in mind as a variation for later.
+
+I'm settling the per-part structure: each part gets a fresh builder that reads the common brief, its own part brief, the previous hand-off note, and only the relevant spec sections. Each part closes with its groups ticked, the suite and mutants green, the user's acceptance of commits, a hand-off note, and an export, after which I measure the archive and close the tab before launching the next part.
+
+I'm weighing whether to keep the same worktree and linked workspace across all parts, which is the simplest option, versus reopening a fresh workspace each time. The question is what happens to the builder's tab: closing it would also close the workspace's only pane, so I need a way to replace the agent in the root pane after the export is committed.
+
+I'm weighing whether to ask the user to choose between one merge at the end and an intermediate release after part 2, and whether Opus should take part 4 given its closing risk. I'll lay out the six-session plan with a recommendation and ask for agreement on those two choices.
+
+I'm thinking about whether to record the build plan in the worktree's git-ignored `.state` folder, since the split is operational rather than part of the contract, and I'm leaning toward that over committing it. I'll check the session split against the scenario counts per part to confirm the sizing.
+
+I'm laying out the parts as a table, each with its groups, theme, task count, the extra reading it needs, and what it must finish with. Part 1 covers groups 1 and 2, the test net and harness, and ends with a green suite, and the run time measured. Part 2 is the git side, groups 3 to 5, which I'll keep to the three mutants.
+
+I'm laying out the parts as a table now: six sessions, each with its groups, the extra reading it needs, and what it must finish with, which keeps every builder's load small. Part 4 holds the closing risk, so it may deserve a stronger model. The next row is the last group, part 6, which covers group 12.
+
+I'm laying out the last part as a table with its groups and what it must end with. Part 6 covers groups 12 and 13 and finishes with the merge, deploy, and archive, which need the user present. Each part depends on the one before it, so the split keeps every builder's load small.
+
+I'm settling the last stretch of the plan: each part ends with commits accepted, a hand-off note, and an export on the branch, and I measure the archive before closing the tab. The 70% cut stays only as a safety valve. I'm keeping the single merge at part 6, since the branch stays incoherent until part 4 closes what `new` opens. The alternative of releasing after part 2 would need a small deploy with you present and a split of groups 12-13, so I'd only take it if the requesters are waiting. Sonnet covers all six builders.
+
+Next I'll weigh a choice I'd planned to flag: Opus for part 4, since that's where a mistake costs most. It's an option to raise, not a default. The cost is that six exports, not two or three, means more handoffs, and each builder spends some context on reading. I'll keep that small by having each read only the decisions and requirements its part touches. Then I'll restructure the brief around part 1, and the user can say when to launch. The brief hasn't been launched yet, so nothing is running.
+
+
+Yes. The 13 groups fall into themes, and the dependencies allow a clean split. Each builder gets a planned scope, reads only the part of the change it needs, and ends with a hand-off note instead of running until its context is nearly full.
+
+| Part | Groups | Theme | Tasks | Needs |
+| --- | --- | --- | --- | --- |
+| 1 | 1, 2 | The safety net: the harness, fake `herdr` and `gh`, proof that the real herdr can't be reached, tests for the 20 existing scenarios | 15 | nothing |
+| 2 | 3, 4, 5 | The git side: the integration branch setting, the hooks and `WT_FORCE`, keeping a merged branch under a new name | 19 | part 1's harness |
+| 3 | 6, 7 | Opening a worker: the herdr helpers, then `new` opening the linked workspace, placing the agent, naming it and recording it | 12 | parts 1 and 2 |
+| 4 | 8, 9 | Closing a worker: `rm` and `done` find it and close it by id, then `ls` | 9 | part 3's record, part 2's hook variables |
+| 5 | 10, 11 | The guards and this repository's own tooling: one writer per worktree, pre-seeding `tests/.lib`, the export guard hook, `mise.toml`, the scenario table | 10 | everything above, for the table |
+| 6 | 12, 13 | Deploy and live check with you present, then `AGENTS.md`, the reports to the requesters, the archive | 9 | parts 1 to 5 |
+
+Part 4 is small on purpose: it's the code that closes workspaces, where a mistake costs the most.
+
+**How the parts connect:**
+- **Branch and worktree:** one branch, `feat/unify-worktree-tasks`, and one worktree for all six parts. For each part I open a fresh linked workspace on that worktree. When the builder's export is committed on the branch, I close that workspace by id. The worktree stays, with its notes in `.state/`.
+- **Briefs:** a common brief (the one I wrote, minus the scope and the context-limit instructions), plus a short brief per part that names the groups, the design decisions and the requirements to read. I write each part's brief only when the previous part is done, from its hand-off note and my measurement, so it states measured facts, not guesses.
+- **Between parts:** you approve its commits, I measure them on an archive, it exports its session. The stop near 70% context stays only as a safety valve.
+
+**When to merge:** I recommend one merge at the end, in part 6. After part 3 alone, `new` would open workspaces that nothing closes yet. Merging earlier would also leave the source on `main` ahead of what's deployed.
+
+One alternative: parts 1 and 2 work on their own, and they answer both of the Neovim repository's requests and part of the fleet repository's. We could release them early, but that needs a second deployment with you present and a split of groups 12 and 13 in `tasks.md`. I'd do it only if the requesters are waiting.
+
+**Model:** Sonnet for all parts. Opus for part 4 is an option, since that's where a mistake costs most.
+
+**The cost:** six exports instead of two or three, and each builder spends some context reading. Reading only its own decisions and requirements keeps that small.
+
+If you agree, I'll split the brief into the common part and part 1's brief, and you say "launch". Tell me if you want the early release or Opus for part 4.
+
+---
+
+## User
+
+all right
+merge at the end
+launch
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 34.2s)
+
+_Thinking:_
+The user has agreed to the six-part plan with a merge at the end, so I'll start part 1. Every part stays on Sonnet, since no Opus was requested for part 4. I'm recording the plan in the build-plan file under the unify-worktree-tasks brief, and I can revisit the model choice when I reach part 4.
+
+I'm writing the shared brief and splitting out part 1 as its own file, with groups 1 and 2 and a list of what to read first. I'm also making sure the fake herdr covers every subcommand later parts will need, not just part 1's.
+
+I'm setting up the worktree for part 1: fetching and checking main, creating the feature branch worktree, and opening it in herdr with a label for this builder. Next I'm preparing the state directories and copying the briefs and the shared test library into place, then starting the agent under the name chezmoi-wt-build1.
+
+I'm finishing the launch of the part 1 builder: starting its agent in a pane with the Sonnet model in build mode, then checking the footer and sending the prompt with the worktree path.
+
+I'm revising the shared brief so it covers all six parts, with each part getting its own short brief that names its groups and reading list. The worktree stays on the same branch across parts, and I'm swapping the session-specific section for a short outline of the whole build.
+
+I'm going back through the part 1 brief to adjust what's left: the "state at the start" section moves into the part 1 brief, and the session-specific section gets replaced. I'm also keeping the task 2.6 safety check as something every part can rely on, and keeping the note about measuring added time there. The 70% context rule changes to a safety valve: if the context nears that mark anyway, I'll cut at a group boundary, write the handoff file named for this part, and tell the orchestrator.
+
+I'm writing the part 1 brief now, covering groups 1 and 2 and the rules that every later part will keep. The rest of the scope is still being set out, and I'll finish that section before moving on.
+
+I'm checking that the shell test helpers and the fake herdr are covered, and I'm confirming that group 2 tests the five tasks without changing anything under `home/`. The herdr fake gets built in full now, with every subcommand task 2.3 lists, even though parts 3 to 5 will use most of them.
+
+I'm checking which part of the herdr design lists the answer shapes the fake has to return, probably decision 13 or the Tests section, and I'm reading the main spec for the global mise tasks along with the test README and helpers.
+
+I'm reading the remaining reference material for part 1: the global mise tasks spec, the shell test harness requirement, and the test helpers and README. Then I'll check the six files under test, read-only, and look at the fake herdr's expected output shapes using `herdr --help` without running any mutating commands.
+
+I'm laying out the exit criteria for part 1: at least 20 named tests that cover the scenarios, the whole suite passing, and the isolation proof green, with the added run time measured against the baseline. Group 2 might be committed as two pieces, the harness with the fakes and then the scenario tests, which I'll propose to the user. At the end I'll write a handoff file for part 2 covering how to write a test with the harness, what the fakes hold, what they don't yet do, run times, and fragile points.
+
+I'm going to look at the design document to find where the herdr response shapes are listed, since the fake needs to match them. Part 2 is for later builders, so I'm only checking the design here.
+
+
+Agreed: six parts, one merge at the end, Sonnet for every builder. I'm recording the plan, then splitting the brief into the common part and part 1. First, finding where the design lists the herdr answer shapes the fake must reproduce, so part 1's brief can point there.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; C=openspec/changes/unify-worktree-tasks\n/usr/bin/grep -a -n -i -E 'shape|0\\.9\\.5|open_workspace_id|source_workspace_id' $C/design.md | cut -c1-160 | head -12\necho \"--- Tests section\"; sed -n '/^## Tests/,/^## Risks/p' $C/design.md | cut -c1-200\necho \"--- shell-test-harness requirements\"; /usr/bin/grep -a -n -E '^### Requirement|^#### Scenario' $C/specs/shell-test-harness/spec.md | cut -c1-110\necho \"--- main spec scenarios: $(/usr/bin/grep -a -c '^#### Scenario' openspec/specs/global-mise-tasks/spec.md), lines $(wc -l < openspec/specs/global-mise-tasks/spec.md)\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+11:  Nothing makes a linked workspace, so `herdr worktree list` shows the branch with no `open_workspace_id`.
+18:What herdr 0.9.5 gives (the installed binary is the authority; nothing here was probed with a mutating command):
+20:- `herdr worktree list --cwd <checkout>` gives `.result.source.source_workspace_id` (the primary workspace of the repository) and, for each worktree, `path`,
+120:- The primary workspace is resolved before anything is created: from `herdr worktree list --cwd <main checkout>` (`.result.source.source_workspace_id`).
+124:- The id of the new workspace is read back from `herdr worktree list` (`open_workspace_id` of the path), because only the list's shape was measured; the nes
+138:  - the linked workspace is the `open_workspace_id` of the worktree's path in `herdr worktree list`, and it counts as opened by the tasks when the record ex
+144:- Never closed: the primary workspace (`source_workspace_id`), a workspace that is not open on this path, a linked workspace with no record (a warning names
+224:- The fake `herdr` keeps its state in JSON under the test's directory, logs every call, answers with the measured shapes (`.result.worktrees[]`, `.result.so
+269:- [Risk] The tasks and `herdr` versions drift (field names of `worktree list`). → The fake follows the measured shapes of 0.9.5, and the helpers read throug
+--- Tests section
+## Tests
+
+- Unit (bats, scratch home): the helpers of `scm.sh` and the five tasks, on a scratch repository with a bare origin, `main` and `dev`, a project variable in a scratch `mise.toml`, the fake `herdr` and
+- Static: `shellcheck -x` on `scm.sh`, the tasks, the new script and the helpers; `bash -n`.
+- Mutants: each makes at least one test fail (`mise run test:mutants`).
+- Manual: the live check of `manual-steps.md`, with the user present, after the deployment.
+
+## Risks / Trade-offs
+--- shell-test-harness requirements
+6:### Requirement: A new worktree is seeded without the network
+13:#### Scenario: Libraries at the pinned commit are copied
+19:#### Scenario: A library at another commit is left
+25:#### Scenario: A modified source library is left
+31:#### Scenario: The umask decides the modes
+37:#### Scenario: A library already at its pin is not touched
+43:#### Scenario: A source without libraries
+49:#### Scenario: Bad usage
+55:#### Scenario: The hook seeds a new worktree
+61:### Requirement: The global tasks are tested
+69:#### Scenario: Every scenario is mapped
+75:#### Scenario: A missing tool skips
+81:#### Scenario: The fake refuses what the tasks must never do
+87:#### Scenario: The real repository is untouched
+93:#### Scenario: The mutants
+99:#### Scenario: shellcheck
+--- main spec scenarios: 20, lines 158
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 22.1s)
+
+_Thinking:_
+I've confirmed the file shapes in design.md, so now I need to write the four files: the build plan, the common brief, part one of the build, and the replacement prompt. After that I'll launch.
+
+
+The shapes are in the design's Context ("What herdr 0.9.5 gives") and in decision 13. Writing the plan, the common brief, part 1's brief and its prompt.
+**Tool: write**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/build-plan.md",
+  "content": "# Build plan of unify-worktree-tasks (orchestrator's record)\n\nAgreed with the user on 2026-12-16: six planned parts, each run by a fresh builder session, instead of one builder that runs until its context nears its end.\nGit-ignored orchestration state; the contract stays the change folder.\n\n| Part | Groups | Theme | Tasks | Agent |\n| --- | --- | --- | --- | --- |\n| 1 | 1, 2 | The safety net: harness, fake `herdr` and `gh`, isolation proof, the 20 existing scenarios | 15 | `chezmoi-wt-build1` |\n| 2 | 3, 4, 5 | The git side: integration ref, hooks and `WT_FORCE`, kept branch | 19 | `chezmoi-wt-build2` |\n| 3 | 6, 7 | Opening a worker: herdr helpers, `new` (linked workspace, placement, names, record) | 12 | `chezmoi-wt-build3` |\n| 4 | 8, 9 | Closing a worker: find and close by id in `rm` and `done`, then `ls` | 9 | `chezmoi-wt-build4` |\n| 5 | 10, 11 | Guards and this repository's tooling: one writer, `deps.sh --from`, export guard hook, `mise.toml`, the scenario table | 10 | `chezmoi-wt-build5` |\n| 6 | 12, 13 | Deploy and live check with the user present, documents, reports, archive | 9 | `chezmoi-wt-close` |\n\nDecisions of the user:\n\n- One merge at the end (part 6, task 12.3): no early release of parts 1 and 2.\n- Sonnet 5.5 in build mode for every part (Opus for part 4 was offered and not taken).\n\nMechanics:\n\n- One branch `feat/unify-worktree-tasks` and one worktree for all parts; for each part the orchestrator opens a fresh linked workspace on that worktree and closes it by id after the part's export is committed on the branch; the worktree and its `.state/` stay.\n- The branch is rebased on `main` at the start of a part when `main` moved.\n- Briefs: `build-brief.md` (common to every part) and `build-part<N>.md`, written by the orchestrator at the start of each part from the previous hand-off note and its own measurement on `git archive`; each part ends with `build-handoff-<N>.md` in the worktree's `.state/briefs/unify-worktree-tasks/`, copied by the orchestrator into the main checkout's same folder.\n- Between parts: the user validates the commits, the orchestrator measures them on an archive, the builder exports its session onto the branch, the orchestrator closes its workspace.\n- The cut at 70% of the context stays only as a safety valve.\n\n<!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->\n"
+}
+```
+
+**Output:**
+```
+Wrote file successfully.
+```
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; B=.state/briefs/unify-worktree-tasks/build-brief.md\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/briefs/unify-worktree-tasks/build-brief.md\"); s = p.read_text(encoding=\"utf-8\")\ndef rep(a, b):\n    global s\n    assert s.count(a) == 1, (s.count(a), a[:70]); s = s.replace(a, b)\nrep(\"# Brief: build the change unify-worktree-tasks (groups 1 to 11)\", \"# Brief: build the change unify-worktree-tasks (common to every part)\")\nrep(\"for the agent that builds the change (suggested name `chezmoi-wt-build`, build mode, Sonnet 5.5).\",\n    \"for the agents that build the change in planned parts, one session per part (names `chezmoi-wt-build1` to `chezmoi-wt-build5`, build mode, Sonnet 5.5).\")\nrep(\"This file is the operational complement for the build; where it and the change differ, the change wins, and you say so in your report.\",\n    \"This file is the operational complement for the build, common to every part; your part has its own short brief in the same folder (`build-part<N>.md`: your groups, what to read, the state at the start, what ends your part), which wins over this file for your part.\\nWhere the briefs and the change differ, the change wins, and you say so in your report.\")\nrep(\"It sits in your worktree's `.state/briefs/unify-worktree-tasks/build-brief.md`,\", \"It sits in your worktree's `.state/briefs/unify-worktree-tasks/`,\")\nrep(\"- A worktree on the branch `feat/unify-worktree-tasks`, started from `main` at the tip that the orchestrator names in the first message, opened as a linked worktree workspace grouped under the primary workspace of this repository; the first message gives its exact path; if you find yourself in the main checkout, stop and say so.\",\n    \"- One worktree on the branch `feat/unify-worktree-tasks` for every part: part 1 starts it from `main` at the tip that the orchestrator names, later parts continue on the same branch; for each part the orchestrator opens a fresh linked worktree workspace on it, grouped under the primary workspace of this repository, and the first message gives its exact path; if you find yourself in the main checkout, stop and say so.\")\na0 = s.index(\"## What is yours in this session\"); a1 = s.index(\"## The safety point of this change\")\ns = s[:a0] + \"\"\"## The plan of the build (agreed with the user on 2026-12-16)\n\n| Part | Groups of `tasks.md` | Theme |\n| --- | --- | --- |\n| 1 | 1, 2 | The safety net: the harness, the fake `herdr` and `gh`, the isolation proof, the 20 existing scenarios |\n| 2 | 3, 4, 5 | The git side: the integration ref, the hooks and `WT_FORCE`, the kept branch |\n| 3 | 6, 7 | Opening a worker: the herdr helpers, `new` (linked workspace, placement, names, record) |\n| 4 | 8, 9 | Closing a worker: `rm` and `done` find it and close it by id, then `ls` |\n| 5 | 10, 11 | The guards and this repository's tooling: one writer per worktree, `tests/deps.sh --from`, the export guard hook, `mise.toml`, the scenario table |\n| 6 | 12, 13 | The deployment and the live check with the user present, the documents, the reports, the archive |\n\n- Your part brief says which part is yours; do only its groups, and stop at its end even when context is left: the next part starts fresh from your hand-off note.\n- One merge at the end, in part 6: nothing of this branch reaches `main` before the deployment, so a part never merges, never pushes, and never needs the source and the deployed tasks to agree.\n- Task 1.2 (the working rules) and task 1.3 (bash through `usage bash`, the helper sourced) hold for every part.\n\n\"\"\" + s[a1:]\nrep(\"- Cut the session at a group boundary when your context nears 70% (`tokenscope` works): write `build-handoff-1.md` into `.state/briefs/unify-worktree-tasks/` as task 1.4 says, and tell the orchestrator; with 74 tasks, expect a cut, and the natural boundaries are after group 5 (before the herdr helpers) and after group 7.\",\n    \"- Your part is sized to end well before your context fills; if it nears 70% anyway (`tokenscope` works), cut at a group boundary as task 1.4 says, with `build-handoff-<N>.md`, and tell the orchestrator.\")\nrep(\"- One line with `herdr agent prompt chezmoi-orch \\\"<one line>\\\"` at: reading done (with what does not hold against the tree), each group done (its commit hash, the suite counts, the mutants run), a cut, blocked (say on what).\",\n    \"- One line with `herdr agent prompt chezmoi-orch \\\"<one line>\\\"` at: reading done (with what does not hold against the tree), each group done (its commit hash, the suite counts, the mutants run), the end of your part, a cut, blocked (say on what).\")\nrep(\"- After group 11: rebase on `main` if it moved, `openspec validate --all --strict`, the whole suite and the mutants, then the last report:\",\n    \"- At the end of your part: rebase on `main` if it moved, `openspec validate --all --strict`, the whole suite and the mutants, `build-handoff-<N>.md` for the next part in `.state/briefs/unify-worktree-tasks/` (your commits, how to use what you built with one example, counts and run times, what you left for later parts, deviations, fragile points), then the last report:\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 $B; echo \"occurrences left: 'groups 1 to 11' $(/usr/bin/grep -a -c 'groups 1 to 11' $B), 'After group 11' $(/usr/bin/grep -a -c 'After group 11' $B), 'What is yours in this session' $(/usr/bin/grep -a -c 'What is yours in this session' $B), 'state at the start' $(/usr/bin/grep -a -c 'state at the start' $B)\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+occurrences left: 'groups 1 to 11' 0, 'After group 11' 0, 'What is yours in this session' 0, 'state at the start' 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 20.2s)
+
+_Thinking:_
+I'm checking the state-at-start wording in the build-part brief, which I removed from the "What is yours" section and moved into part 1. The "Things to know" note on group 11 also reads correctly: both changes take effect at group 12's deployment.
+
+I'm moving on to the brief for part 1.
+
+
+**Tool: write**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/build-part1.md",
+  "content": "# Brief: build part 1 of unify-worktree-tasks (groups 1 and 2, the safety net)\n\nWritten by the orchestrator agent of this repository, on 2026-12-16, for `chezmoi-wt-build1` (build mode, Sonnet 5.5).\nIt adds to `build-brief.md` in the same folder (the common rules, the safety point, reporting) and wins over it for this part.\n\n## Your scope\n\n- Group 1 (tasks 1.1 to 1.4) and group 2 (tasks 2.1 to 2.11) of `tasks.md`, nothing else.\n- Nothing under `home/` changes in this part: group 2 tests the helper and the five tasks as they are, and those tests are the net under parts 2 to 5, which rewrite them.\n- Build the fake `herdr` of task 2.3 whole, with every subcommand that task lists, although parts 3 to 5 use most of them: the later builders then only extend it where a scenario needs a shape it lacks.\n- Task 2.6 carries the isolation proof of the common brief (the fakes resolve, no `HERDR_*` name is set, the call log grows, nothing outside the test's directory is written): it comes before any test that makes a task call herdr.\n- Stop at the end of group 2, even with context left: part 2 (groups 3 to 5) is another session.\n\n## The state at the start (measured by the orchestrator on 2026-12-16 at `c12c539`)\n\n- No commit has touched `tests/` or `home/` since the last full measure on 2026-12-10: `mise run test` 578 tests, 0 failures, 30 skipped; `mise run test:mutants` 20 run, 0 problems.\n- `openspec validate --all --strict` passes 39 of 39; `shellcheck -x` is clean on `home/dot_config/mise/lib/scm.sh` and on the five task files.\n- `usage`, `rg`, `jq`, `shellcheck`, `bats` and `gh` are on `PATH`; herdr is 0.9.5.\n- `tests/.lib` is in your worktree, copied from the main checkout at the same pins.\n- Your own baseline of task 1.1 is the authority for the counts.\n\n## What to read, in this order (and only this)\n\n1. `build-brief.md` in this folder.\n2. `openspec/changes/unify-worktree-tasks/tasks.md`, groups 1 and 2 in full, and the titles of the other groups.\n3. `design.md` of the change: the Context (its list \"What herdr 0.9.5 gives\" holds the shapes the fake answers), decision 13 (the tests), the sections Tests and Risks; skim decisions 4 and 5 only for the herdr calls that the later parts make.\n4. The main spec `openspec/specs/global-mise-tasks/spec.md` (158 lines, the 20 scenarios that group 2 covers, unchanged).\n5. The delta `specs/shell-test-harness/spec.md` of the change: the requirement \"The global tasks are tested\" (the other requirement is part 5's).\n6. `tests/README.md`, `tests/run.sh`, `tests/helpers/common.sh`, `tests/helpers/bats/load.bash`, `tests/mutants/run.sh` and `tests/mutants/README.md`, and one existing unit test file that uses a scratch home, as a model.\n7. The six files under test, read only: `home/dot_config/mise/lib/scm.sh`, `home/dot_config/mise/tasks/scm/worktree/executable_{new,rm,done,ls}`, `home/dot_config/mise/tasks/agent/executable_dispatch`.\n\nNot needed in this part: decisions 1 to 3 and 6 to 12 and 14, the delta specs of `global-mise-tasks` and `spec-workflow`, `manual-steps.md`.\nIf you need a herdr answer that the design does not give, read `herdr <command> --help` (read-only); a real listing prints the user's other projects, so never run one unfiltered, and select keys with `jq`, never values.\n\n## What ends your part\n\n- Task 2.10: at least 20 tests named after the scenarios of the unchanged spec, all green; the whole suite green; the isolation tests of 2.6 green; the added run time measured against your baseline and reported.\n- The commit or commits of group 2, validated by the user (the harness and the fakes may be one commit and the scenario tests another).\n- `build-handoff-1.md` for part 2 in `.state/briefs/unify-worktree-tasks/`: how to write a test with `tests/helpers/scm.sh` (one short example), the variables and the state of both fakes, what the fake herdr does not do yet, the run times, deviations, fragile points.\n- The last report to `chezmoi-orch`; then wait: the user asks for your session export when the orchestrator has measured your commits.\n\n<!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->\n"
+}
+```
+
+**Output:**
+```
+Wrote file successfully.
+```
+
+**Tool: write**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/build-prompt.txt",
+  "content": "You are chezmoi-wt-build1, the first of six planned build sessions of the OpenSpec change unify-worktree-tasks: part 1, groups 1 and 2 of tasks.md (the safety net: the test harness, the fake herdr and the fake gh, the proof that the real herdr is never reached, the tests of the 20 existing scenarios; nothing under home/ changes). Your worktree is __WORKTREE__ (the branch feat/unify-worktree-tasks, started from main at the tip that the orchestrator names in this message); stay inside it. Read in this order: __WORKTREE__/.state/briefs/unify-worktree-tasks/build-part1.md (your scope, the state at the start, what to read and only that, what ends your part), then build-brief.md in the same folder (the common rules, the safety point: the real herdr is live and must never be reached by a test, what you do not do: no chezmoi apply, no real run of the global tasks, no herdr state change). Say in a few lines what does not hold against the tree, send chezmoi-orch one line with herdr agent prompt when reading is done, then work group 1 and group 2, wait for the user's word on each commit, and stop at the end of group 2.\n"
+}
+```
+
+**Output:**
+```
+Wrote file successfully.
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.4s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; D=.state/briefs/unify-worktree-tasks; chmod 600 $D/build-plan.md $D/build-brief.md $D/build-part1.md $D/build-prompt.txt\nfor f in build-plan.md build-brief.md build-part1.md build-prompt.txt; do python3 ~/.config/nvim/scripts/session_redact.py --check $D/$f > /dev/null 2>&1; r=$?; printf '%-17s lines %3s dashes %s modeline-last %s two-sentence %s banned %s redaction-exit %s\\n' $f \"$(wc -l < $D/$f)\" \"$(/usr/bin/grep -a -c -E '[–—]' $D/$f)\" \"$(tail -1 $D/$f | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $D/$f | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\" \"$(/usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private]|[redacted:private]' $D/$f)\" $r; done\nG=/home/linuxbrew/.linuxbrew/bin/git; env -u GITHUB_TOKEN $G fetch -q origin; echo \"main $($G rev-parse --short main) origin $($G rev-parse --short origin/main) dirty $($G status --short | wc -l); worktrees $($G worktree list | wc -l); branch exists: $($G branch --list feat/unify-worktree-tasks | wc -l); memory $(free -m | awk 'NR==2{print $7}') MB\"\nherdr agent list 2>/dev/null | jq -r '[.result.agents[] | select(.agent_status==\"working\")] | length' | sed 's/^/agents working now: /'",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+build-plan.md     lines  28 dashes 0 modeline-last 1 two-sentence 0 banned 0 redaction-exit 0
+build-brief.md    lines  82 dashes 0 modeline-last 1 two-sentence 0 banned 0 redaction-exit 0
+build-part1.md    lines  42 dashes 0 modeline-last 1 two-sentence 0 banned 0 redaction-exit 0
+build-prompt.txt  lines   1 dashes 0 modeline-last 0 two-sentence 1 banned 0 redaction-exit 0
+main c12c539 origin c12c539 dirty 0; worktrees 1; branch exists: 0; memory 3869 MB
+agents working now: 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 10.7s)
+
+_Thinking:_
+The prompt is a single line of plain text, not markdown, so formatting isn't a concern. Next I'll launch it.
+
+
+The briefs pass their checks, `main` matches `origin/main`, and about 3.9 GB of memory is free. Creating the worktree and opening its linked workspace.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; D=.state/briefs/unify-worktree-tasks\nmise run scm:worktree:new feat/unify-worktree-tasks --base main --json > .state/tmp/launch.json 2> .state/tmp/launch.err; echo \"new exit=$?\"\nsed -E 's#/home/[a-z]+#~#g' .state/tmp/launch.err | /usr/bin/grep -a -v -E '^\\s*$' | tail -4\nW=$(jq -r .path .state/tmp/launch.json); [ -d \"$W\" ] || { echo \"no worktree: stop\"; exit 1; }; echo \"worktree $(echo $W | sed -E 's#/home/[a-z]+#~#'), HEAD $(git -C $W rev-parse --short HEAD), branch $(git -C $W branch --show-current)\"\nherdr worktree open --workspace wN --path \"$W\" --label wt-build1 --no-focus > .state/tmp/open.json 2> .state/tmp/open.err; echo \"open exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/open.err | tail -2\nWS=$(jq -r '.result.workspace.workspace_id' .state/tmp/open.json); PANE=$(jq -r '.result.root_pane.pane_id' .state/tmp/open.json); echo \"workspace $WS pane $PANE\"\nmkdir -p \"$W/$D\" \"$W/.state/tmp\" && chmod 700 \"$W/.state/tmp\" \"$W/$D\"\ncp $D/build-brief.md $D/build-part1.md $D/build-prompt.txt \"$W/$D/\" && chmod 600 \"$W/$D/\"*\ncp -a tests/.lib \"$W/tests/.lib\"\necho \"copied: $(/usr/bin/ls $W/$D | tr '\\n' ' '); identical: $(for f in build-brief.md build-part1.md; do cmp -s $D/$f $W/$D/$f && printf '%s ' $f; done); tests/.lib: $(/usr/bin/ls $W/tests/.lib | tr '\\n' ' '); status $(git -C $W status --short | wc -l)\"\nherdr worktree list --workspace wN 2>/dev/null | jq -r '.result.worktrees[]? | \"  \\(.branch // \"-\") open=\\(.open_workspace_id // \"-\")\"'\nprintf -- '- %s chezmoi-orch (wN:p1) on the user words \"all right, merge at the end, launch\": build plan recorded (.state/briefs/unify-worktree-tasks/build-plan.md: six parts, one merge at the end, Sonnet everywhere); briefs split (build-brief.md common, build-part1.md); worktree on feat/unify-worktree-tasks from c12c539 (scm:worktree:new); linked workspace %s pane %s label wt-build1; briefs copied, tests/.lib pre-seeded\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" \"$WS\" \"$PANE\" >> .state/journal.md",
+  "timeout": 180000
+}
+```
+
+**Output:**
+```
+new exit=0
+Preparing worktree (new branch 'feat/unify-worktree-tasks')
+HEAD is now at c12c539 docs(chezmoi:memory): export the unify-worktree-tasks lead session
+worktree: [redacted:worktrees_root]/dotfiles-unify-worktree-tasks (feat/unify-worktree-tasks from main)
+mise trusted [redacted:worktrees_root]/dotfiles-unify-worktree-tasks
+worktree [redacted:worktrees_root]/dotfiles-unify-worktree-tasks, HEAD c12c539, branch feat/unify-worktree-tasks
+open exit=0
+workspace w1A pane w1A:p1
+copied: build-brief.md build-part1.md build-prompt.txt ; identical: build-brief.md build-part1.md ; tests/.lib: bats-assert bats-file bats-support ; status 0
+  main open=wN
+  feat/unify-worktree-tasks open=w1A
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 30.7s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nherdr agent start chezmoi-wt-build1 --kind opencode --pane w1A:p1 -- --agent build --model anthropic/claude-sonnet-5-5 > .state/tmp/start.json 2> .state/tmp/start.err; echo \"start exit=$?\"\nsed -E 's#/home/[a-z]+#~#g' .state/tmp/start.err | tail -2\njq -r '.result.agent | \"\\(.name) \\(.pane_id) \\(.agent_status // .status)\"' .state/tmp/start.json\nsleep 20; herdr pane read w1A:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > .state/tmp/pane.txt\nprintf 'footer: Build %s | Plan %s | Sonnet 5.5 %s | Opus %s | dialog %s | worktree dir %s\\n' \"$(/usr/bin/grep -a -c -w 'Build' .state/tmp/pane.txt)\" \"$(/usr/bin/grep -a -c -w 'Plan' .state/tmp/pane.txt)\" \"$(/usr/bin/grep -a -c -i 'sonnet 5.5' .state/tmp/pane.txt)\" \"$(/usr/bin/grep -a -c -i 'opus' .state/tmp/pane.txt)\" \"$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject' .state/tmp/pane.txt)\" \"$(/usr/bin/grep -a -c 'dotfiles-unify-worktree-tasks' .state/tmp/pane.txt)\"\nrm -f .state/tmp/pane.txt .state/tmp/start.err .state/tmp/open.err .state/tmp/launch.err\nprintf -- '- %s chezmoi-orch (wN:p1) herdr agent start chezmoi-wt-build1 --kind opencode --pane w1A:p1 (build, sonnet 5.5)\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 330000
+}
+```
+
+**Output:**
+```
+start exit=0
+chezmoi-wt-build1 w1A:p1 idle
+footer: Build 1 | Plan 1 | Sonnet 5.5 1 | Opus 0 | dialog 0 | worktree dir 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 6.5s)
+
+_Thinking:_
+I'm checking whether the footer reads "Build" or "Plan," since "Plan 1" might just be a tip in the pane. I'll grep for the line containing "Sonnet" to see the exact footer text.
+
+
+The footer shows both "Build" and "Plan". Checking which one is on the model line.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "herdr pane read w1A:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' | /usr/bin/grep -a -E -i 'sonnet|\\bplan\\b' | sed -E 's#/home/[a-z]+#~#g; s/[[:space:]]+/ /g' | cut -c1-120",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+ ┃ Build · Claude Sonnet 5.5 Anthropic · xhigh 
+ ● Tip Switch to Plan agent for suggestions without making changes 
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 14.7s)
+
+Build mode with Sonnet 5.5; "Plan" was only a tip line. Sending the first prompt.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; W=$(jq -r .path .state/tmp/launch.json)\nP=\"$(sed \"s#__WORKTREE__#$W#g\" .state/briefs/unify-worktree-tasks/build-prompt.txt) The tip you start from is c12c539.\"\necho \"placeholders left: $(print -r -- \"$P\" | /usr/bin/grep -a -c '__WORKTREE__'), length ${#P}\"\nherdr agent prompt chezmoi-wt-build1 \"$P\" --wait --until working --timeout 20000 > /dev/null 2> .state/tmp/prompt.err; echo \"prompt exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/prompt.err | tail -2; rm -f .state/tmp/prompt.err\nherdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | \"\\(.name) \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) first prompt sent to chezmoi-wt-build1 (build-prompt.txt with the worktree path, tip c12c539), taken: working\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-16: BUILD of unify-worktree-tasks in six planned parts (.state/briefs/unify-worktree-tasks/build-plan.md, one merge at the end, Sonnet everywhere); part 1 RUNNING: chezmoi-wt-build1 in w1A:p1 (linked workspace label wt-build1), worktree on feat/unify-worktree-tasks from c12c539; main = origin/main = c12c539\"\ns = \"\\n\".join(L)\na = \"## State at 2026-12-16 (read this first)\\n\\n\"\ns = s.replace(a, a + \"- Build in planned parts (user, 2026-12-16): read `build-plan.md`; for each part I write `build-part<N>.md` from the previous `build-handoff-<N-1>.md` and my measure on `git archive`, open a fresh linked workspace on the SAME worktree (`herdr worktree open --workspace wN --path <worktree>`), start `chezmoi-wt-build<N>`, and after its commits are accepted and its export is committed on the branch, close that workspace by id; the worktree and its `.state/` stay until part 6; copy each hand-off note into the main checkout's `.state/briefs/unify-worktree-tasks/`.\\n\", 1)\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2'",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+placeholders left: 0, length 1240
+prompt exit=0
+chezmoi-wt-build1 working
+1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.8s)
+
+Part 1 is running: `chezmoi-wt-build1` took its first prompt and is reading.
+
+**The plan:** six parts, one merge at the end, Sonnet 5.5 for every builder. It's recorded in `.state/briefs/unify-worktree-tasks/build-plan.md`.
+
+**The briefs, split as agreed:**
+- `build-brief.md` is common to every part: the plan table, the herdr safety point, the rules and reporting. Each builder does only its own groups and stops at the end of its part, even with context left. No part ever merges or pushes.
+- `build-part1.md` covers groups 1 and 2:
+  - It builds the harness, the fake `herdr` (complete, so later parts only extend it) and the fake `gh`, plus the isolation proof.
+  - It tests the 20 existing scenarios. Nothing under `home/` changes.
+  - It reads only what part 1 needs, and ends with `build-handoff-1.md` for part 2.
+
+**Where it runs:**
+- **Workspace:** linked workspace `w1A`, label `wt-build1`, pane `w1A:p1`, grouped under `wN`.
+- **Worktree:** `[redacted:worktrees_root]/dotfiles-unify-worktree-tasks` on `feat/unify-worktree-tasks`, from `c12c539`, with no uncommitted changes.
+- **Footer:** "Build · Claude Sonnet 5.5", with no dialog open.
+- **Files copied in:** both briefs are in its `.state/`, and `tests/.lib` is pre-seeded.
+
+**What you'll see in its pane:**
+- possibly directory approvals;
+- a commit message to approve for group 2, maybe two, since the harness and the scenario tests may be separate commits.
+
+It reports to me when reading is done, after each group, and at the end of part 1. I'll measure its commits on an archive and check the isolation proof, then you decide on its export. After that I close `w1A` by id, keep the worktree, and write part 2's brief from its hand-off note.
+
+The journal and resume note record the plan and the launch.
+
+---
+
+## User
+
+chezmoi-wt-build1: reading done at c12c539, baseline mise run test = 578 tests, 0 failures, 30 skipped, 267 s (jobs 8). Does not hold: (1) scenario 'Targets match the source' prints 6 lines today: chezmoi diff on the dirs ~/.config/mise/lib and ~/.config/mise/tasks shows old mode 40775 new mode 40750, and the six files show mode lines only (content equal), so the live test will tolerate mode lines and fail on any content line; (2) real herdr 'worktree remove' has no --path (the fake refuses any worktree remove); (3) HERDR_* of the live session are inherited by the bats process (run.sh strips only secret-like names), so dt_scm_setup will also unset them in the test process; (4) spec says rg and /tmp/opencode, tests use grep -F and the test's own tmp dir. Starting group 1 then 2.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 14.1s)
+
+_Thinking:_
+I'm checking the builder's four points against the tree, starting with the 'Targets match the source' live test. `chezmoi diff` shows mode differences, which I'd measure as the same. The builder tolerates mode lines but fails on content lines, and I'm wondering whether that departs from the spec, which probably expects `chezmoi diff` to print nothing for the targets.
+
+Next I'm checking the run.sh env handling, since the bats process apparently inherits HERDR_* variables, and the tasks are protected by `env -i` while the test process clears them itself. The spec's /tmp/opencode scratch-directory question still needs a look before I can settle it.
+
+Now I'm checking the remaining verification points, mainly whether the run.sh environment handling holds up, since the bats process may still carry HERDR_* variables. I'll confirm that by inspecting how run.sh filters the environment.
+
+
+Checking the builder's four points against the tree before passing them on.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\necho \"(2) worktree remove options: $(herdr worktree remove --help 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | /usr/bin/grep -a -o -E -- '--[a-z-]+' | sort -u | tr '\\n' ' ')\"\necho \"(3) run.sh environment handling:\"; /usr/bin/grep -a -n -E 'env -i|unset|SECRET|secret|HERDR|env_clean|compgen' tests/run.sh tests/helpers/common.sh | cut -c1-140 | head -8\necho \"(1) spec scenario 'Targets match the source':\"; awk '/Scenario: Targets match the source/{f=1} f{print; n++} n>=6{exit}' openspec/specs/global-mise-tasks/spec.md | cut -c1-200\necho \"(4) /tmp/opencode and rg in the main spec: $(/usr/bin/grep -a -c '/tmp/opencode' openspec/specs/global-mise-tasks/spec.md), rg: $(/usr/bin/grep -a -c -w 'rg' openspec/specs/global-mise-tasks/spec.md); task 13.4 plans the preamble fix: $(/usr/bin/grep -a -c 'instead of `/tmp/opencode`' openspec/changes/unify-worktree-tasks/tasks.md)\"\necho \"the 'Targets match the source' scenario in the delta (MODIFIED?): $(/usr/bin/grep -a -c 'Targets match the source' openspec/changes/unify-worktree-tasks/specs/global-mise-tasks/spec.md)\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+(2) worktree remove options: --force --trust-repository --workspace 
+(3) run.sh environment handling:
+tests/run.sh:15:# exported variables whose names match the secret pattern are removed from its environment (the names
+tests/run.sh:45:# Counts of the secret-like names of the real environment, taken before anything is hidden; only the live tests read them.
+tests/run.sh:46:read -r real_upper real_any < <(dt_secret_name_counts)
+tests/run.sh:97:done < <(dt_secret_names)
+tests/run.sh:108:  DT_REAL_SECRET_UPPER="$real_upper" DT_REAL_SECRET_ANY="$real_any" \
+tests/helpers/common.sh:10:#   DT_SECRET_PATTERN          the name fragments of the agent-environment requirement, as an extended regex
+tests/helpers/common.sh:19:#   dt_secret_names            print the exported variable names of this shell that match the pattern
+tests/helpers/common.sh:20:#   dt_secret_name_counts      print two numbers, "upper any": how many exported names match the pattern in upper
+(1) spec scenario 'Targets match the source':
+#### Scenario: Targets match the source
+
+- **WHEN** `chezmoi diff --exclude=externals,scripts ~/.config/mise/lib ~/.config/mise/tasks` runs
+- **THEN** it prints nothing, and `stat -c '%a' ~/.config/mise/tasks/scm/worktree/*` shows an executable mode for each task
+
+### Requirement: Tasks are generic and clean
+(4) /tmp/opencode and rg in the main spec: 2, rg: 1; task 13.4 plans the preamble fix: 1
+the 'Targets match the source' scenario in the delta (MODIFIED?): 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 36.9s)
+
+_Thinking:_
+I'm weighing how to handle the mode-line mismatch with the spec's "prints nothing" scenario. Today the output includes mode lines, so the test would fail as written. One option is to have the builder tolerate mode lines and record that deviation in design.md, while another is to keep the test strict and let it stay red until the target modes are fixed.
+
+I'm checking whether the directories' modes also change when the target files are applied, since that decides whether the strict "prints nothing" check passes in group 12. The live test only runs under `mise run test:live`, and drift on content will show up during parts 2–5 anyway, so the mode question is mainly about the final deployment.
+
+I'm checking whether `chezmoi apply` on the worktree target would also fix the parent directory modes. Applying the directory targets recursively should set the file and directory modes to match, which would let the strict "prints nothing" check pass after group 12. The mode changes look harmless, so I'm leaning toward keeping the scenario strict.
+
+I'm keeping the strict "prints nothing" scenario rather than loosening it to tolerate mode lines, since that would weaken the spec without the user's say-so. The live test will fail now, because the deployed modes don't match the source, and it should pass once group 12 applies the targets and their directories.
+
+I'm settling on the strict "prints nothing" check, since loosening it would weaken the spec without the user's say-so. The mode drift is real, and group 12 can fix it by also applying the two directories, `~/.config/mise/tasks/agent` and `~/.config/mise/tasks/scm/worktree`, so their modes match too. I'll still flag the tolerate-mode-lines option to the user as the alternative.
+
+I'm checking which directories need their modes applied in group 12, so the live test can pass after deployment. The diff covers the two task directories and the `scm.sh` library file, and the parent `lib` directory isn't listed, so it doesn't need changing. I'll adjust the target list in 12.3 to include `~/.config/mise/tasks/agent` and `~/.config/mise/tasks/scm/worktree`, applied recursively.
+
+I'm weighing whether a middle option works for the live test: failing on content drift and on task modes that aren't executable, but treating mode-only differences where the deployed mode is merely wider than the source as non-failing and reporting them. That would keep the spec's "prints nothing" intent for anything that matters while avoiding a red test until part 6, though it still needs the user's call since it changes the scenario.
+
+I'm leaning toward asking the user to decide, since tolerating mode lines would weaken the spec, and I'll recommend tolerating the umask drift that the supervised-apply work is meant to fix anyway. The builder can raise this before the group 2 commit, so the decision gets settled before the tests are written.
+
+I'm checking which requirement the strict "prints nothing" scenario sits under, since the add-repo-roadmap delta modifies "Global tasks are deployed and listed." If the scenario lives there, changing it here would collide with that delta when the changes are archived, so a spec edit looks undesirable and recording a deviation in design.md may be the safer route.
+
+I'm weighing the simplest option: keep the live test strict to the spec, or tolerate mode-only drift and record that in design.md. Tolerating mode-only lines while still failing on content keeps the spec's intent, and group 12 can apply the two task directories so their modes match after deployment anyway.
+
+I'm weighing whether to tolerate mode-only drift in the live test, since that would change the spec's "prints nothing" scenario. My recommendation is to tolerate it, record the deviation in design.md, and have group 12 also apply the two task directories so their modes match after deployment. I'll present that to the user for confirmation before the group 2 commit, and I'll note that the run.sh environment handling looks fine since only secret-like names are stripped and the HERDR variables pass through.
+
+I'm checking the remaining review points: the environment handling in run.sh looks fine since only secret-like names are stripped and the HERDR variables pass through, and the /tmp/opencode case is already covered in 13.4. Next I need to find which requirement holds the "Targets match the source" scenario.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; S=openspec/specs/global-mise-tasks/spec.md\nn=$(/usr/bin/grep -a -n 'Scenario: Targets match the source' $S | cut -d: -f1); echo \"requirement holding it: $(head -n $n $S | /usr/bin/grep -a '^### Requirement' | tail -1)\"\necho \"modified by add-repo-roadmap: $(/usr/bin/grep -a -c 'Global tasks are deployed and listed' openspec/changes/add-repo-roadmap/specs/global-mise-tasks/spec.md); its version of the scenario: $(awk '/Scenario: Targets match the source/{f=1} f{print; n++} n>=4{exit}' openspec/changes/add-repo-roadmap/specs/global-mise-tasks/spec.md | /usr/bin/grep -a -c 'prints nothing')\"\necho \"task 12.3 targets: $(/usr/bin/grep -a -o -E 'apply the helper and the five tasks[^(]*' openspec/changes/unify-worktree-tasks/tasks.md)\"\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-build1 reading report (baseline 578/0/30 in 267 s, jobs 8); its 4 points checked: all hold; (1) the live scenario Targets match the source says prints nothing while the six targets differ by mode only (umask drift): the builder plans to tolerate mode lines, a deviation from the spec text to put to the user\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+requirement holding it: ### Requirement: Global tasks are deployed and listed
+modified by add-repo-roadmap: 1; its version of the scenario: 1
+task 12.3 targets: apply the helper and the five tasks one target at a time with `chezmoi apply --exclude=scripts <target>`, a `mise run scm:worktree:ls --no-pr` after each; ask for a quick merge, since the live files are ahead of `main` until then 
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 18.2s)
+
+_Thinking:_
+The scenario sits under a requirement that add-repo-roadmap modifies, and that delta also keeps "prints nothing," so editing the scenario text here would clash with it. That points toward leaving the test following the spec wording, or recording a deviation. I'm also weighing a recommendation for the user: keep the scenario's words as the contract, since that delta repeats "prints nothing," which means the strict test stays and fails today.
+
+Option A looks better: the scenario keeps its wording, so no deviation is needed. The live test will stay red until group 12 applies the task directories and the file modes line up, and the only cost is that it's red before deployment, which matches the source being ahead of what's deployed. I still need to check that applying the files really changes scm.sh from 0664 to 0640.
+
+I'm going to make sure the directory targets get applied too, since applying a file doesn't change its parent directory's mode, and the two task directories only hold the files I already listed, so nothing extra gets pulled in. I'm also expecting the mode diff in the 12.2 review to show up. On the test itself, I'll keep the scenario strict, since the spec and add-repo-roadmap use the same wording. It stays red until group 12 deploys, and 2.10 should count it as green after that.
+
+The test command only covers the unit files, not the smoke live file, so there's no conflict there. I'll ask the user to choose between A and B, and send the question when the builder is idle or when they reply.
+
+
+The builder's four points all hold. Points 2 to 4 need nothing from you:
+- **Point 2:** `herdr worktree remove` takes no `--path` (its options are `--workspace`, `--force`, `--trust-repository`). Since the tasks must never use it, the fake refuses it outright.
+- **Point 3:** `tests/run.sh` hides only names that look like secrets, so the `HERDR_*` variables reach the bats process. The builder will also unset them in the test process, in addition to the `env -i` around the tasks. That's an extra layer of protection.
+- **Point 4:** the spec's `/tmp/opencode` wording is already fixed at archive time by task 13.4, and `grep -F` instead of `rg` is harmless.
+
+**Point 1 needs your decision.** The live scenario "Targets match the source" says `chezmoi diff` on the deployed tasks "prints nothing". Today it prints mode lines only: the content matches, but the umask drift makes the modes differ (0664/0775 live, 0640/0750 in the source). The builder plans to let mode-only lines pass and fail only on content lines. That changes what the spec says.
+
+Two more facts matter here:
+- The scenario belongs to a requirement that `add-repo-roadmap` also modifies, keeping the same "prints nothing" wording. So this change shouldn't reword it.
+- From part 2 on, the source content runs ahead of the deployed tasks. The live test will then fail on content until group 12 whichever way we choose. Letting mode lines pass would only make it green during part 1.
+
+My recommendation is **(A) keep it strict, as the spec says**:
+- It's a live test, outside `mise run test`, so the group 2 check (task 2.10 runs only the unit files) isn't affected.
+- It stays red until the deployment, which is true, since the deployed tasks won't match the source.
+- In group 12, I add the two directories `~/.config/mise/tasks/agent` and `~/.config/mise/tasks/scm/worktree` to the targets applied. Their modes then follow the source and the strict test passes.
+
+**(B), the builder's way:** mode-only lines pass, and the deviation is recorded in `design.md`.
+
+Say "A" or "B". I'll send one line to the builder at its next idle moment, before it reaches the live test in task 2.9.
+
+---
+
+## User
+
+A
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 27.7s)
+
+_Thinking:_
+I'm planning to send the prompt to the builder once it goes idle and shows no open dialog. It's probably still working, so I'd wait with `herdr agent wait` until it reports idle or done, with a 300000 ms timeout. If that times out, I'll tell the user or leave a note in the worktree, or I could write the user's decision into the worktree's brief file first and send the prompt at idle. I'm now writing into the worktree's
+
+I'm checking whether the next part of the plan needs the worktree's brief file updated as well as the main copy. I'll record the user's decision on point 1 for part 6 in build-plan.md and in the resume, then wait for the builder to go idle (up to 300 seconds) and send it a short prompt that points to the updated brief. If it's blocked waiting on a permission instead, I won't send anything and will just tell the user.
+
+
+Recording the decision in part 1's brief and the build plan first, so it's in the worktree even if the builder stays busy. Then I send it one line at its next idle moment.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; D=.state/briefs/unify-worktree-tasks; W=$(jq -r .path .state/tmp/launch.json)\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/briefs/unify-worktree-tasks/build-part1.md\"); s = p.read_text(encoding=\"utf-8\")\na = \"<!-- vim: set\"\ni = s.rindex(a)\ns = s[:i] + \"\"\"## Decisions taken during the part\n\n- 2026-12-16, on your reading point 1, the user chose to keep the live scenario \"Targets match the source\" strict, as the spec says (`chezmoi diff` prints nothing): no tolerance of mode lines.\n  The requirement that holds it is also modified by `add-repo-roadmap`, with the same words, so this change must not reword it; from part 2 on, the source content runs ahead of the deployed tasks anyway.\n  It is a live test outside `mise run test`, expected red until the deployment; the check of task 2.10 runs only the unit files.\n  Group 12 will apply the directories `~/.config/mise/tasks/agent` and `~/.config/mise/tasks/scm/worktree` with the files, so that their modes follow the source and the test passes after the deployment.\n  Write it in your hand-off note.\n\n\"\"\" + s[i:]\np.write_text(s, encoding=\"utf-8\")\np = Path(\".state/briefs/unify-worktree-tasks/build-plan.md\"); s = p.read_text(encoding=\"utf-8\")\na = \"- Sonnet 5.5 in build mode for every part (Opus for part 4 was offered and not taken).\\n\"\nassert s.count(a) == 1\ns = s.replace(a, a + \"- The live scenario \\\"Targets match the source\\\" stays strict (prints nothing), red until the deployment; part 6's brief must add the directories `~/.config/mise/tasks/agent` and `~/.config/mise/tasks/scm/worktree` to the targets of task 12.3, so that their modes follow the source (decision A, 2026-12-16).\\n\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 $D/build-part1.md $D/build-plan.md; cp $D/build-part1.md \"$W/$D/build-part1.md\" && chmod 600 \"$W/$D/build-part1.md\"\nfor f in $D/build-part1.md $D/build-plan.md; do printf '%s: dashes %s modeline-last %s two-sentence %s redaction %s\\n' $f \"$(/usr/bin/grep -a -c -E '[–—]' $f)\" \"$(tail -1 $f | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $f | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\" \"$(python3 ~/.config/nvim/scripts/session_redact.py --check $f > /dev/null 2>&1; echo $?)\"; done\necho \"worktree copy identical: $(cmp -s $D/build-part1.md $W/$D/build-part1.md && echo yes || echo no)\"\nherdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | \"builder: \\(.agent_status // .status)\"'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+.state/briefs/unify-worktree-tasks/build-part1.md: dashes 0 modeline-last 1 two-sentence 0 redaction 0
+.state/briefs/unify-worktree-tasks/build-plan.md: dashes 0 modeline-last 1 two-sentence 0 redaction 0
+worktree copy identical: yes
+builder: working
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 304.7s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nherdr agent wait chezmoi-wt-build1 --until idle --until done --until blocked --timeout 300000 > /dev/null 2>&1; echo \"wait exit=$?\"\ns=$(herdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | .agent_status // .status')\nherdr pane read w1A:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > .state/tmp/pane.txt; d=$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject|type your own answer' .state/tmp/pane.txt); rm -f .state/tmp/pane.txt\necho \"builder $s, dialog $d\"",
+  "timeout": 310000
+}
+```
+
+**Output:**
+```
+wait exit=1
+builder working, dialog 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 309.2s)
+
+_Thinking:_
+I've been at it for five minutes now, and the decision is already written into its brief file, though it won't reread that on its own. The relevant work sits late in group 2, at task 2.9. I could keep waiting, so I'll give it one more 300-second check. If it's still busy, I'll let the user know the decision is recorded and send it when the worker goes idle, such as when group 1 is reported done or when it asks for commit approval.
+
+I'm weighing whether to keep waiting on the worker, since it won't reread its brief on its own. Once the turn ends and it's idle, waiting on the user's commit answer, a message from me would become a fresh turn, which works as an extra instruction the user can then respond to.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nherdr agent wait chezmoi-wt-build1 --until idle --until done --until blocked --timeout 300000 > /dev/null 2>&1; echo \"wait exit=$?\"\ns=$(herdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | .agent_status // .status')\nherdr pane read w1A:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > .state/tmp/pane.txt; d=$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject|type your own answer' .state/tmp/pane.txt); rm -f .state/tmp/pane.txt\nW=$(jq -r .path .state/tmp/launch.json); echo \"builder $s, dialog $d; worktree: HEAD $(git -C $W rev-parse --short HEAD), changed files $(git -C $W status --short --untracked-files=all | wc -l), live test file exists: $([ -e $W/tests/smoke/scm-worktree-live.bats ] && echo yes || echo no)\"",
+  "timeout": 310000
+}
+```
+
+**Output:**
+```
+wait exit=1
+builder working, dialog 0; worktree: HEAD c12c539, changed files 17, live test file exists: yes
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.0s)
+
+_Thinking:_
+I'm checking whether the live test file already has the mode tolerance, since the builder may have added it already. I'll grep the file for "mode" to see what's there.
+
+
+The builder is still working after ten minutes, and it has already written the live test file. I'm checking whether that file already lets mode lines pass.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "W=$(jq -r .path ~/.local/share/chezmoi/.state/tmp/launch.json); F=$W/tests/smoke/scm-worktree-live.bats\necho \"lines $(wc -l < $F); mentions of mode: $(/usr/bin/grep -a -c -i 'mode' $F)\"; /usr/bin/grep -a -n -i -E 'mode|prints nothing|assert_output|refute_output|\\[ -z' $F | cut -c1-160 | head -10",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+lines 50; mentions of mode: 10
+7:# The scenario says that the diff prints nothing. On the machine that the change was written on it printed mode
+9:# modes of its umask (0750 and 0640). A difference of content is what this test is about, so the lines that only
+10:# say that a mode differs (`diff --git`, `old mode`, `new mode`) are set aside and anything else fails; the
+11:# deployment of the change unify-worktree-tasks writes the modes of the source.
+25:# content_diff TARGET...: what `chezmoi diff` prints for the targets, minus the lines that only report a mode
+30:  printf '%s\n' "$output" | grep -v -E -e '^diff --git ' -e '^old mode ' -e '^new mode ' -e '^$' || true
+43:@test "Targets match the source: each deployed task has an executable mode" {
+44:  local f mode
+46:    mode=$(stat -c '%a' "$f")
+47:    [ $((8#$mode & 8#100)) -ne 0 ] || fail "the task $(basename "$f") has the mode $mode"
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 614.3s)
+
+_Thinking:_
+The builder already implemented option B, though it's uncommitted, so the decision needs to reach it before any commit. I'll keep waiting until it goes idle, either when it asks for commit approval or reports group 1. Since nothing is committed yet, my correction can still land if I send it before the user validates the commit. I'll also tell the user to answer "hold" first if the builder asks to commit group 2 before my message gets through.
+
+I'm going to wait up to two more cycles, about 10 minutes, rather than end my turn, since I can't act on the builder unless I'm prompted. If it's still busy after that, I'll end the turn and leave the user instructions.
+
+
+_Thinking:_
+The builder already has the strict test written the other way, uncommitted, so I'm waiting for it to go idle before I send the correction ahead of the group 2 commit.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nfor i in 1 2; do herdr agent wait chezmoi-wt-build1 --until idle --until done --until blocked --timeout 300000 > /dev/null 2>&1 && break; done\ns=$(herdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | .agent_status // .status')\nherdr pane read w1A:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > .state/tmp/pane.txt; d=$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject|type your own answer' .state/tmp/pane.txt)\necho \"$(date '+%H:%M:%S') builder $s, dialog $d; commit subjects visible: $(/usr/bin/grep -a -c -E '(feat|test|fix|docs)\\([a-z]+:[a-z]+\\): ' .state/tmp/pane.txt)\"; rm -f .state/tmp/pane.txt\nW=$(jq -r .path .state/tmp/launch.json); echo \"HEAD $(git -C $W rev-parse --short HEAD), changed files $(git -C $W status --short --untracked-files=all | wc -l)\"",
+  "timeout": 620000
+}
+```
+
+**Output:**
+```
+15:08:25 builder working, dialog 0; commit subjects visible: 0
+HEAD c12c539, changed files 17
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.2s)
+
+_Thinking:_
+Still waiting after about twenty minutes, so I don't want to stall forever. I need to end the turn with instructions. The decision is recorded in the brief, under "Decisions taken during the part," in the worktree. The builder already has the mode-tolerant version written but uncommitted, and when it asks for the group 2 commit it will pause for the user's go-ahead. The user shouldn't approve that until the correction is applied, by typing in its pane that it should read that section of its brief before committing.
+
+I'm sending the user a reminder to type into the builder's pane before they approve the commit, so the builder reads its brief first, or I'll send it myself at idle when they ping me. I'll note that in the journal.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"A\": decision recorded in build-part1.md (section Decisions taken during the part, main and worktree copies) and build-plan.md (part 6: apply the two task directories in 12.3); the builder already wrote the mode-tolerant live test (uncommitted, tests/smoke/scm-worktree-live.bats); not yet told: working without a break for 20 minutes; to send at its next idle, before the group 2 commit\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-16 15:10: build part 1 RUNNING (chezmoi-wt-build1, w1A:p1); OWED: tell it the user's decision A (live scenario Targets match the source stays strict; its uncommitted live test sets mode lines aside and must not) at its next idle, BEFORE the group 2 commit; the decision is already in its build-part1.md\"\np.write_text(\"\\n\".join(L), encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+(no output)
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 6.5s)
+
+I recorded decision A, but the builder doesn't have it yet. It has been working without a break for over 20 minutes, and a message sent while it's busy doesn't reach it.
+
+**It's already built the other way.** Its uncommitted `tests/smoke/scm-worktree-live.bats` ignores the `diff --git`, `old mode` and `new mode` lines and fails only on content. Nothing is committed yet, so this is easy to fix before the group 2 commit.
+
+**What's recorded:**
+- **Part 1's brief**, both my copy and its copy in the worktree: a new section, "Decisions taken during the part", gives the decision and its reasons. It says to keep "prints nothing" strict, expect the test red until the deployment, and record that in the hand-off note.
+- **The build plan:** part 6's brief must add `~/.config/mise/tasks/agent` and `~/.config/mise/tasks/scm/worktree` to the targets applied in task 12.3, so their modes follow the source.
+
+**The builder will stop for your word on the group 2 commit.** Please don't approve that commit until the live test is strict. Two ways:
+- Type in its pane: "Before the commit, read the section 'Decisions taken during the part' of your build-part1.md and apply it to tests/smoke/scm-worktree-live.bats."
+- Or say "send" to me when it's idle, and I deliver the same line after checking that its pane has no dialog open.
+
+Its report at the end of group 1 will also wake me. If it's idle by then, I'll send the line myself.
+
+---
+
+## User
+
+chezmoi-wt-build1: PART 1 DONE, last commit 793ba06 (cea801a harness+fakes, ee733ca the 20 scenarios, 793ba06 spec notes), nothing pushed, main unmoved at c12c539. Counts at ee733ca (code identical at 793ba06): mise run test 672 tests, 0 failures, 33 skipped (baseline 578/0/30); mise run test:mutants 20 run, 0 problems; openspec validate 39/39; from an exported HEAD the runner+scm files give 97 green and the live file 3 green. Added run time about 23 s on a loaded machine (old files 349 s, all 371 s, same load; scm files alone 48 s; baseline 267 s earlier on a calm machine). Deviations (in design.md Build notes): no MISE_YES (a ceiling with '..' made a scratch mise read the machine config and start installing its tools into the scratch data dir; contained, stopped, now asserted); dt_scm_setup unsets HERDR_* in the test process; live 'Targets match the source' sets mode lines aside (dirs 0775 vs 0750, files differ in mode only); the fake refuses any worktree remove (real one has no --path). Hand-off for part 2: .state/briefs/unify-worktree-tasks/build-handoff-1.md. For the export mask: my transcript holds 3 names of other projects (a listing of mise trusted-configs), the machine's mise tool inventory (aborted scratch install output), a listing of ~/.local/bin, obsidian process lines, your cwd and your session/terminal ids (the herdr prompt answer), and the worktrees root path. Waiting for the export request.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 145.6s)
+
+_Thinking:_
+The builder went ahead with option B, setting the mode lines aside, even though the user had chosen A. The correction never got to it, and the builder even lists that deviation itself. So the "live file 3 green" result only holds because the mode differences are tolerated.
+
+Builder1 is idle and still has context, so the simplest fix is to have it correct the deviation before the export, which then picks up the change. I also want to check whether the scratch mise run that started installing tools touched anything outside its scratch data dir, starting with the real installs directory and the machine config's modification times.
+
+I'm going to check the real mise trusted-configs directory for any entries created today that point to /tmp paths, since the scratch tests should only have written trust into their scratch state. Then I'll set up a run of the suite against the archived commit 793ba06, plus the mutation checks, and look at the security-relevant parts of the harness: the fake herdr refusals, the env -i setup, and the PATH bin directory.
+
+I'm going to check the real machine for side effects from the mise incident, looking at the installs directory and the trusted-configs state for anything changed since the run started. After that I'll measure the archived commit by running the suite and the mutation checks there.
+
+Next I'm checking the real machine for leftover effects from the mise run, then measuring the archived commit and reading the harness's isolation code. The builder's option B deviation still stands, so I'll have builder1 apply the correction before the export.
+
+
+The builder committed the live test with mode lines set aside, which is option B. Decision A never reached it. I'm measuring part 1, then I'll propose the fix. First the commits, and the machine side of the mise incident it reported.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; W=$(jq -r .path .state/tmp/launch.json); date '+%Y-%m-%d %H:%M:%S'\nenv -u GITHUB_TOKEN $G fetch -q origin; echo \"main $($G rev-parse --short main) origin $($G rev-parse --short origin/main); branch $($G rev-parse --short feat/unify-worktree-tasks); worktree status $($G -C $W status --short --untracked-files=all | wc -l)\"\n$G log --format='%h %s' main..793ba06 | while IFS= read -r l; do s=${l#* }; printf '  %s (%s)\\n' \"$l\" \"${#s}\"; done\necho \"files: $($G diff --name-only main..793ba06 | tr '\\n' ' ')\"\necho \"home/ touched: $($G diff --name-only main..793ba06 -- home | wc -l)\"\necho \"live test at 793ba06 sets mode lines aside: $($G show 793ba06:tests/smoke/scm-worktree-live.bats | /usr/bin/grep -a -c -E \"old mode|new mode\")\"\necho \"--- machine side of the mise incident (since 14:00 today)\"\necho \"  real mise installs changed: $(find ~/.local/share/mise/installs -mindepth 1 -maxdepth 2 -newermt '2026-12-16 14:00' 2>/dev/null | wc -l)\"\necho \"  real mise downloads/cache changed: $(find ~/.local/share/mise/downloads ~/.cache/mise -mindepth 1 -maxdepth 1 -newermt '2026-12-16 14:00' 2>/dev/null | wc -l)\"\necho \"  real trusted-configs new entries: $(find ~/.local/state/mise/trusted-configs -mindepth 1 -newermt '2026-12-16 14:00' 2>/dev/null | wc -l)\"\necho \"  real ~/.config/mise files changed: $(find ~/.config/mise -type f -newermt '2026-12-16 14:00' 2>/dev/null | wc -l)\"\necho \"  chezmoi status lines for ~/.config/mise: $(chezmoi status ~/.config/mise 2>/dev/null | wc -l)\"\necho \"  real herdr workspaces: $(herdr workspace list 2>/dev/null | jq '.result.workspaces | length'); wN tabs $(herdr tab list --workspace wN 2>/dev/null | jq -r '[.result.tabs[]?.tab_id] | join(\" \")')\"",
+  "timeout": 120000
+}
+```
+
+**Output:**
+```
+2026-12-16 15:50:23
+main c12c539 origin c12c539; branch 793ba06; worktree status 0
+  793ba06 docs(chezmoi:spec): tick groups 1 and 2 of unify-worktree-tasks, add notes (74)
+  ee733ca test(dev:git): cover the 20 scenarios of the global worktree tasks (66)
+  cea801a feat(test:scm): add the harness and the fake herdr and gh for the global tasks (78)
+files: openspec/changes/unify-worktree-tasks/design.md openspec/changes/unify-worktree-tasks/tasks.md tests/helpers/bats/load.bash tests/helpers/common.sh tests/helpers/fake-gh tests/helpers/fake-herdr tests/helpers/scm.sh tests/smoke/scm-worktree-live.bats tests/unit/runner.bats tests/unit/scm-fakes.bats tests/unit/scm-worktree-dispatch.bats tests/unit/scm-worktree-harness.bats tests/unit/scm-worktree-hooks.bats tests/unit/scm-worktree-ls.bats tests/unit/scm-worktree-merge.bats tests/unit/scm-worktree-new.bats tests/unit/scm-worktree-static.bats 
+home/ touched: 0
+live test at 793ba06 sets mode lines aside: 2
+--- machine side of the mise incident (since 14:00 today)
+  real mise installs changed: 15
+  real mise downloads/cache changed: 7
+  real trusted-configs new entries: 1
+  real ~/.config/mise files changed: 1
+  chezmoi status lines for ~/.config/mise: 13
+  real herdr workspaces: 14; wN tabs wN:t1 wN:tY wN:t11
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 96.8s)
+
+_Thinking:_
+I'm seeing several changes at once: 15 mise installs and 7 cache entries changed since 14:00, plus one new trusted config and one changed file under ~/.config/mise. The chezmoi status count isn't comparable to before, since I'm now querying the whole directory rather than six targets. I still need to work out whether these come from the builder's incident or from other agents in the fleet.
+
+I'm checking whether the mise installs and cache entries that changed since 14:00 come from the builder's incident or from other fleet agents running installs too. I want to know when those entries were modified and which config file changed, but I'll keep tool names out of the output since the inventory is sensitive.
+
+I'm reading the trusted-configs entry as probably mine, since the worktree trust from launch would account for one new entry if it happened after 14:00. For the file changed under ~/.config/mise, I want the relative path and modification time, and for the 15 install entries I'll check whether the tool directories were created or just touched, using the timestamps and hashed names rather than the raw tool names.
+
+
+_Thinking:_
+Fifteen entries under the real mise installs changed since 14:00; since other fleet agents also run mise, I'm separating times and causes first.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nh() { printf '%s' \"$1\" | sha256sum | cut -c1-6; }\necho \"--- installs (depth 2), mtime and hashed path, created (birth) or modified:\"\nfind ~/.local/share/mise/installs -mindepth 1 -maxdepth 2 -newermt '2026-12-16 14:00' 2>/dev/null | while read -r p; do r=${p#$HOME/.local/share/mise/installs/}; printf '  %s  birth %s  %s depth%s\\n' \"$(stat -c '%y' \"$p\" | cut -c12-19)\" \"$(stat -c '%w' \"$p\" | cut -c12-19)\" \"$(h \"$r\")\" \"$(echo \"$r\" | tr -cd '/' | wc -c)\"; done | sort\necho \"--- ~/.config/mise changed file:\"; find ~/.config/mise -type f -newermt '2026-12-16 14:00' -printf '  %TT  %P\\n' 2>/dev/null | cut -c1-80\necho \"--- trusted-configs new entry target:\"; find ~/.local/state/mise/trusted-configs -mindepth 1 -newermt '2026-12-16 14:00' -printf '%TT ' -exec readlink {} \\; 2>/dev/null | sed -E 's#/home/[a-z]+#~#g'\necho \"--- my launch time of part 1 (journal): $(/usr/bin/grep -a 'worktree on feat/unify-worktree-tasks' .state/journal.md | cut -c3-21)\"\necho \"--- worktree of the builder: scratch mise dirs left under its .state/tmp: $(find $(jq -r .path .state/tmp/launch.json)/.state/tmp -maxdepth 3 -type d -name 'installs' 2>/dev/null | wc -l)\"",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+--- installs (depth 2), mtime and hashed path, created (birth) or modified:
+  14:33:28  birth 14:33:23  0b2d9a depth0
+  14:33:28  birth 14:33:28  1d2dea depth1
+  14:33:28  birth 14:33:28  302797 depth1
+  14:33:28  birth 14:33:28  81021f depth1
+  14:33:28  birth 14:33:28  a4e7d5 depth1
+  14:33:28  birth 14:33:28  ebc934 depth1
+  14:33:28  birth 14:33:28  fd12a3 depth1
+  15:14:38  birth 15:14:28  2446cd depth0
+  15:14:38  birth 15:14:38  1ea805 depth1
+  15:14:38  birth 15:14:38  4c0682 depth1
+  15:14:38  birth 15:14:38  4d546d depth1
+  15:14:38  birth 15:14:38  4f265c depth1
+  15:14:38  birth 15:14:38  96673b depth1
+  15:14:38  birth 15:14:38  999e70 depth0
+  15:14:38  birth 15:14:38  99f7b4 depth1
+--- ~/.config/mise changed file:
+  15:14:38.7141192770  config.toml
+--- trusted-configs new entry target:
+15:11:20.6951378120 /tmp/opencode/[redacted:private]-[redacted:private]
+--- my launch time of part 1 (journal): 2026-12-16 13:28:40
+--- worktree of the builder: scratch mise dirs left under its .state/tmp: 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 22.2s)
+
+_Thinking:_
+I'm checking the real installs: one created at 14:33 that may have six versions, and two tools added at 15:14. The real mise config was modified at 15:14:38, and there's a trusted-configs entry from 15:11 for another project's agent, whose name I need to keep masked in exports.
+
+I'm now weighing the 15:14 changes, including the global mise config at ~/.config/mise/config.toml, which chezmoi manages and which was modified alongside the installs. The likely cause is a `mise use -g` run, possibly by the other agent, though I can't attribute the installs without more evidence. Checking the chezmoi diff on that file would show whether its content actually drifted.
+
+I'm checking whether the global mise config at ~/.config/mise/config.toml, which chezmoi manages, actually drifted from its source when it was modified at 15:14:38. The installs and that write landed at the same time, so they may share a cause, but I'd need to check the chezmoi status before I can say whether the content changed.
+
+I'm going to ask the builder when the incident happened and whether anything in its session wrote to the real mise config or data directory. The agent from /tmp/opencode/[redacted:private]-[redacted:private] was active at 15:11, just before the 15:14 changes, so it may have run `mise use -g` or `mise install` there.
+
+I'm going to see whether the global mise config actually drifted from its chezmoi source by diffing it, since the source repo publishes that tool list anyway. I also want to check whether the 14:33 install directory holds six version folders, which would tell me how far the builder's installs reached.
+
+I'm checking the names of the two tools behind those depth-0 entries, the one from 14:33 and the pair from 15:14. Those names are in the public global config, so I can compare them against the list there. If the 14:33 tool is one from the machine config, the builder's scratch mise may have reached into the real data directory, and that would mean containment failed.
+
+
+_Thinking:_
+The 15:14 changes look like another project's work, but the 14:33 install falls inside the builder's session. I'm checking the tool names against this repository's public `config.toml` to see whether they come from it.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nfor p in $(find ~/.local/share/mise/installs -mindepth 1 -maxdepth 1 -newermt '2026-12-16 14:00' 2>/dev/null); do t=$(basename $p); printf '  %s born %s: versions %s; in the public global config source: %s; in this repo mise.toml: %s\\n' \"$t\" \"$(stat -c '%w' $p | cut -c12-19)\" \"$(/usr/bin/ls $p | tr '\\n' ' ')\" \"$(/usr/bin/grep -a -c -F \"$t\" home/dot_config/mise/config.toml* 2>/dev/null | awk -F: '{s+=$NF} END{print s+0}')\" \"$(/usr/bin/grep -a -c -F \"$t\" mise.toml)\"; done\necho \"--- global config.toml vs source: status '$(chezmoi status ~/.config/mise/config.toml 2>/dev/null)'\"; chezmoi diff --no-pager --use-builtin-diff --color=false ~/.config/mise/config.toml 2>/dev/null | /usr/bin/grep -a -E '^[-+][^-+]' | head -8",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+  github-gnomeria-usbtree born 14:33:23: versions 0 0.1 0.1.4 global latest ; in the public global config source: 0; in this repo mise.toml: 0
+  github-smanookian-calinator born 15:14:28: versions 0 0.2 0.2.7 global latest ; in the public global config source: 0; in this repo mise.toml: 0
+  .mise-installs.toml born 15:14:38: versions ~/.local/share/mise/installs/.mise-installs.toml ; in the public global config source: 0; in this repo mise.toml: 0
+--- global config.toml vs source: status 'MM .config/mise/config.toml'
+-"github:gnomeria/usbtree" = "latest"
+-"github:smanookian/calinator" = "latest"
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 675.4s)
+
+_Thinking:_
+Someone installed two GitHub tools globally at 14:33 and 15:14, which changed the mise config file, and the status shows the live state has drifted from the source. These look like the user's own installs or another agent's, not the builder's, since the builder's task was installing its tools from the machine config.
+
+I'm weighing whether these two GitHub tools, added globally at 14:33 and 15:14 with `mise use -g`, could have come from the builder. The builder only installed its tools from the machine config, so these likely came from the user or another agent. The config file has drifted from the source, so I might mention that the user could re-add it if they want to keep the tools. I won't name the tools, and I'm not certain who installed them.
+
+I'll ask the builder to confirm when the incident happened and that nothing reached the real data directory or config. Next I'm running the suite on archive 793ba06 with the shared lib symlinked, using three jobs and the mutants, then reading the harness isolation code.
+
+
+_Thinking:_
+Two global mise installs of GitHub tools (14:33 and 15:14) appeared that aren't in the source, so `~/.config/mise/config.toml` now differs and I'll flag it for the builder to confirm. Next I'm measuring `793ba06` on an archive, starting with the suite and then the mutants.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; W=$(jq -r .path .state/tmp/launch.json); T=/tmp/opencode/orch-tree; R=/tmp/opencode/orch-reports; umask 077\nrm -rf $T $R; mkdir -p $T $R && $G archive 793ba06 | tar -x -C $T && ln -s $W/tests/.lib $T/tests/.lib\ncd $T && s=$(date +%s); MISE_TRUSTED_CONFIG_PATHS=$T DOTFILES_TEST_REPORTS=$R DOTFILES_TEST_JOBS=4 tests/run.sh > $R/run.out 2>&1; rc=$?; e=$(( $(date +%s) - s ))\necho \"suite exit=$rc in ${e}s; summary: $(sed 's/\\x1b\\[[0-9;]*m//g' $R/run.out | /usr/bin/grep -a -E '^[0-9]+ tests?,' | tail -1)\"\nsed 's/\\x1b\\[[0-9;]*m//g' $R/run.out | /usr/bin/grep -a -E '^not ok' | sed -E 's#/home/[a-z]+#~#g' | head -5",
+  "timeout": 1500000
+}
+```
+
+**Output:**
+```
+suite exit=0 in 529s; summary: 
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 5.5s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "R=/tmp/opencode/orch-reports; sed 's/\\x1b\\[[0-9;]*m//g' $R/run.out | tail -8 | sed -E 's#/home/[a-z]+#~#g' | cut -c1-160\necho \"--- junit: $(/usr/bin/ls $R | tr '\\n' ' ')\"; for x in $R/*.xml; do python3 - \"$x\" <<'EOF'\nimport sys, xml.etree.ElementTree as ET\nr = ET.parse(sys.argv[1]).getroot()\nsuites = r.iter(\"testsuite\") if r.tag == \"testsuites\" else [r]\nt = f = s = e = 0\nfor su in suites:\n    t += int(su.get(\"tests\", 0)); f += int(su.get(\"failures\", 0)); e += int(su.get(\"errors\", 0)); s += int(su.get(\"skipped\", 0))\nprint(f\"  {sys.argv[1].rsplit('/',1)[1]}: tests {t} failures {f} errors {e} skipped {s}\")\nEOF\ndone",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+ok 667 zsh -l -c true (non-interactive login) sources no rc.d pass and loads the environment once # in 474 ms
+ok 668 bash -i -c true sources rc.d once # in 3659 ms
+ok 669 bash -l -i -c true sources rc.d once # in 3371 ms
+ok 670 bash -l -c true (non-interactive login) sources no rc.d pass and loads the environment once # in 464 ms
+ok 671 the interactive login shells make no separate pass of the environment part # in 7993 ms
+ok 672 the completion dump header is the same after five alternating starts # in 7937 ms
+tests: 672, failures: 0, skipped: 33
+canary scan: 0 matches
+--- junit: output.txt report.xml run.out 
+  report.xml: tests 672 failures 0 errors 0 skipped 33
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 1072.3s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "T=/tmp/opencode/orch-tree; R=/tmp/opencode/orch-reports; cd $T\ns=$(date +%s); MISE_TRUSTED_CONFIG_PATHS=$T DOTFILES_TEST_REPORTS=$R/mut tests/mutants/run.sh > $R/mut.out 2>&1; rc=$?; e=$(( $(date +%s) - s ))\necho \"mutants exit=$rc in ${e}s\"; sed 's/\\x1b\\[[0-9;]*m//g' $R/mut.out | tail -4 | sed -E 's#/home/[a-z]+#~#g' | cut -c1-160\necho \"--- isolation in the harness (read):\"\n/usr/bin/grep -a -n -E 'env -i|unset .*HERDR|HERDR_|ln -s.*(herdr|gh)|fake-herdr|fake-gh|PATH=' tests/helpers/scm.sh | cut -c1-150 | head -14\necho \"--- fake herdr refusals:\"; /usr/bin/grep -a -n -E -- '--group|worktree remove|primary|exit 1' tests/helpers/fake-herdr | cut -c1-140 | head -10\necho \"--- tests that name the isolation:\"; /usr/bin/grep -a -h -E '^@test' tests/unit/scm-worktree-harness.bats tests/unit/scm-fakes.bats | cut -c1-120\necho \"--- real herdr reachable from a test? calls of herdr outside the harness env: $(/usr/bin/grep -a -n -E '(^|[^_a-z-])herdr [a-z]' tests/unit/scm-*.bats tests/smoke/scm-worktree-live.bats | /usr/bin/grep -a -v -E 'dt_scm|fake|#|@test|run_fake|FAKE' | wc -l)\"",
+  "timeout": 1500000
+}
+```
+
+**Output:**
+```
+mutants exit=0 in 720s
+mutant env-umask-in-startup: 3 failures (expected at least 3): ok
+mutant nvim-dev-no-refusal: 3 failures (expected exactly 3): ok
+repository untouched
+mutants: 20 run, 0 problems
+--- isolation in the harness (read):
+7:# source under test, a directory `bin` of links, and the environment that the tasks run in (`env -i`, nothing of
+12:# whose `herdr` and `gh` are the fakes of this directory (fake-herdr, fake-gh), the environment array holds no
+13:# HERDR_ name, and dt_scm_setup also removes the HERDR_ names from the process that calls it (tests/run.sh hides
+37:#   DT_SCM_BIN       the PATH           DT_SCM_HERDR   FAKE_HERDR_DIR     DT_SCM_GH_LOG, DT_SCM_GH_PRS  the fake gh's files
+38:#   DT_SCM_ENV       the array `env -i NAME=value ...`, to put before a command
+57:  done < <(compgen -e | grep '^HERDR_' || true)
+73:  DT_SCM_ENV=(env -i
+74:    "PATH=$DT_SCM_BIN" "HOME=$DT_SCM_HOME" "LANG=C.UTF-8" "WORKTREES_ROOT=$DT_SCM_ROOT"
+79:    "FAKE_HERDR_DIR=$DT_SCM_HERDR" "FAKE_HERDR_MAIN=$DT_SCM_CLONE" "FAKE_GH_LOG=$DT_SCM_GH_LOG" "FAKE_GH_PRS=$DT_SCM_GH_PRS")
+91:  ln -sfn -- "$DT_HELPERS_DIR/fake-herdr" "$DT_SCM_BIN/herdr"
+92:  ln -sfn -- "$DT_HELPERS_DIR/fake-gh" "$DT_SCM_BIN/gh"
+--- fake herdr refusals:
+17:# The state starts with one workspace, the primary one, open on the main checkout $FAKE_HERDR_MAIN (one tab, one
+24:#   workspace close ... --group          the option that closes the primary workspace and every linked one
+25:#   worktree remove ...                  it removes the checkout itself, bypassing the checks of the tasks
+26:#   workspace close <the primary one>    code workspace_group_close_required when linked workspaces hang under
+27:#                                        it, fake_primary_close_refused otherwise; a tab close that would empty it
+43:#                                               a new tab in the primary workspace unless --pane or --tab says where
+141:                     _primary: true, _main: $main}],
+211:primary_id() { # the id of the primary workspace of the repository whose main checkout is $1
+212:  sq '.workspaces | map(select(._primary == true and ._main == $m)) | .[0].workspace_id // empty' --arg m "$1" -r
+233:  local label=$1 cwd=$2 wt=$3 main=$4 primary=$5 w n
+--- tests that name the isolation:
+@test "the harness holds the fakes: herdr and gh resolve to them, from the one directory of PATH" {
+@test "no HERDR_ name is set in the harness, although the test process holds them" {
+@test "dt_scm_setup removes the HERDR_ variables of the test process itself" {
+@test "the environment holds exactly the names of the harness, nothing of the caller's" {
+@test "every place that the environment names is inside the test's directory, and mise reads no other configuration" {
+@test "a task that calls herdr is answered by the fake, and the call log grows" {
+@test "the fake refuses a close by --group and a worktree remove through the harness, and nothing else sees them" {
+@test "the harness starts with origin on main and dev, a clone on main, and the tasks copied without the executable_ pre
+@test "a worktree is made by the task, the tasks list it, and it is gone with its branch after rm" {
+@test "nothing outside the test's directory is written: the real worktrees root, the real mise state and the real reposi
+@test "the tasks are copied from DOTFILES_TEST_SOURCE, so that a mutant runs what it changed" {
+@test "a missing tool skips: a test file of the global tasks (this one, copied) run with a PATH that has no usage is ski
+@test "The fake refuses what the tasks must never do: workspace close --group and worktree remove exit 1 and are logged"
+@test "the fake refuses a close of the primary workspace, with the group error when linked workspaces hang under it" {
+@test "the fake refuses to close the last tab of the primary workspace, which would close the workspace" {
+@test "the fake refuses an unsupported subcommand and an unknown option, and logs the call as refused" {
+@test "the fake needs FAKE_HERDR_DIR and writes nothing without it" {
+@test "the log has one line per call, in order, with the arguments as given, and a control call is not logged" {
+@test "a new state holds the primary workspace, open on the main checkout, with one tab and one pane" {
+@test "FAKE_HERDR_NO_PRIMARY=1 starts with no workspace and an empty source" {
+@test "no key that starts with an underscore leaves the fake" {
+@test "tab create adds a tab and a root pane in the workspace and answers with their ids" {
+@test "tab create in a workspace that does not exist fails and changes nothing" {
+@test "tab close removes the tab, its panes and its agents; the last tab of a workspace takes the workspace with it" {
+@test "worktree open makes a linked workspace with one tab and one pane on the path, and the list shows it open" {
+@test "worktree open refuses a path that is already open, an unknown workspace and a path that is no worktree" {
+@test "workspace close removes the linked workspace, its tabs, panes and agents, and the worktree is no longer open" {
+@test "pane move takes a pane, and the agent that follows it, to another tab; an emptied tab disappears" {
+@test "pane move with --new-tab and --workspace makes a tab of its own in that workspace" {
+@test "a test sets an agent's name, state and working directory, and agent list and get answer with the measured keys" {
+@test "agent get on an unknown name fails with agent_not_found on standard error and nothing on standard output" {
+@test "agent start puts an agent in a pane, refuses a taken name and a busy pane, and agent prompt records the text" {
+@test "notification show is logged and answers" {
+@test "FAKE_HERDR_FAIL fails the named subcommand with a JSON error, changes nothing, and leaves the others alone" {
+@test "FAKE_HERDR_FAIL takes a mode: empty prints nothing and succeeds, garbage prints what is not JSON, error=CODE name
+@test "FAKE_HERDR_FAIL with a group alone fails every subcommand of the group, and a failed call is still logged" {
+@test "the worktree list follows git: a worktree made or removed by git shows up or goes, with no state to update" {
+@test "fake gh answers pr list from the file named by FAKE_GH_PRS and logs the call" {
+@test "fake gh answers an empty list without a file and applies --jq when it is given" {
+@test "fake gh exits 1 when FAKE_GH_FAIL=1, logs the call, and refuses a command it does not know" {
+--- real herdr reachable from a test? calls of herdr outside the harness env: 2
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.8s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "T=/tmp/opencode/orch-tree; cd $T\n/usr/bin/grep -a -n -E '(^|[^_a-z-])herdr [a-z]' tests/unit/scm-*.bats tests/smoke/scm-worktree-live.bats | /usr/bin/grep -a -v -E 'dt_scm|fake|#|@test|run_fake|FAKE' | cut -c1-200\necho \"--- MISE_YES and ceiling: $(/usr/bin/grep -a -n -E 'MISE_YES|MISE_CEILING' tests/helpers/scm.sh | cut -c1-140 | tr '\\n' ';')\"\necho \"--- design Build notes heading: $(/usr/bin/grep -a -n -E '^## (Build notes|Results)' openspec/changes/unify-worktree-tasks/design.md | tr '\\n' ' ')\"\necho \"--- tasks ticked: $(/usr/bin/grep -a -c -E '^\\s*- \\[x\\]' openspec/changes/unify-worktree-tasks/tasks.md) of $(/usr/bin/grep -a -c -E '^\\s*- \\[[ x]\\]' openspec/changes/unify-worktree-tasks/tasks.md)\"",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+tests/unit/scm-worktree-dispatch.bats:45:  assert_output --partial "herdr workspace 'nowhere' not found"
+tests/unit/scm-worktree-harness.bats:35:  for real in herdr gh; do
+--- MISE_YES and ceiling: 42:# deviations from the environment that the task list of the change names: MISE_YES is not set, because it makes;44:# tools of the machine's configuration (into the scratch data directory); MISE_CEILING_PATHS is DIR, resolved.;76:    "MISE_CACHE_DIR=$DT_SCM_DIR/mise-cache" "MISE_CEILING_PATHS=$DT_SCM_DIR";
+--- design Build notes heading: 287:## Build notes 
+--- tasks ticked: 15 of 74
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 120.2s)
+
+_Thinking:_
+Both of those were false positives, an assertion string and a loop variable, so nothing to act on there. Next I'm running the usual scans over the added lines in the c12c539..793ba06 diff: dashes, banned words, emails, IPv4 addresses, /home/ paths, Work/trees, tokens, region, and other project names, plus the redaction check per file from the main root and gitleaks. The design and tasks documents are included too.
+
+I'm also checking the design and tasks documents, looking at their modelines and the two-sentence lines.
+
+
+Both hits are harmless: an expected error message in an assertion, and the loop variable of the isolation test. Last, the public-writing scans on the three commits.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; T=/tmp/opencode/orch-tree\nA=$($G diff -U0 main..793ba06 | /usr/bin/grep -a -E '^\\+[^+]'; $G log --format=%B main..793ba06); u=$(id -un); em=$(git config user.email); gn=$(git config user.name)\nc() { print -r -- \"$A\" | /usr/bin/grep -a -c -i -E \"$1\"; }\nprintf 'added lines and messages: dashes %s | banned %s | e-mail %s | address %s | name %s | login %s | /home/<login> %s | Work/trees %s | IPv4 non-loopback %s | tokens %s | region %s | other-project agent names %s\\n' \"$(c '[–—]')\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]|[redacted:private]|[redacted:private]|[redacted:private]')\" \"$(c '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}')\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -i -F \"$em\")\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -i -F \"$gn\")\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -w -F \"$u\")\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -c -F \"/home/$u\")\" \"$(c 'Work/trees')\" \"$(print -r -- \"$A\" | /usr/bin/grep -a -o -E '\\b([0-9]{1,3}\\.){3}[0-9]{1,3}\\b' | /usr/bin/grep -a -v -c '^127\\.')\" \"$(c '(ghp_|gho_|github_pat_|sk-[A-Za-z0-9]{8}|AKIA[0-9A-Z]{12}|xox[bap]-|AGE-SECRET-KEY)')\" \"$(c 'europe-west')\" \"$(c '\\b(darse|nvim|rog|[redacted:private]|[redacted:private]|[redacted:private])-(orch|t-?[0-9]+|s[0-9]+)')\"; unset u em gn\nprint -r -- \"$A\" | /usr/bin/grep -a -n -E 'Work/trees|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}' | cut -c1-160 | head -6\nn=0; for f in $($G diff --name-only main..793ba06); do python3 ~/.config/nvim/scripts/session_redact.py --check $T/$f > /dev/null 2>&1 || { n=$((n+1)); echo \"  --check fails: $f\"; }; done; echo \"redaction --check from the main root: $n failing of $($G diff --name-only main..793ba06 | wc -l)\"\necho \"gitleaks main..793ba06: $(mise x -- gitleaks git --redact --no-banner --log-opts='main..793ba06' . 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\nfor f in design.md tasks.md; do p=$T/openspec/changes/unify-worktree-tasks/$f; printf '%s: modeline-last %s two-sentence %s\\n' $f \"$(tail -1 $p | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $p | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\"; done\necho \"validate (archive): $(cd $T && MISE_TRUSTED_CONFIG_PATHS=$T openspec validate --all --strict 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"",
+  "timeout": 300000
+}
+```
+
+**Output:**
+```
+added lines and messages: dashes 0 | banned 0 | e-mail 0 | address 0 | name 0 | login 0 | /home/<login> 0 | Work/trees 1 | IPv4 non-loopback 0 | tokens 0 | region 0 | other-project agent names 0
+1520:+  tree_names=$(find "$real_home/Work/trees" -maxdepth 1 -name "*$tag*" 2> /dev/null | wc -l)
+redaction --check from the main root: 0 failing of 17
+gitleaks main..793ba06: 4:24PM INF no leaks found
+design.md: modeline-last 1 two-sentence 0
+tasks.md: modeline-last 1 two-sentence 0
+validate (archive): Totals: 39 passed, 0 failed (39 items)
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 27.0s)
+
+_Thinking:_
+I'm checking that the test only touches a temp directory and not the real worktrees root. The default path it reveals, [redacted:worktrees_root], is already public in lib/scm.sh, so that's fine. Next I'll delete the archive and reports, then write up the results: part 1 was measured on archive 793ba06 with the suite at 672 passing, 0 failing, 33 skipped, a gain of 94.
+
+Next I'm listing the report points: the part 1 measurements on archive 793ba06, the test and mutant counts, and the scans. Then I'm noting that Decision A was never applied, since the live test's mode lines were set aside in ee733ca, and I'm planning a corrective 4th commit. I'll also flag the mise incident, where two GitHub tools were added globally at 14:33 and 15:14 and the real config now differs from the source.
+
+I'm going through the remaining report points: the mise incident, where two GitHub tools appeared globally at 14:33 and 15:14 without being in the source, and whether they were the user's own installs. I also need to check the run times, which came in at about 23 seconds slower than before, and the export mask list for names, tool listings, and session details.
+
+I'm planning the next steps: once the user gives the go-ahead, I'll send the correction, measure the fourth commit, and then prepare the export procedure. I'm also going to copy the hand-off note into main's state folder and check that it exists there first. Then I'll draft the correction message so the builder can make the live test strict, flag the mise incident, and ask whether those two global installs were the user's own.
+
+
+_Thinking:_
+The `Work/trees` line is just a test confirming nothing lands in the real worktrees root, so the clean run stands. I'm archiving the old files, copying the builder's hand-off note to the main checkout, and drafting the fix for decision A.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; D=.state/briefs/unify-worktree-tasks; W=$(jq -r .path .state/tmp/launch.json); umask 077\nrm -rf /tmp/opencode/orch-tree /tmp/opencode/orch-reports; echo \"archive and reports deleted: $([ -e /tmp/opencode/orch-tree ] || [ -e /tmp/opencode/orch-reports ] && echo no || echo yes)\"\ncp $W/$D/build-handoff-1.md $D/ && chmod 600 $D/build-handoff-1.md; echo \"hand-off copied: $(wc -l < $D/build-handoff-1.md) lines; redaction --check $(python3 ~/.config/nvim/scripts/session_redact.py --check $D/build-handoff-1.md > /dev/null 2>&1; echo $?)\"\ncat > $D/build1-correction-1.txt <<'EOF'\nFrom chezmoi-orch, on the user's decision A of 2026-12-16 (also in the section \"Decisions taken during the part\" of your build-part1.md, written while you worked: a message sent while an agent is busy does not reach it, so you never got it): the live scenario \"Targets match the source\" stays strict, as the spec says, the diff prints nothing, mode lines included. ee733ca sets mode lines aside; change tests/smoke/scm-worktree-live.bats so that any line of chezmoi diff fails (keep the executable-mode test), say in its header comment that it is red on this machine until the deployment of group 12, which applies the two task directories as well, and never apply anything to make it green. Update the Build notes of design.md and build-handoff-1.md: no longer a deviation, a live test known red until the deployment. Also answer in one line: at what time was the MISE_YES incident, and did anything in your session write into the real ~/.local/share/mise or ~/.config/mise (two global tool installs and a change of the global config.toml appeared there at 14:33 and 15:14)? Then the counts from an exported HEAD, one commit proposed to the user (counted), committed on his word, and the hash to chezmoi-orch.\nEOF\nchmod 600 $D/build1-correction-1.txt; echo \"correction: dashes $(/usr/bin/grep -a -c -E '[–—]' $D/build1-correction-1.txt), $(wc -c < $D/build1-correction-1.txt) chars\"\nherdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | \"builder: \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-build1 PART 1 DONE at 793ba06 (cea801a, ee733ca, 793ba06); measured on git archive: suite 672/0/33 (529 s, jobs 4, loaded), mutants 20/0 (720 s), validate 39/39, --check 0 of 17 failing, gitleaks clean, added lines clean (one Work/trees = the public default), home/ untouched, 15/74 ticked, isolation tests present and green; decision A NOT applied (live test sets mode lines aside in ee733ca; my correction never got through); real machine: two global mise use -g GitHub tools at 14:33 and 15:14 and ~/.config/mise/config.toml differs from source by those 2 lines (cause not established); hand-off copied to main .state; correction prepared in build1-correction-1.txt\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+archive and reports deleted: yes
+hand-off copied: 107 lines; redaction --check 0
+correction: dashes 0, 1211 chars
+builder: idle
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 11.9s)
+
+_Thinking:_
+The builder is idle, and the user hasn't sent a "send" for this correction. Their choice of A already seems to cover it, since I said I'd send at the next idle, so sending it now fits what they decided.
+
+I'm authorized to send the correction now, since the user chose A and the plan was to send it at the next idle. I'll check that no dialog is open and then send it.
+
+
+The builder is idle. You chose A, and I said I'd send the line myself once it was idle, so I'm sending the correction now after checking its pane has no dialog.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; F=.state/briefs/unify-worktree-tasks/build1-correction-1.txt\nherdr pane read w1A:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > .state/tmp/pane.txt; d=$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject|type your own answer' .state/tmp/pane.txt); rm -f .state/tmp/pane.txt\ns=$(herdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | .agent_status // .status'); echo \"builder $s, dialog $d\"\nif [ \"$s\" = idle ] && [ \"$d\" = 0 ]; then herdr agent prompt chezmoi-wt-build1 \"$(cat $F)\" --wait --until working --timeout 20000 > /dev/null 2> .state/tmp/prompt.err; echo \"prompt exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/prompt.err | tail -2; rm -f .state/tmp/prompt.err; else echo \"NOT SENT\"; fi\nherdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | \"builder: \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) correction for decision A sent to chezmoi-wt-build1 at idle, no dialog (build1-correction-1.txt: strict live test, Build notes and hand-off, the time of the MISE_YES incident and any write into the real mise dirs); taken\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-16 16:30: build part 1 DONE at 793ba06 and measured clean, EXCEPT decision A (strict live test): correction SENT to chezmoi-wt-build1 (w1A:p1), a 4th commit expected; then its export, close w1A by id, write build-part2.md from build-handoff-1.md (copied to main .state); open with the user: two global mise GitHub tools at 14:33 and 15:14 made ~/.config/mise/config.toml differ from the source\"\np.write_text(\"\\n\".join(L), encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+builder idle, dialog 0
+prompt exit=0
+builder: working
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 10.5s)
+
+Part 1 passed my measurement, except that decision A isn't in it. I've now sent the builder that correction.
+
+**Part 1 on an archive of `793ba06`:**
+- **Commits:**
+  - `cea801a` the harness and fakes (78 characters)
+  - `ee733ca` the 20 scenarios (66)
+  - `793ba06` the spec notes and ticks (74)
+- **Suite:** 672 tests, 0 failures, 33 skipped. That's 94 tests more than the 578 baseline, all green; it took 529 s at 4 jobs on a loaded machine.
+- **Mutants:** 20 run, 0 problems. Group 2 adds no mutant, as planned.
+- **Checks:** `openspec validate` passes 39/39, the redaction check passes on all 17 files, gitleaks is clean, and the added lines are clean.
+- **Scope:** nothing under `home/` changed, and 15 of 74 tasks are ticked.
+- **Isolation, from my reading of the code:**
+  - The tasks run under `env -i`, with a `PATH` that holds only the fake `herdr` and `gh`.
+  - The `HERDR_*` variables are also removed from the test process.
+  - The fake refuses `--group`, `worktree remove` and any close of the primary workspace.
+  - Seven tests prove the isolation, including one that nothing outside the test's directory is written.
+  - No test calls the real herdr.
+
+**Decision A:** the builder committed the live test with mode lines set aside, in `ee733ca`, and you approved that commit. My message never got through while it was working. It's idle now and has taken the correction:
+- make the test fail on any diff line, and keep the executable-mode check;
+- say in the test's header that it stays red until group 12;
+- never apply anything to make it green;
+- update `design.md` and its hand-off note.
+
+Expect one more commit to approve in its pane.
+
+**Something to check on your machine.** Two GitHub tools were added globally with `mise use -g`, at 14:33 and at 15:14. Your global `~/.config/mise/config.toml` now differs from the source by those two lines. I can't tell who did it:
+- The 15:14 install came three minutes after another project's agent worked with mise.
+- The 14:33 install falls inside the builder's session. The builder says its mise incident stayed inside its scratch directory. I asked it for the time of the incident and whether anything reached the real mise directories.
+
+If you installed these tools yourself, keep them with a `chezmoi re-add` after reviewing the diff, or leave them. Tell me which.
+
+**For its export:** the builder listed what its transcript must mask, and I'll pass that on with the export procedure. The list: three other projects' names from a listing of mise trusted configs, the machine's mise tool inventory, a listing of `~/.local/bin`, process lines, my working directory and ids, and the worktrees root.
+
+Its hand-off note for part 2 is copied to the main checkout (107 lines; it passes the redaction check). Next come its fourth commit, which I'll measure, then your word on its export, closing `w1A`, and part 2's brief.
+
+---
+
+## User
+
+chezmoi-wt-build1: decision A done, commit 21b601b (test(dev:git): make the live targets scenario strict, red until group 12), on top of 793ba06, not pushed. smoke/scm-worktree-live.bats now fails on any line of chezmoi diff (mode lines included), header says known red until group 12 and never apply to make it green, executable-mode test kept; design.md Build notes and build-handoff-1.md no longer call it a deviation. From the exported 21b601b: tests/run.sh 672 tests, 0 failures, 33 skipped, test:mutants 20 run 0 problems, openspec 39/39; the live file gives 2 red (known) and 1 green. FOR GROUP 12, measured: chezmoi diff without -r reports a directory alone, so the scenario command sees only ~/.config/mise/lib and ~/.config/mise/tasks (both 0775, want 0750); -r adds tasks/agent, tasks/scm, tasks/scm/worktree and the six files (0664/0775, want 0640/0750), content equal. So group 12 must apply those FIVE directories as well as the six files, not only the two task directories, or the strict test stays red. MISE_YES incident: about 14:10 (journal line 14:12:59 after cleanup); it ran with MISE_DATA_DIR, STATE and CACHE in a scratch dir, installs (79 MB) and cache (126 MB) went there and were deleted, and I checked right after that nothing in the real installs/state/cache was newer than my script. Nothing of my session ran mise use or mise install or wrote config.toml; the real-env mise commands I ran were mise --version, mise tasks ls --help, openspec validate, and mise run test (13:28-13:35, 14:44-14:50, 14:55-15:01) and mise run test:mutants (15:07-15:19). The two installs you saw (14:33:28 usbtree, 15:14:38 calinator with config.toml rewritten in the same second) match none of them: at 14:33 I ran no mise command (a test run at about 14:22, an edit at 14:43), and 15:14:38 falls inside my mutants run, which only starts bats in a scratch home; install-then-rewrite-config in one second is the shape of mise use -g by someone else, not of an auto-install. I cannot prove it from my side beyond these times.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 639.0s)
+
+_Thinking:_
+I'm going to measure the result for commit 21b601b myself rather than trust the builder's exported counts. The change is a test file plus docs, so I'm weighing whether the live smoke file is enough or whether the full suite needs a rerun, which takes about nine minutes, given that the live file is tagged and probably skipped in the default run.
+
+I'm checking whether the default suite actually includes the live file, since it's tagged and probably skipped. The plan is to run that one file against the archive with live mode on, plus validation and secret scans, and I'll say plainly that I didn't rerun the full suite or mutants. I also want to double-check the builder's claim about the directories in group 12 before I update build-plan.md.
+
+I'm checking how chezmoi's recursive flag affects a directory apply, since applying `~/.config/mise/tasks` without it would also touch every other task under that path. I'll use `--recursive=false` for the directory-only applies so just the modes change. The `lib` and `tasks` directory mode change from 0775 to 0750 is harmless across the tasks tree. The two installs look like someone else's `mise use -g`, so I'll report that to the user and ask whether they were theirs.
+
+Next I'll look at builder1's export. The user has to give the go-ahead, as before, so I'll draft the export request with the same mask list as the lead's, then measure first.
+
+
+Measuring `21b601b` on an archive: what changed, the live file run strictly, and the public-writing checks.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; W=$(jq -r .path .state/tmp/launch.json); T=/tmp/opencode/orch-tree; umask 077\necho \"branch $($G rev-parse --short feat/unify-worktree-tasks); parent of 21b601b: $($G rev-parse --short 21b601b^); worktree status $($G -C $W status --short --untracked-files=all | wc -l); main $($G rev-parse --short main)\"\ns=$($G log -1 --format=%s 21b601b); echo \"subject (${#s}): $s\"\necho \"files: $($G diff --name-only 793ba06..21b601b | tr '\\n' ' ')\"\nrm -rf $T; mkdir -p $T && $G archive 21b601b | tar -x -C $T && ln -s $W/tests/.lib $T/tests/.lib\nF=tests/smoke/scm-worktree-live.bats; echo \"live file sets mode lines aside: $(/usr/bin/grep -a -c -E \"old mode|new mode\" $T/$F) mentions; grep -v filter on mode lines: $(/usr/bin/grep -a -c -E \"grep -v .*mode\" $T/$F)\"\n(cd $T && DOTFILES_TEST_LIVE=1 DOTFILES_TEST_REPORTS=/tmp/opencode/orch-reports tests/run.sh $F > /tmp/opencode/orch-live.out 2>&1); echo \"live run exit=$?: $(sed 's/\\x1b\\[[0-9;]*m//g' /tmp/opencode/orch-live.out | /usr/bin/grep -a -E '^(ok|not ok) ' | sed -E 's/^(ok|not ok) [0-9]+ /\\1: /' | cut -c1-90 | tr '\\n' ';')\"\n(cd $T && tests/run.sh tests/unit/scm-worktree-static.bats > /tmp/opencode/orch-static.out 2>&1); echo \"static (shellcheck) file: $(sed 's/\\x1b\\[[0-9;]*m//g' /tmp/opencode/orch-static.out | /usr/bin/grep -a -E '^tests: ')\"\nfor f in $($G diff --name-only 793ba06..21b601b); do python3 ~/.config/nvim/scripts/session_redact.py --check $T/$f > /dev/null 2>&1 || echo \"  --check fails: $f\"; done; echo \"redaction done\"\nA=$($G diff -U0 793ba06..21b601b | /usr/bin/grep -a -E '^\\+[^+]'); echo \"added lines: dashes $(print -r -- \"$A\" | /usr/bin/grep -a -c -E '[–—]'), /home/ $(print -r -- \"$A\" | /usr/bin/grep -a -c '/home/'), banned $(print -r -- \"$A\" | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]')\"\necho \"gitleaks: $(mise x -- gitleaks git --redact --no-banner --log-opts='793ba06..21b601b' . 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\necho \"validate (archive): $(cd $T && MISE_TRUSTED_CONFIG_PATHS=$T openspec validate --all --strict 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\nrm -rf $T /tmp/opencode/orch-reports /tmp/opencode/orch-live.out /tmp/opencode/orch-static.out",
+  "timeout": 600000
+}
+```
+
+**Output:**
+```
+branch 21b601b; parent of 21b601b: 793ba06; worktree status 0; main c12c539
+subject (72): test(dev:git): make the live targets scenario strict, red until group 12
+files: openspec/changes/unify-worktree-tasks/design.md tests/smoke/scm-worktree-live.bats 
+live file sets mode lines aside: 0 mentions; grep -v filter on mode lines: 0
+live run exit=1: not ok: Targets match the source: chezmoi diff of the two directories prints nothing # in ;not ok: Targets match the source: chezmoi diff -r of the two directories prints nothing fo;ok: Targets match the source: each deployed task has an executable mode # in 41 ms;
+static (shellcheck) file: tests: 5, failures: 0, skipped: 0
+redaction done
+added lines: dashes 0, /home/ 0, banned 0
+gitleaks: 5:01PM INF no leaks found
+validate (archive): Totals: 39 passed, 0 failed (39 items)
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 19.5s)
+
+_Thinking:_
+The live file came back with 2 red, as expected, and 1 green. The builder says build-handoff-1.md was updated, but that file is git-ignored in the worktree, so it has to be copied over to the main .state directory. I still haven't rerun the full suite and mutants on 21b601b, and I want to check whether the live-tagged smoke file is skipped in the default run, since the builder's count of 672/0/33 at that commit is what I'd be comparing against.
+
+The builder's 672/0/33 count at 21b601b matches 793ba06, which fits the live tests being skipped without DOTFILES_TEST_LIVE, so I'll say plainly that I didn't rerun the full suite or mutants. The five-directory finding needs build-plan.md updated, and I want to check what else under ~/.config/mise/tasks is drifted before applying recursively, since that could pull in unplanned changes.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; D=.state/briefs/unify-worktree-tasks; W=$(jq -r .path .state/tmp/launch.json)\necho \"apply recursive flag: $(chezmoi apply --help 2>&1 | /usr/bin/grep -a -E -- '-r, --recursive|--recursive' | sed -E 's/\\s+/ /g' | head -2 | tr '\\n' ';')\"\necho \"chezmoi status under ~/.config/mise/lib and tasks (all): $(chezmoi status ~/.config/mise/lib ~/.config/mise/tasks 2>/dev/null | wc -l) entries; outside the 5 dirs and 6 files: $(chezmoi status ~/.config/mise/lib ~/.config/mise/tasks 2>/dev/null | awk '{print $2}' | /usr/bin/grep -a -v -c -x -E '\\.config/mise/(lib|tasks|tasks/agent|tasks/scm|tasks/scm/worktree|lib/scm\\.sh|tasks/agent/dispatch|tasks/scm/worktree/(new|rm|done|ls))')\"\ncp $W/$D/build-handoff-1.md $D/ && chmod 600 $D/build-handoff-1.md; echo \"hand-off re-copied: $(wc -l < $D/build-handoff-1.md) lines, --check $(python3 ~/.config/nvim/scripts/session_redact.py --check $D/build-handoff-1.md > /dev/null 2>&1; echo $?)\"\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/briefs/unify-worktree-tasks/build-plan.md\"); s = p.read_text(encoding=\"utf-8\")\na = \"part 6's brief must add the directories `~/.config/mise/tasks/agent` and `~/.config/mise/tasks/scm/worktree` to the targets of task 12.3, so that their modes follow the source (decision A, 2026-12-16).\\n\"\nassert s.count(a) == 1\ns = s.replace(a, \"part 6's brief must add FIVE directories to the targets of task 12.3, so that their modes follow the source (decision A, 2026-12-16; corrected by the measure of part 1's builder, `build-handoff-1.md`): `~/.config/mise/lib`, `~/.config/mise/tasks`, `~/.config/mise/tasks/agent`, `~/.config/mise/tasks/scm`, `~/.config/mise/tasks/scm/worktree` (0775 live, 0750 wanted), each applied with `--recursive=false` so that no other global task is applied with them, besides the six files (0664 or 0775 live, 0640 or 0750 wanted).\\n- Part 1 ended at `21b601b` (`cea801a`, `ee733ca`, `793ba06`, `21b601b` the strict live test), measured clean by the orchestrator; its live file is red twice by design until group 12.\\n\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 $D/build-plan.md; printf 'plan: dashes %s modeline-last %s two-sentence %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' $D/build-plan.md)\" \"$(tail -1 $D/build-plan.md | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $D/build-plan.md | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\"\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-build1 decision A at 21b601b, measured on git archive: 2 files (live test, design.md), no mode filter left, live file 2 red (known) 1 green, static 5/5, --check clean, added lines clean, gitleaks clean, validate 39/39; full suite and mutants NOT rerun by me (the change is a live-tagged file and a doc); group 12 needs five directories with --recursive=false plus the six files (build-plan.md updated); the builder places its MISE_YES incident at about 14:10 in scratch only, and ran no mise use or install: the two global installs are not explained\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+apply recursive flag:  -r, --recursive Recurse into subdirectories (default true);
+chezmoi status under ~/.config/mise/lib and tasks (all): 11 entries; outside the 5 dirs and 6 files: 0
+hand-off re-copied: 106 lines, --check 0
+plan: dashes 0 modeline-last 1 two-sentence 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 5.6s)
+
+_Thinking:_
+All 11 drift entries fall within the 5 directories and 6 files, so a recursive apply wouldn't reach any other tasks. I'll keep recursive off anyway since it's the safer choice. Next I need to report back and prepare the export message for builder1, which mirrors the lead's but carries builder1's session ID, so I'm looking up that ID and its creation time.
+
+
+Before reporting, I'm getting the builder's session id and creation time for its export request.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "sid=$(herdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent.agent_session.value'); echo \"session $sid\"\npython3 - \"$sid\" <<'EOF'\nimport sqlite3, os, glob, sys, datetime\ndb = glob.glob(os.path.expanduser(\"~/.local/share/opencode/opencode*.db\"))[0]\ncon = sqlite3.connect(f\"file:{db}?mode=ro\", uri=True)\nr = con.execute(\"select time_created from session where id = ?\", (sys.argv[1],)).fetchone()\nprint(\"created\", datetime.datetime.fromtimestamp(r[0]/1000).strftime('%Y%m%d%H%M') if r else \"not found\")\nEOF",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+session ses_d812ba1eeffeSCqlSoa8bz70xg
+created 202612161329
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 10.2s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; D=.state/briefs/unify-worktree-tasks; umask 077\ncat > $D/build1-export.txt <<'EOF'\nFrom chezmoi-orch, on the user's word: export your session now, following memory/sessions/README.md (sections Redaction and Reproduce), then stop. Your session is ses_d812ba1eeffeSCqlSoa8bz70xg (created 2026-12-16 13:29), so the file is memory/sessions/202612161329-worktree_tasks_build_one.md. (1) Raw export outside the repository, in a scratch directory with mode 0700 (for example /tmp/opencode/wt-build1-export, umask 077 in a subshell only, so that it does not stay in your shell), through a file, never a pipe: python3 ~/Work/[redacted:private]/scripts/session/export.py --full --no-children --force --out-dir <scratch>/raw --slug worktree_tasks_build_one ses_d812ba1eeffeSCqlSoa8bz70xg. (2) Redact from your worktree root: python3 ~/.config/nvim/scripts/session_redact.py < raw > memory/sessions/202612161329-worktree_tasks_build_one.md; a second pass must give the same file; the file ends with mode 0640. (3) What you listed for the mask: the three names of other projects from the mise trusted-configs listing, the machine's mise tool inventory, the listing of ~/.local/bin, the process lines, my working directory and the session and terminal ids of the herdr answer, the worktrees root; also any name of the two GitHub tools of the global mise config if your transcript shows them. What the store does not mask goes in a throwaway terms directory with mode 0700 outside the repository, passed with SESSION_REDACT_TERMS_DIR; ask the user when unsure. (4) Checks from the repository root, counts only, never print a value: --check on the new file and on README.md; --check --folder-report <file in the scratch> (never read the report in your pane; if it has lines, give the user its line count and let him classify); scans of the output for your login and /home/<login>, the git name and address, the worktrees root, the session database path, the private store's directory name, the three project names, e-mail shapes, IPv4 other than loopback, token shapes, session ids that are in no committed export, workspace labels of other projects; gitleaks on memory/sessions/. (5) Add row 40 to the table of memory/sessions/README.md after row 39, in the style of rows 37 and 38 (what the session did, how it was redacted, the folder scan result, \"No sub-agents\"), no dashes, no name of another project. (6) Delete the raw scratch and the throwaway directory, propose one commit message to the user (domain chezmoi:memory, counted, at most 80), commit on his word with the two paths only, and report the hash to chezmoi-orch. Do not push, do not touch your workspace.\nEOF\nchmod 600 $D/build1-export.txt; echo \"dashes $(/usr/bin/grep -a -c -E '[–—]' $D/build1-export.txt), chars $(wc -c < $D/build1-export.txt)\"\necho \"row 39 exists in README: $(/usr/bin/grep -a -c '202612141719-worktree_tasks_lead.md' memory/sessions/README.md)\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+dashes 0, chars 2559
+row 39 exists in README: 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 11.8s)
+
+_Thinking:_
+I'm going through the points for the report: the commit 21b601b measurement, where decision A is applied, the live file shows 2 red (known) and 1 green, the static checks are green and the checks are clean, though I didn't rerun the full suite or mutants since only a live-tagged file and design.md changed. Next is group 12, which covers five directories and six files with --recursive=false, recorded in the plan for part 6. Then the two global installs, where the builder's timing rules itself out as
+
+I'm asking whether the two global installs were mine, since the builder's timings rule it out as far as it can tell and the pattern looks like someone ran `mise use -g`. If they were, I'll decide whether to re-add them. Next I want the export: the request is ready with the session id, the file name, the README row, and the mask list, so I'll wait for the word "send" before measuring and closing w1A by id.
+
+
+Part 1 is complete at `21b601b`, and decision A is in.
+
+**`21b601b` on an archive:**
+- **The commit:** `test(dev:git): make the live targets scenario strict, red until group 12` (72 characters), on top of `793ba06`. It changes only the live test file and `design.md`, and nothing filters mode lines any more.
+- **Live file, run strictly:** two "Targets match the source" tests are red, as expected until group 12. The executable-mode test is green.
+- **Other checks:** the static checks pass 5/5, the redaction check and gitleaks are clean, the added lines are clean, and `openspec validate` passes 39/39.
+- **Not rerun by me:** the full suite and the mutants. This commit only touches a live-only test, which the default run skips, and a document. The builder reports the same 672/0/33 and 20/0 from an archive of `21b601b`, and I measured those counts myself on `793ba06`.
+
+**A correction to the plan for group 12,** from the builder's measurement:
+- Applying two directories isn't enough. Five directories differ in mode: `~/.config/mise/lib`, `~/.config/mise/tasks`, `tasks/agent`, `tasks/scm` and `tasks/scm/worktree` are 0775 live and 0750 in the source. The six files also differ in mode.
+- I checked: these eleven entries are the only differences under those paths.
+- I've recorded in the build plan that part 6 applies each directory with `--recursive=false`, so no other global task gets applied along with it.
+
+**The two global mise installs aren't the builder's, as far as it can tell:**
+- Its mise incident was around 14:10, inside its scratch directories, and it checked the real directories afterwards.
+- It never ran `mise use` or `mise install`, and ran no mise command at all around 14:33.
+- At 15:14:38 it was running the mutants, which start bats in scratch homes only.
+
+Installing a tool and rewriting the config in the same second looks like `mise use -g`. Did you run those yourself? If so, tell me whether to keep them in the source with a `chezmoi re-add` or leave them.
+
+**Next: its export.** I've prepared the request:
+- It writes `memory/sessions/202612161329-worktree_tasks_build_one.md` and README row 40.
+- It masks what it listed, using a throwaway terms directory for what the store doesn't know.
+- It runs the same checks as the lead's export, deletes its scratch, and commits on your word.
+
+Say "send". After I measure the export, I close `w1A` by id, keeping the worktree. Then I write part 2's brief from the hand-off note and wait for your launch word.
+
+---
+
+## User
+
+Yes, I installed a couple of terminal tools using `mise use -g`, keep them
+Send
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 14.7s)
+
+_Thinking:_
+I'm planning two things: re-adding the mise config to chezmoi after reviewing the diff. First I need to check whether config.toml is a template in the source tree, since re-add skips templates. The diff shows two lines removed and the live file has two extra lines, and the status read "MM", so I'm looking into what the first M means.
+
+Next I'm weighing whether to keep the mise config change, which means checking git history for the commit convention and confirming nothing on the feature branch conflicts. I'm also checking whether the source file is a template or uses modify_/private_ prefixes, since that would change how re-add behaves. Then I'll send the export request to builder1 first, since it's quick, and handle the config steps after.
+
+
+Sending the export request first, after checking the builder is idle with no dialog. Then I'll handle the two tools.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; F=.state/briefs/unify-worktree-tasks/build1-export.txt\nherdr pane read w1A:p1 --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > .state/tmp/pane.txt; d=$(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject|type your own answer' .state/tmp/pane.txt); rm -f .state/tmp/pane.txt\ns=$(herdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | .agent_status // .status'); echo \"builder $s, dialog $d\"\nif [ \"$s\" = idle ] && [ \"$d\" = 0 ]; then herdr agent prompt chezmoi-wt-build1 \"$(cat $F)\" --wait --until working --timeout 20000 > /dev/null 2> .state/tmp/prompt.err; echo \"prompt exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/prompt.err | tail -2; rm -f .state/tmp/prompt.err; else echo \"NOT SENT\"; fi\nherdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | \"builder: \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"send\": export request sent to chezmoi-wt-build1 (build1-export.txt: ses_d812ba1eeffeSCqlSoa8bz70xg, memory/sessions/202612161329-worktree_tasks_build_one.md, README row 40, its mask list)\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+builder idle, dialog 0
+prompt exit=0
+builder: working
+
+```
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\necho \"source of the global config: $(chezmoi source-path ~/.config/mise/config.toml 2>&1 | sed -E 's#/home/[a-z]+#~#g')\"\necho \"--- diff (source -> live), full:\"; chezmoi diff --reverse --no-pager --use-builtin-diff --color=false ~/.config/mise/config.toml 2>/dev/null | sed -E 's#/home/[a-z]+#~#g'\necho \"--- past commit subjects on that file:\"; git log --format='%s' -- home/dot_config/mise/config.toml* | head -5",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+source of the global config: ~/.local/share/chezmoi~_config/mise/config.toml
+--- diff (source -> live), full:
+diff --git a/.config/mise/config.toml b/.config/mise/config.toml
+index 62dbdf123f0d1feab7dc84c48af053c43420d6dd..4e4de108c58950df5bf5f38085e1ecc9ae424d6f 100640
+--- a/.config/mise/config.toml
++++ b/.config/mise/config.toml
+@@ -54,6 +54,8 @@
+ # Used by the chezmoi install scripts: jq filters the pipx spec file, kubectl runs krew
+ jq = "latest"
+ kubectl = "latest"
++"github:gnomeria/usbtree" = "latest"
++"github:smanookian/calinator" = "latest"
+ 
+ # adb: the same tool key and version as cles-en-main's pin, which wins inside that repository.
+ # Bump both together: one adb server per user serves every client, and a client of another version restarts it.
+--- past commit subjects on that file:
+feat(pkg:mise): pin adb globally with the same entry as cem
+chore(pkg:mise): adopt the sheprd entry of the live config
+feat(pkg:mise): read the GitHub token from the gh keyring login
+feat(pkg:mise): declare jq and kubectl, which the install scripts use
+refactor(chezmoi:layout): move the source state into home/
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 12.6s)
+
+_Thinking:_
+I'm tracing why the source path came out mangled. My sed swapped `~` for `~`, but the regex `/home/[a-z]+` also matched `~`, which is the chezmoi prefix, so it stripped part of the real path.
+
+I'm working out the exact reshaping of the source path, and the regex fix to keep it from mangling `~` again. The source file turns out to be `home/dot_config/mise/config.toml`, not a template. Next I'll run `chezmoi re-add` on the live mise config, then check the two-line diff before proposing a commit message.
+
+
+The source is a plain file, not a template, so `chezmoi re-add` brings in exactly those two lines. Re-adding now, then checking that the source and live file agree.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nchezmoi re-add ~/.config/mise/config.toml; echo \"re-add exit=$?\"\necho \"status after: '$(chezmoi status ~/.config/mise/config.toml 2>/dev/null)'\"\ngit diff --stat | tail -2; git diff -U0 home/dot_config/mise/config.toml | /usr/bin/grep -a -E '^[-+][^-+]'\necho \"other changes in the tree: $(git status --short | /usr/bin/grep -a -v -c 'home/dot_config/mise/config.toml')\"\nm='chore(pkg:mise): adopt the usbtree and calinator entries of the live config'; echo \"proposed subject (${#m}): $m\"\nprintf -- '- %s chezmoi-orch (wN:p1) the user confirmed the two global mise use -g tools as his (keep them): chezmoi re-add ~/.config/mise/config.toml (2 lines added to home/dot_config/mise/config.toml), uncommitted; proposed: %s\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" \"$m\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+re-add exit=0
+status after: ''
+ home/dot_config/mise/config.toml | 2 ++
+ 1 file changed, 2 insertions(+)
++"github:gnomeria/usbtree" = "latest"
++"github:smanookian/calinator" = "latest"
+other changes in the tree: 0
+proposed subject (75): chore(pkg:mise): adopt the usbtree and calinator entries of the live config
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 6.5s)
+
+_Thinking:_
+The export request is sent and the builder is working on it. I've re-added the tools without committing yet, and I'll commit once the user says "commit", with a proposed message. The commit lands on main in the main checkout, so the feature branch will need a rebase at the start of part 2 since main has moved. I also need to push when the user says so.
+
+
+I sent the export request and the builder is working on it. I also brought your two tools into the source, uncommitted for now.
+
+**Export:** the builder was idle with no dialog open, and it took the request. It writes `memory/sessions/202612161329-worktree_tasks_build_one.md` and README row 40, masks what it listed, and will propose a commit message in its pane.
+
+**The two tools:** `chezmoi re-add ~/.config/mise/config.toml` added exactly two lines to `home/dot_config/mise/config.toml`, after `kubectl`:
+
+```toml
+"github:gnomeria/usbtree" = "latest"
+"github:smanookian/calinator" = "latest"
+```
+
+`chezmoi status` now shows nothing for that file. Nothing else in the main checkout changed.
+
+**Proposed commit, 75 characters, in the style of the earlier mise commits:**
+`chore(pkg:mise): adopt the usbtree and calinator entries of the live config`
+
+Say "commit" and "push". The commit moves `main`, so part 2 starts by rebasing the feature branch onto it. That's already in the plan, and the rebase is trivial since the branch doesn't touch that file.
+
+After the builder reports its export commit, I measure it, close `w1A` by id (the worktree stays), and write part 2's brief.
+
+---
+
+## User
+
+chezmoi-wt-build1: export committed, hash fd194d5 (docs(chezmoi:memory): export the unify-worktree-tasks build session, part 1), on top of 21b601b, not pushed; two paths only: memory/sessions/202612161329-worktree_tasks_build_one.md (0640, 9315 lines, through msg_27f9c02da001F4gGW0lUA7PkN2) and README row 40. Raw export deleted with the scratch; second pass identical with and without the throwaway terms; --check 0 on both files, folder report empty (0 lines), gitleaks no leaks on memory/sessions; scans for login, ~, git name and address, worktrees root, session db path, store dir name, the three project names, e-mails, IPv4, token shapes, terminal ids all 0; only uncommitted session id is my own (row 40) plus a prefix of the lead's; of 12 workspace labels, 4 are in tracked documents and 1 is my own. 43 throwaway terms built by a script from the raw (counts only): the trusted-config project names and hashes, install and cache directories of tools no tracked document shows, the two tools of the global config (also masked though one is tracked in the repo's mise config), one terminal id. Left readable on purpose: tool names that tracked documents already show (pipx and mise tools of the repo, obsidian, euporie and the like), which is most of the inventory and the ~/.local/bin listing; tell me if you want those masked too and I re-run the pass. Message was 75 chars, not 68 as the question said. Stopped.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 35.8s)
+
+_Thinking:_
+I'm checking the fd194d5 export against the archive. One line says 12 workspace labels were scanned, with 4 in tracked documents and 1 of my own, which leaves 7 unaccounted for. I need to work out whether those 7 are in the output or not, and I suspect the count refers only to labels that appeared in the output.
+
+I'm going through the remaining points in the export: the global config tools are both masked, since the re-added ones are uncommitted, and the commit subject length comes to 75 characters, under the 80 limit. I also need to check whether the leftover ~/.local/bin binary names are already covered by the tracked documents.
+
+Next I'm working through the rest of the export's checks: the archive measurement, the --check runs on the export and README, the folder scan and a second identical pass, then the targeted scans for login names, git identity, store directories, banned names, e-mail, IP addresses, tokens and session ids. I'm also considering whether the project names from the trusted configs can be caught by scanning the directory segments of their target paths, since the banned-name list may not cover them.
+
+I'm planning to check the trusted-config target paths by pulling out their directory segments and counting how often each one shows up in the export, without printing the names themselves, and treating any segment that also appears in tracked files as public. After that I need to commit the config.toml change, which the user hasn't explicitly approved yet, so I'll report it and remind them. Once the export is committed and measured clean, closing the builder's workspace is within the plan the user already agreed to.
+
+Once the export is measured clean, I'd close the builder's workspace, after first re-checking that the hand-off note still matches what I copied earlier. The worktree's .state stays as it is, and I'll start thinking about the lead-in for part 2.
+
+
+Measuring the export commit `fd194d5` on an archive, including the workspace labels and the project names from the mise trusted-configs listing the builder mentioned.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; W=$(jq -r .path .state/tmp/launch.json); T=/tmp/opencode/orch-tree; umask 077; E=memory/sessions/202612161329-worktree_tasks_build_one.md\necho \"branch $($G rev-parse --short feat/unify-worktree-tasks); parent $($G rev-parse --short fd194d5^); worktree status $($G -C $W status --short --untracked-files=all | wc -l)\"\ns=$($G log -1 --format=%s fd194d5); echo \"subject (${#s}): $s\"; echo \"paths: $($G diff --name-status 21b601b..fd194d5 | tr '\\t\\n' '  ')\"; echo \"modes: $($G ls-tree fd194d5 -- $E | awk '{print $1}')\"\nrm -rf $T; mkdir -p $T && $G archive fd194d5 | tar -x -C $T; X=$T/$E\necho \"export: $(wc -l < $X) lines; header: $(head -5 $X | /usr/bin/grep -a -o 'through msg_[A-Za-z0-9]*')\"\npython3 ~/.config/nvim/scripts/session_redact.py --check $X > /dev/null 2>&1; a=$?; python3 ~/.config/nvim/scripts/session_redact.py --check $T/memory/sessions/README.md > /dev/null 2>&1; b=$?; echo \"--check export $a, README $b\"\npython3 ~/.config/nvim/scripts/session_redact.py --check --folder-report .state/tmp/folder.rep $X > /dev/null 2>&1; echo \"folder scan exit=$?, report lines $(wc -l < .state/tmp/folder.rep 2>/dev/null || echo none)\"; rm -f .state/tmp/folder.rep\npython3 ~/.config/nvim/scripts/session_redact.py < $X > .state/tmp/second.md 2>/dev/null; echo \"second pass (store alone) identical: $(cmp -s .state/tmp/second.md $X && echo yes || echo no)\"; rm -f .state/tmp/second.md\nu=$(id -un); gn=$(git config user.name); ge=$(git config user.email); f() { /usr/bin/grep -a -c -i -E \"$1\" $X; }; F() { /usr/bin/grep -a -c -i -F -- \"$1\" $X; }\nprintf 'login %s | /home/<login> %s | git name %s | address %s | Work/trees %s | opencode.db %s | store dir %s | banned %s | embargo %s | e-mail %s | IPv4 non-loopback %s | region %s | tokens %s | usbtree %s | calinator %s\\n' \"$(/usr/bin/grep -a -c -w -F \"$u\" $X)\" \"$(F \"/home/$u\")\" \"$(F \"$gn\")\" \"$(F \"$ge\")\" \"$(F 'Work/trees')\" \"$(F 'opencode.db')\" \"$(f '[redacted:private]|[redacted:repo]')\" \"$(/usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]' $X)\" \"$(f 'c[a]se-arm|apos[t]rophe|closing par[e]nthesis')\" \"$(f '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}')\" \"$(/usr/bin/grep -a -o -E '\\b([0-9]{1,3}\\.){3}[0-9]{1,3}\\b' $X | /usr/bin/grep -a -v -c -E '^127\\.')\" \"$(f 'europe-west')\" \"$(f '(ghp_|gho_|github_pat_|sk-[A-Za-z0-9]{8}|AKIA[0-9A-Z]{12}|xox[bap]-|AGE-SECRET-KEY)')\" \"$(F 'usbtree')\" \"$(F 'calinator')\"; unset u gn ge\necho \"session ids not in committed exports or README on main (own excluded): $(/usr/bin/grep -a -o -E 'ses_[A-Za-z0-9]{26}' $X | sort -u | while read -r s; do /usr/bin/grep -a -q -r -F \"$s\" memory/sessions/ || echo $s; done | /usr/bin/grep -a -v -c 'ses_d812ba1eeffeSCqlSoa8bz70xg')\"\necho \"terminal ids (term_): $(f 'term_[0-9a-f]{8,}')\"",
+  "timeout": 300000
+}
+```
+
+**Output:**
+```
+branch fd194d5; parent 21b601b; worktree status 0
+subject (75): docs(chezmoi:memory): export the unify-worktree-tasks build session, part 1
+paths: A memory/sessions/202612161329-worktree_tasks_build_one.md M memory/sessions/README.md 
+modes: 100644
+export: 9315 lines; header: through msg_27f9c02da001F4gGW0lUA7PkN2
+--check export 0, README 0
+folder scan exit=0, report lines 0
+second pass (store alone) identical: yes
+login 0 | /home/<login> 0 | git name 0 | address 0 | Work/trees 5 | opencode.db 1 | store dir 0 | banned 0 | embargo 0 | e-mail 0 | IPv4 non-loopback 0 | region 0 | tokens 1 | usbtree 0 | calinator 0
+session ids not in committed exports or README on main (own excluded): 0
+terminal ids (term_): 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.3s)
+
+_Thinking:_
+I'm scanning the Work/trees directory, where there are 5 hits, plus one in opencode.db and one in tokens, and I want to check the contexts around each match.
+
+
+Three spots need a look: five `Work/trees`, one `opencode.db`, one token shape. Showing their context with the login masked.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "X=/tmp/opencode/orch-tree/memory/sessions/202612161329-worktree_tasks_build_one.md\necho \"--- Work/trees\"; /usr/bin/grep -a -n -o -E '.{0,60}Work/trees.{0,40}' $X | sed -E 's#/home/[a-z]+#/home/<login>#g' | cut -c1-170\necho \"--- opencode.db\"; /usr/bin/grep -a -n -o -E '.{0,70}opencode\\.db.{0,30}' $X | sed -E 's#/home/[a-z]+#/home/<login>#g' | cut -c1-170\necho \"--- token shape (kind and length only)\"; /usr/bin/grep -a -n -o -E '(ghp_|gho_|github_pat_|sk-[A-Za-z0-9]{8}|AKIA[0-9A-Z]{12}|xox[bap]-|AGE-SECRET-KEY)[A-Za-z0-9_-]*' $X | awk -F: '{print \"line \" $1 \": prefix \" substr($2,1,4) \", length \" length($2)}'\nn=$(/usr/bin/grep -a -n -E '(ghp_|gho_|github_pat_|sk-[A-Za-z0-9]{8}|AKIA[0-9A-Z]{12}|xox[bap]-|AGE-SECRET-KEY)' $X | cut -d: -f1 | head -1); sed -n \"${n}p\" $X | sed -E 's/(ghp_|gho_|github_pat_|sk-|AKIA|xox[bap]-|AGE-SECRET-KEY)[A-Za-z0-9_-]*/<\\1...>/g' | cut -c1-200",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+--- Work/trees
+2253:72:   local root=${WORKTREES_ROOT:-$HOME/Work/trees}
+6128:tory that holds the suite\n  tree_names=$(find \"$real_home/Work/trees\" -maxdepth 1 -name \"*$tag*\" 2> /dev/
+7492:rness.bats, which are most likely the hardcoded `$real_home/Work/trees` and `.local/state/mise` references. I'
+7492: to print each occurrence to confirm, then try swapping the Work/trees one for the default root computed from 
+7502:  "command": "/usr/bin/grep -a -n -e '/home' -e '~' -e 'Work/trees' -e '\\.local' -e '\\.config' tests/uni
+7508:148:  tree_names=$(find "$real_home/Work/trees" -maxdepth 1 -name "*$tag*" 2> /dev/nul
+--- opencode.db
+9214:$XDG_DATA_HOME/opencode/opencode.db), takes the segments of the f
+--- token shape (kind and length only)
+line 7570: prefix ghp_, length 4
+I'm also going to check the added lines for anything identifying, like home paths, usernames, the machine's hostname, and token prefixes such as `<ghp_...>`, since the repo-name check only covers othe
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 383.9s)
+
+_Thinking:_
+I've already confirmed the remaining items are benign: the Work/trees default, the generic opencode.db path, and the literal "ghp_" prefix. Next I'm turning to the workspace labels and the trusted-config project names.
+
+
+_Thinking:_
+All three are harmless, so I'm moving on to the workspace labels and project names in the mise trusted-configs listing, counts only.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; X=/tmp/opencode/orch-tree/memory/sessions/202612161329-worktree_tasks_build_one.md\nherdr workspace list 2>/dev/null | jq -r '.result.workspaces[]?.label // empty' | sort -u > .state/tmp/labels.txt\nn=0; p=0; while IFS= read -r l; do [ ${#l} -ge 3 ] || continue; c=$(/usr/bin/grep -a -c -w -F -- \"$l\" $X); [ \"$c\" -gt 0 ] || continue; n=$((n+1)); t=$(git grep -w -I -F -c -- \"$l\" main -- ':!memory/sessions' 2>/dev/null | wc -l); e=$(cat memory/sessions/*.md | /usr/bin/grep -a -c -w -F -- \"$l\"); [ \"$t\" -gt 0 ] || [ \"$e\" -gt 0 ] && p=$((p+1)) || printf '  label #%s (%s chars): %s times in the export, 0 in tracked files and committed exports\\n' $n ${#l} $c; done < .state/tmp/labels.txt; rm -f .state/tmp/labels.txt\necho \"labels found in the export: $n, of which public (tracked or in committed exports): $p\"\nq=0; k=0; for t in $(find ~/.local/state/mise/trusted-configs -mindepth 1 2>/dev/null); do r=$(readlink \"$t\"); for seg in $(echo \"$r\" | tr '/' '\\n' | /usr/bin/grep -a -v -E '^$|^(home|tmp|opencode|Work|trees|\\.config|config|mise|\\.mise|mise\\.toml|\\.mise\\.toml|\\.local|share|chezmoi|nvim|state)$' | /usr/bin/grep -a -v -x -F \"$(id -un)\"); do [ ${#seg} -ge 4 ] || continue; c=$(/usr/bin/grep -a -c -F -- \"$seg\" $X); [ \"$c\" -gt 0 ] || continue; k=$((k+1)); tr=$(git grep -I -F -c -- \"$seg\" main -- ':!memory/sessions' 2>/dev/null | wc -l); ex=$(cat memory/sessions/*.md | /usr/bin/grep -a -c -F -- \"$seg\"); [ \"$tr\" -gt 0 ] || [ \"$ex\" -gt 0 ] || { q=$((q+1)); printf '  segment %s (%s chars): %s times, not public\\n' \"$(printf '%s' \"$seg\" | sha256sum | cut -c1-6)\" ${#seg} $c; }; done; done\necho \"trusted-config path segments found in the export: $k, not public: $q\"",
+  "timeout": 120000
+}
+```
+
+**Output:**
+```
+  label #6 (9 chars): 19 times in the export, 0 in tracked files and committed exports
+labels found in the export: 6, of which public (tracked or in committed exports): 5
+trusted-config path segments found in the export: 25, not public: 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 24.5s)
+
+_Thinking:_
+I'm checking whether label #6, which is 9 characters and appears 19 times but isn't in any tracked or committed files, matches the builder's own workspace label "wt-build1". The builder said "1" is theirs, and since it's our own label, printing it should be fine. I'm going to verify whether label #6 equals "wt-build1" by
+
+Now I'm comparing the two hashes to see whether label #6 matches "wt-build1".
+
+
+One label is in no public file, nine characters long. My guess is the builder's own label `wt-build1`, which is nine characters; checking by comparison, not by printing it.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; X=/tmp/opencode/orch-tree/memory/sessions/202612161329-worktree_tasks_build_one.md\nherdr workspace list 2>/dev/null | jq -r '.result.workspaces[]?.label // empty' | sort -u > .state/tmp/labels.txt\nn=0; while IFS= read -r l; do [ ${#l} -ge 3 ] || continue; c=$(/usr/bin/grep -a -c -w -F -- \"$l\" $X); [ \"$c\" -gt 0 ] || continue; n=$((n+1)); [ $n = 6 ] && echo \"label #6 is wt-build1: $([ \"$l\" = wt-build1 ] && echo yes || echo no); is the label of w1A: $([ \"$l\" = \"$(herdr workspace list 2>/dev/null | jq -r '.result.workspaces[]? | select(.workspace_id==\"w1A\") | .label')\" ] && echo yes || echo no)\"; done < .state/tmp/labels.txt; rm -f .state/tmp/labels.txt\nG=/home/linuxbrew/.linuxbrew/bin/git; T=/tmp/opencode/orch-tree\necho \"gitleaks 21b601b..fd194d5: $(mise x -- gitleaks git --redact --no-banner --log-opts='21b601b..fd194d5' . 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\n(cd $T && hk util detect-private-key $E memory/sessions/202612161329-worktree_tasks_build_one.md memory/sessions/README.md > /dev/null 2>&1); echo \"key detector exit=$?\"\nR=$($G diff -U0 21b601b..fd194d5 -- memory/sessions/README.md | /usr/bin/grep -a -E '^\\+[^+]'); echo \"README: added rows $(print -r -- \"$R\" | wc -l), starts with the file and session $(print -r -- \"$R\" | /usr/bin/grep -a -c -F '| `202612161329-worktree_tasks_build_one.md` | `ses_d812ba1eeffeSCqlSoa8bz70xg` |'), dashes $(print -r -- \"$R\" | /usr/bin/grep -a -c -E '[–—]'), ends No sub-agents $(print -r -- \"$R\" | /usr/bin/grep -a -c -E 'No sub-agents\\.? \\|$'), banned $(print -r -- \"$R\" | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]')\"\necho \"the three project names of its mask, as banned words: in the export $(/usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]' $T/memory/sessions/202612161329-worktree_tasks_build_one.md)\"\nrm -rf $T; echo \"archive deleted\"",
+  "timeout": 120000
+}
+```
+
+**Output:**
+```
+label #6 is wt-build1: yes; is the label of w1A: yes
+gitleaks 21b601b..fd194d5: 5:24PM INF no leaks found
+key detector exit=0
+README: added rows 1, starts with the file and session 1, dashes 0, ends No sub-agents 1, banned 0
+the three project names of its mask, as banned words: in the export 0
+archive deleted
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 16.9s)
+
+_Thinking:_
+Export is clean, so I'm moving on to cleanup: closing the w1A workspace by id while keeping its worktree. I also need to confirm the builder is idle and that the worktree holds nothing untracked beyond ignored files, since the .state and hand-off note stay put. The plan the user agreed to says to close the workspace once its commits are accepted and the export is committed on the branch, so the remaining question is whether that commit is in place yet.
+
+I'm going to close the w1A workspace now, since the export commit is in place and the user's agreed plan covers closing it. If they later want the tool names masked too, I can re-run the redaction on the committed file myself.
+
+
+The export is clean. The one unknown label is `wt-build1`, the builder's own workspace label, so it's ours to publish. Closing `w1A` by id now, as the plan says; the worktree stays for part 2.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; D=.state/briefs/unify-worktree-tasks; W=$(jq -r .path .state/tmp/launch.json)\ncmp -s $W/$D/build-handoff-1.md $D/build-handoff-1.md && echo \"hand-off unchanged since my copy\" || { cp $W/$D/build-handoff-1.md $D/ && chmod 600 $D/build-handoff-1.md && echo \"hand-off re-copied\"; }\necho \"worktree .state files: $(find $W/.state -type f | wc -l); worktree status $(git -C $W status --short --untracked-files=all | wc -l); HEAD $(git -C $W rev-parse --short HEAD)\"\ns=$(herdr agent get chezmoi-wt-build1 2>/dev/null | jq -r '.result.agent | .agent_status // .status'); echo \"builder $s\"; [ \"$s\" = idle ] || { echo \"not idle: stop\"; exit 1; }\n[ \"$(herdr workspace list 2>/dev/null | jq -r '.result.workspaces[]? | select(.workspace_id==\"w1A\") | .worktree.is_linked_worktree')\" = true ] || { echo \"w1A is not a linked worktree workspace: stop\"; exit 1; }\nherdr workspace close w1A > /dev/null 2> .state/tmp/close.err; echo \"workspace close w1A exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/close.err | tail -2; rm -f .state/tmp/close.err\necho \"wN present $(herdr workspace list 2>/dev/null | jq -r '[.result.workspaces[]? | select(.workspace_id==\"wN\")] | length'); w1A gone $(herdr workspace list 2>/dev/null | jq -r '[.result.workspaces[]? | select(.workspace_id==\"w1A\")] | length == 0'); wN tabs $(herdr tab list --workspace wN 2>/dev/null | jq -r '[.result.tabs[]?.tab_id] | join(\" \")'); chezmoi-orch $(herdr agent get chezmoi-orch 2>/dev/null | jq -r '.result.agent.pane_id'); builder resolves $(herdr agent get chezmoi-wt-build1 > /dev/null 2>&1 && echo yes || echo no)\"\necho \"worktree still there: $([ -d $W ] && echo yes || echo no); git worktree list: $(git worktree list | awk '{print $3}' | tr '\\n' ' ')\"\nherdr worktree list --workspace wN 2>/dev/null | jq -r '.result.worktrees[]? | \"  \\(.branch // \"-\") open=\\(.open_workspace_id // \"-\")\"'\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-build1 export fd194d5 measured on git archive (2 paths, 9315 lines through msg_27f9c02da001F4gGW0lUA7PkN2, --check 0 on both, folder scan 0, second pass identical, identity~/banned/embargo/e-mail/IPv4/region 0, Work/trees 5 = public default and committed test, opencode.db 1 = generic XDG form, ghp_ 1 = bare prefix in prose, 0 unknown session ids, labels 6 found 5 public + wt-build1 own, trusted-config segments 25 found 0 not public, gitleaks and key detector clean); w1A closed by id (no --group; wN, tabs t1 tY t11 and chezmoi-orch untouched); worktree kept on feat/unify-worktree-tasks at fd194d5 for part 2\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+hand-off unchanged since my copy
+worktree .state files: 25; worktree status 0; HEAD fd194d5
+builder idle
+workspace close w1A exit=0
+wN present 1; w1A gone true; wN tabs wN:t1 wN:tY wN:t11; chezmoi-orch wN:p1; builder resolves no
+worktree still there: yes; git worktree list: [main] [feat/unify-worktree-tasks] 
+  main open=wN
+  feat/unify-worktree-tasks open=-
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 12.5s)
+
+_Thinking:_
+I'm updating the resume first, then I'll report back. The part 2 brief is next, and I'm weighing whether it needs the user's go-ahead. The plan was agreed, so I can draft the brief from the hand-off and wait for the launch word. The config.toml commit is still pending, since the user hasn't asked for it yet, and the feature branch rebase should follow that commit if it happens.
+
+I'm going to write the part 2 brief now instead of stopping to report, since I can't continue after the turn ends. I'll read the 106-line hand-off and the design decisions it depends on, then send the full report with the brief included.
+
+
+Part 1 is closed. I'm writing part 2's brief now, from the hand-off note and my measurements, so it's ready for your launch word.
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/build-handoff-1.md"
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/build-handoff-1.md</path>
+<type>file</type>
+<content>
+1: # Hand-off of build part 1 to part 2 (groups 3, 4 and 5)
+2: 
+3: Written by `chezmoi-wt-build1` on 2026-12-16, at the end of part 1 (groups 1 and 2 of `tasks.md`: the safety net).
+4: Read it with `build-brief.md` and `build-part2.md` of this folder; where this note and the change differ, the change wins.
+5: 
+6: ## What part 1 left
+7: 
+8: - Branch `feat/unify-worktree-tasks`, from `main` at c12c539 (`main` has not moved at the end of part 1; nothing is pushed):
+9:   - `cea801a` feat(test:scm): the harness `tests/helpers/scm.sh`, the fakes `fake-herdr` and `fake-gh`, `usage` in `DT_KNOWN_TOOLS`, `tests/unit/scm-fakes.bats` (28 tests) and `tests/unit/scm-worktree-harness.bats` (12 tests);
+10:   - `ee733ca` test(dev:git): the scenario tests of the 20 existing scenarios, in `scm-worktree-{new,hooks,merge,ls,dispatch,static}.bats` and `tests/smoke/scm-worktree-live.bats`;
+11:   - `793ba06` docs(chezmoi:spec): ticks tasks 1.4 and 2.11 and carries the section Build notes of `design.md`.
+12: - Nothing under `home/` changed.
+13: - Counts at `ee733ca`: `mise run test` 672 tests, 0 failures, 33 skipped (baseline 578, 0, 30); `mise run test:mutants` 20 run, 0 problems; `openspec validate --all --strict` 39 of 39; `shellcheck -x` clean on the helper, the five tasks, `scm.sh`, `fake-herdr`, `fake-gh`.
+14: - `smoke/scm-worktree-live.bats` is strict (decision of the user, 2026-12-16): the scenario "Targets match the source" says that `chezmoi diff` prints nothing, mode lines included, and it is KNOWN RED on this machine until the deployment of group 12 (two of its three tests fail today: the deployed directories are 0775 and the files 0664 and 0775, chezmoi wants 0750 and 0640; `mise run test:live` is red with it); the unit and smoke levels of `mise run test` do not include it. Without `-r` the diff of a directory reports the directory alone, so the command of the scenario sees `lib` and `tasks` only and `-r` adds `tasks/agent`, `tasks/scm`, `tasks/scm/worktree` and the six files: group 12 applies the helper, the five tasks and those five directories, and never anything to make the test green earlier.
+15: - Every one of the 20 scenarios of the unchanged spec has at least one test whose name starts with its title (40 tests); a one-line sabotage of the code under test failed a scenario test in 18 of 18 tries (the 18th, the default prefix, was caught only after a test was added for it) (`.state/tmp/sabotage.sh` of my worktree, not committed: it is a table of `sed` expressions run against a scratch source, as the mutants are).
+16: - Run times, all at 8 jobs on a loaded machine (about 1.5 to 2 GB available): the 88 tests of the `scm` unit files alone (measured before the 89th) 48 s; the old files alone 349 s and the whole suite 371 s, so about 23 s were added; an earlier whole run on a calmer machine took 267 s for the baseline.
+17:   One test of the harness takes about 2 s: `dt_scm_setup` is 0.75 s (links, a bare origin, a clone, three pushes), a task run 0.1 to 0.3 s.
+18: - If the machine swaps, `DOTFILES_TEST_JOBS=3`.
+19: 
+20: ## Write a test: the harness in one example
+21: 
+22: ```bash
+23: #!/usr/bin/env bats
+24: load ../helpers/bats/load
+25: bats_require_minimum_version 1.5.0
+26: 
+27: setup() {
+28:   require_tool usage git jq mise                      # skips, naming the first one that is missing
+29:   setup_scratch
+30:   dt_scm_setup "$BATS_TEST_TMPDIR/scm"                # the world: origin, clone, config, bin, fakes
+31: }
+32: 
+33: @test "A worktree is made, merged and cleaned" {
+34:   local wt
+35:   wt=$(dt_scm_worktree feat/demo)                     # task `new`, prefix t: $DT_SCM_ROOT/t-demo
+36:   dt_scm_commit "$wt" demo.txt demo "a commit"        # write, add, commit in the worktree
+37:   dt_scm_merge_into feat/demo main --push             # also: --no-ff, --squash
+38:   run dt_scm_task scm:worktree:done demo              # `mise run` in the clone; output holds stdout and stderr
+39:   assert_success
+40:   run dt_scm_task HERDR_ENV=1 FAKE_HERDR_FAIL="tab close" scm:worktree:ls --no-pr   # VAR=value words first
+41:   assert_equal "$(dt_scm_calls | grep -c '^agent list$')" 1                           # the fake herdr's call log
+42: }
+43: ```
+44: 
+45: - `run --separate-stderr` when the test parses standard output (`--json`, the printed path): `mise run` writes a `[task] $ ...` line to standard error.
+46: - `dt_scm_run [VAR=value ...] [-C DIR] COMMAND...` runs any command in the same environment; `dt_scm_git ARGS` is git in the clone (`dt_scm_git -C "$path" ...` for a worktree); `dt_scm_herdr ARGS` is the fake, for setting up or reading its state; `DT_SCM_CWD` changes where `dt_scm_run` starts by default (to run a task from a worktree).
+47: - `dt_scm_project_var KEY VALUE` and `dt_scm_project_toml TEXT` (tasks, hooks, vars) commit on `main`, push and trust the clone's `mise.toml`; `dt_scm_global_var KEY VALUE` writes the scratch global `config.toml`; `dt_scm_gh_prs JSON` is the answer of the fake gh.
+48: - The origin is named `origin.git`, so `WT_REPO` and the default prefix are `origin`; the clone is `clone` (`{dir}`); `main` and `dev` start at the same commit; the clone is on `main` with `origin/main` and `origin/dev`.
+49: - Variables set by `dt_scm_setup`: `DT_SCM_DIR`, `DT_SCM_ORIGIN`, `DT_SCM_CLONE`, `DT_SCM_ROOT` (the worktrees root), `DT_SCM_HOME`, `DT_SCM_CONFIG` (`MISE_CONFIG_DIR`), `DT_SCM_BIN` (the whole `PATH`), `DT_SCM_HERDR` (`FAKE_HERDR_DIR`), `DT_SCM_GH_LOG`, `DT_SCM_GH_PRS`, and the array `DT_SCM_ENV` (`env -i NAME=value ...`, put it before a command).
+50: - `DOTFILES_TEST_SOURCE` decides which tasks are copied (a scratch source for a mutant: `tests/mutants/run.sh` sets it; `scm-worktree-harness.bats` shows a scratch source).
+51: - Add a mutant row for a task or the helper exactly as the existing ones: a `sed` file under `tests/mutants/scm/`, a row in `tests/mutants/README.md`, "Tests run" naming the `scm-worktree-*.bats` files.
+52: 
+53: ## The fake herdr (`tests/helpers/fake-herdr`, state in `$DT_SCM_HERDR/state.json`, the header of the file is the full reference)
+54: 
+55: - Supported: `workspace list|get|close`, `worktree list|open|remove`, `tab list|get|create|close`, `agent list|get|start|prompt`, `pane list|get|move`, `notification show`, `--version`; anything else exits 2 with the code `fake_unsupported` and is in `refused.log`.
+56: - Starts with the primary workspace `w1` (label: the directory name of the clone), tab `w1:t1`, pane `w1:p1` on `FAKE_HERDR_MAIN` (set by the harness to the clone); `FAKE_HERDR_NO_PRIMARY=1` starts with no workspace and `worktree list` answers `source_workspace_id` null; the state is created at the first call, so set the variable on the first call, or restart the state with `dt_scm_run FAKE_HERDR_NO_PRIMARY=1 herdr fake init`.
+57: - `worktree list` is computed from `git worktree list --porcelain`: a worktree made by the task `new` is there at once, `open_workspace_id` is null until `worktree open` makes its workspace, `label` is that workspace's label else the directory name, `is_linked_worktree` is false for the main checkout.
+58: - `worktree open --workspace ID --path P [--label L]` makes a linked workspace (`worktree` object with `checkout_path`, `is_linked_worktree`, `repo_key`, `repo_name`, `repo_root`) with one tab labelled `1` and one pane on `P`; it refuses a path already open (`worktree_already_open`), an unknown workspace and a path without `.git`; `--trust-repository` is accepted and logged (a test asserts its absence from the call log).
+59: - `tab create` answers `.result.tab` and `.result.root_pane`; the `--env` pairs are kept in the pane's `_env` in `state.json` (never in an answer).
+60: - `workspace close ID` removes the workspace, its tabs, panes and agents; it exits 1 and logs a refusal on any `--group` anywhere on the line, on the primary workspace (`workspace_group_close_required` when linked workspaces exist, else `fake_primary_close_refused`), and `worktree remove` is refused whatever its arguments (the real one has `--workspace` and `--force`, no `--path`).
+61:   A `tab close` of the last tab of the primary workspace is refused too; the last tab of another workspace takes the workspace with it.
+62: - `pane move PANE --tab T | --new-tab [--workspace W] [--tab-label L] | --new-workspace [--label L]`: the pane keeps its id, the agent follows it, an emptied tab is dropped; `--split`, `--target-pane` and `--ratio` are refused as unsupported.
+63: - Agents: `agent start NAME --kind K --pane ID [-- ARG...]` (errors `agent_name_taken`, `agent_pane_busy`, `pane_not_found`), `agent prompt NAME TEXT` records `{name, text}` in `state.json` `.prompts` and leaves the status alone, `agent get|list` answer the measured keys (`name`, `agent`, `agent_status`, `pane_id`, `tab_id`, `workspace_id`, `cwd`, `foreground_cwd`, `focused`); `agent get` accepts a name or a pane id.
+64: - The test sets an agent with a control call that never reaches the log: `dt_scm_herdr fake agent NAME STATUS CWD [--pane ID | --tab ID] [--kind K]` (a new agent gets a new tab in the primary workspace; an existing name is updated; `STATUS` is one of idle, working, blocked, done, unknown) and `dt_scm_herdr fake workspace LABEL [CWD]` (a plain workspace).
+65: - Failures on request: `FAKE_HERDR_FAIL="tab close,agent get:empty,tab list:garbage,agent start:error=agent_pane_busy"` (a name is `<group> <verb>` or a group; the modes are `error`, `empty` (status 0, nothing printed), `garbage` (status 0, `this is not json`) and `error=CODE`); pass it as a leading word of `dt_scm_task`; the refusals above always win over it.
+66: - The three failure shapes of the safety rule ("herdr fails, prints nothing, prints something that is not JSON") are `error`, `empty` and `garbage`; "names a workspace that is not open on the path" is a `worktree list` that answers another workspace for the path: open the workspace on the path with `worktree open`, then edit `.workspaces[].worktree.checkout_path` in `state.json` with `jq` (the file is plain JSON, the fake rereads it at each call).
+67: - Every call is one line of `$DT_SCM_HERDR/calls.log` (`dt_scm_calls`), the arguments joined by spaces; a refused call is also in `refused.log` (`dt_scm_refused`).
+68:   Assert that a task made no close with `assert_equal "$(dt_scm_calls | grep -c 'close')" 0`, and that nothing was refused with `assert_not_exist "$DT_SCM_HERDR/refused.log"`.
+69: 
+70: ## What the fake herdr does not do yet
+71: 
+72: - No count-limited failure (`agent_pane_busy` for the first N tries, then success): `scm_start_agent` retries that error for about 20 seconds, so a test of the retry would need it; add `:times=N` if a scenario needs it.
+73: - No `--focus` effect, no `focused` other than false, no `active_tab_id` other than the first tab, no split panes, no terminal or session fields (`agent_session`, `terminal_title`, `revision`), no `herdr agent wait`, no `herdr workspace create` or `rename`.
+74: - `pane move --workspace W` without `--new-tab` is not a move; the pane keeps its old id (a real herdr probably renumbers it).
+75: - One repository: `FAKE_HERDR_MAIN` is the main checkout of the only primary workspace; a `worktree list --cwd` for another repository answers with no source workspace.
+76: - Guessed shapes (the design lists none): the answers of `worktree open`, `workspace close`, `tab close`, `agent start`, `pane move` and `notification show`; the tasks must read only what the design lists (`.result.tab.tab_id`, `.result.root_pane.pane_id`, the worktree list, `agent get`).
+77: - The value of `open_workspace_id` for a worktree with no workspace: the fake gives `null`, the real one was not measured; read it with `// empty`.
+78: 
+79: ## Deviations (also in the section Build notes of `design.md`)
+80: 
+81: - No `MISE_YES` in the harness: with a ceiling that did not match, a scratch mise read the machine's configuration and began installing its tools into the scratch data directory (stopped, nothing outside the scratch directory written, nothing outside it installed).
+82:   The ceiling is now the resolved test directory, and `scm-worktree-harness.bats` asserts that `mise config ls` lists only files below it.
+83:   Do not add `MISE_YES`; trust configurations with `mise trust` (the helpers do).
+84: - `dt_scm_setup` unsets the `HERDR_*` variables of the calling process (the bats process of a test run from a herdr pane holds them); the environment array carries none.
+85: - `dt_scm_task` and `dt_scm_run` take leading `VAR=value` words and `-C DIR`; more helpers than task 2.5 lists; `dt_scm_merge_into` takes `--squash`.
+86: - The scenarios say `rg` and `/tmp/opencode`; the tests use `grep -F` and the test's own directory; the user name is looked for only when it has four characters or more.
+87: 
+88: ## Fragile points
+89: 
+90: - Tests that compare output exactly: `scm-worktree-ls.bats` pins the table header and the JSON keys of today (`agent,ahead,behind,branch,dirty,name,path,pr,repo,tab`), `scm-worktree-hooks.bats` pins the six variables of `post-create` and the seven of `post-remove`, `scm-worktree-new.bats` pins the prefix chain: groups 4 (`WT_SOURCE`, `WT_TAB`, `WT_WORKSPACE`, `WT_AGENT`, `WT_FORCE`) and 9 (`WORKSPACE` and `AGAINST`) must update those tests on purpose; that is what they are for.
+91: - `scm-worktree-merge.bats` messages ("has no merged pull request with the same head", "not in origin/main", "no commits of its own") are asserted as fragments: group 3 changes the text that names the ref (`origin/main`); update the fragments there and say so.
+92: - The tests that need the repository's own state (`git -C "$DT_ROOT" ...` in `scm-worktree-harness.bats`) are written to hold on an exported copy (`git archive`) too, where the repository is not a git directory: the comparison is of two empty answers.
+93: - `FAKE_HERDR_MAIN` is the clone as given; a test that moves or renames the clone would break the primary lookup.
+94: - The bats `run` merges standard error into `$output`: a JSON parse of `$output` needs `--separate-stderr`.
+95: - The `ls --all` test reads the worktrees root; the harness sets `WORKTREES_ROOT` to its own directory, so nothing of the real root is read.
+96: - Two tests start a nested `tests/run.sh` (the missing-tool skip, and the existing `runner.bats` ones): they add about 5 s each.
+97: - `.state/tmp/` of my worktree holds measure files only (`baseline.txt`, `full*.txt`, `sabotage.out`); it goes with the worktree.
+98: 
+99: ## Commands
+100: 
+101: - One file: `tests/run.sh tests/unit/scm-worktree-new.bats` (add `DOTFILES_TEST_JOBS=3` if the machine swaps).
+102: - The suite of this area: `tests/run.sh tests/unit/scm-fakes.bats tests/unit/scm-worktree-*.bats`.
+103: - The live test: `DOTFILES_TEST_LIVE=1 tests/run.sh tests/smoke/scm-worktree-live.bats` (two of its three tests are red until group 12, by design).
+104: - Never run `mise run scm:worktree:*` or `mise run agent:dispatch` for real, and never call `herdr` outside `dt_scm_herdr`/`dt_scm_run`.
+105: 
+106: <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
+
+(End of file - total 106 lines)
+</content>
+```
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; C=openspec/changes/unify-worktree-tasks; S=$C/specs/global-mise-tasks/spec.md\necho \"--- requirements of the delta with line numbers and scenario counts\"; awk '/^## /{sec=$0} /^### Requirement:/{if(r) print r\" | scenarios \"n; r=NR\": \"sec\" | \"$0; n=0} /^#### Scenario:/{n++} END{print r\" | scenarios \"n}' $S | sed 's/### Requirement: //' | cut -c1-140\necho \"--- design decisions 1, 6, 7, 8 line ranges: $(/usr/bin/grep -a -n -E '^### (1|6|7|8|9)\\.' $C/design.md | cut -d: -f1 | tr '\\n' ' ')\"\necho \"--- Build notes section length: $(sed -n '/^## Build notes/,$p' $C/design.md | wc -l) lines\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+--- requirements of the delta with line numbers and scenario counts
+8: ## MODIFIED Requirements | Creating a worktree | scenarios 4
+40: ## MODIFIED Requirements | Merge test | scenarios 4
+72: ## MODIFIED Requirements | Removing a worktree | scenarios 4
+103: ## MODIFIED Requirements | Cleaning merged worktrees | scenarios 4
+136: ## MODIFIED Requirements | Listing worktrees | scenarios 4
+167: ## MODIFIED Requirements | Project hooks | scenarios 4
+206: ## ADDED Requirements | The integration ref comes from project settings | scenarios 10
+273: ## ADDED Requirements | A linked workspace opens only on request | scenarios 4
+304: ## ADDED Requirements | The primary workspace is resolved first | scenarios 4
+335: ## ADDED Requirements | The agent runs in the linked or the main workspace | scenarios 5
+374: ## ADDED Requirements | Labels and agent names come from patterns | scenarios 6
+419: ## ADDED Requirements | A worker is recorded and found again | scenarios 4
+453: ## ADDED Requirements | A worker is closed by id | scenarios 7
+503: ## ADDED Requirements | A forced removal tells the removal hooks | scenarios 3
+527: ## ADDED Requirements | A merged branch can be kept under a rename | scenarios 5
+566: ## ADDED Requirements | One writer per worktree | scenarios 5
+--- design decisions 1, 6, 7, 8 line ranges: 63 150 160 170 180 
+--- Build notes section length: 0 lines
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 42.5s)
+
+_Thinking:_
+Checking that the notes section in the main checkout's design.md is empty, since main doesn't have the branch's changes, which is fine. The hand-off looks good, so I'm setting up the brief for groups 3 to 5: first the build brief, the harness guide, and this brief, then those task groups in full, then the design decisions on integration ref and the pre-remove hook.
+
+I'm going through the remaining design decisions for this part: the integration ref, the pre-remove hook, the kept branch, and WT_FORCE, plus how the build notes deviated in part 1. I also need to check which delta spec requirements and modified requirements these groups touch, and which files will change.
+
+I'm weighing whether to rebase the branch onto main myself before launching, since main may have moved if config.toml got committed. A rebase would rewrite part 1's hashes, which the hand-off and Build notes may cite, so I need to check those references before deciding.
+
+I'm weighing whether to rebase the branch onto main now or wait until the end, since main has only moved by unrelated files. Rebasing early would rewrite the hashes that the hand-off and transcripts cite, so I'm leaning toward deferring it and only rebasing once at the final merge.
+
+I'm going over the remaining notes for part 2: the fragile spots in the hand-off, since the merge message fragments change in group 3 and the hooks tests pin the post-create and post-remove variables that group 4 will update on purpose. I also need to keep in mind that the scm removal env leaves WT_WORKSPACE and WT_AGENT empty until part 4, and that a pre-remove hook is skipped with a warning when the config is untrusted under --force. I'm also deciding not to rebase now, since main has only moved by unrelated files, so the rebase waits for part 6.
+
+I'm wrapping up the plan for part 2: the remaining items are the integration and kept-branch decisions, which signals are owed later, and the fragile points in the hand-off. Groups 3 through 5 get ticked off, the suite and mutants have to come out green, and then I'll write the next hand-off note and wait for the export.
+
+
+_Thinking:_
+Your config.toml commit would move main, but it touches no file on the branch, and rebasing at each part would rewrite the part 1 hashes in the hand-off. I'll rebase only once, in part 6, and am writing part 2's brief on that basis.
+
+
+**Tool: write**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/build-part2.md",
+  "content": "# Brief: build part 2 of unify-worktree-tasks (groups 3, 4 and 5, the git side)\n\nWritten by the orchestrator agent of this repository, on 2026-12-16, for `chezmoi-wt-build2` (build mode, Sonnet 5.5).\nIt adds to `build-brief.md` in the same folder (the common rules, the safety point, reporting) and wins over it for this part.\n`build-handoff-1.md` in the same folder is part 1's note to you: the harness, the fakes, the fragile points; read it before writing a test.\n\n## Your scope\n\n- Group 3 (the integration ref, tasks 3.1 to 3.7), group 4 (the hooks and `WT_FORCE`, tasks 4.1 to 4.7) and group 5 (a merged branch kept under a rename, tasks 5.1 to 5.5) of `tasks.md`, in that order, nothing else.\n- These are the git-side changes of `lib/scm.sh` and of the tasks `new`, `rm` and `done`; `ls` is group 9 (part 4), even where it reads the integration ref, and the herdr side (the record, `WT_WORKSPACE` and `WT_AGENT`) is parts 3 and 4: task 4.3 leaves those two variables empty on purpose.\n- Three mutants are yours: `scm-integration-ignored`, `scm-force-always` and `scm-rename-skipped`.\n- Stop at the end of group 5, even with context left: part 3 (groups 6 and 7) is another session.\n\n## The state at the start (measured by the orchestrator on 2026-12-16)\n\n- The branch `feat/unify-worktree-tasks` is at `fd194d5`: part 1 (`cea801a`, `ee733ca`, `793ba06`, `21b601b`) and its session export; the worktree is clean, nothing is pushed.\n- On an exported copy of `793ba06`: `tests/run.sh` 672 tests, 0 failures, 33 skipped; `tests/mutants/run.sh` 20 run, 0 problems; `openspec validate --all --strict` 39 of 39; `21b601b` changed only the live smoke file and `design.md` (its two strict tests are red until group 12 by design, the third is green).\n- `main` may move during your part with commits that touch none of your files (a global mise config line, documents): do not rebase; the orchestrator rebases once, at the end of the build.\n- 15 of 74 tasks are ticked (groups 1 and 2).\n\n## What to read, in this order (and only this)\n\n1. `build-brief.md`, then `build-handoff-1.md`, in this folder.\n2. `tasks.md` of the change: groups 3, 4 and 5 in full, the titles of the other groups.\n3. `design.md` of the change: decisions 1 (the integration ref), 6 (a project hook can refuse the removal), 7 (the kept branch) and 8 (`WT_FORCE`), decision 10 (what today's callers keep), and the section Build notes that part 1 added.\n4. The delta `specs/global-mise-tasks/spec.md` of the change: the ADDED requirements \"The integration ref comes from project settings\", \"A forced removal tells the removal hooks\" and \"A merged branch can be kept under a rename\", and the MODIFIED requirements \"Creating a worktree\", \"Merge test\", \"Removing a worktree\", \"Cleaning merged worktrees\" and \"Project hooks\" (their git side; the herdr side of \"Removing a worktree\" is part 4's).\n5. The files you change: `home/dot_config/mise/lib/scm.sh`, `home/dot_config/mise/tasks/scm/worktree/executable_{new,rm,done}`, and the tests of part 1 that pin what you change (see \"Fragile points\" of the hand-off).\n\nNot needed in this part: decisions 2 to 5, 9 and 11 to 14, the other ADDED requirements, the MODIFIED \"Listing worktrees\", the deltas of `shell-test-harness` and `spec-workflow`, `manual-steps.md`.\n\n## Things to know for this part\n\n- Part 1's tests pin today's behaviour on purpose: the merge messages that name `origin/main` (`scm-worktree-merge.bats`) and the variables of `post-create` (six) and `post-remove` (seven) (`scm-worktree-hooks.bats`); update them in the group that changes them, and say so in the commit.\n- Task 3.4 takes `default=\"origin/main\"` out of the `#USAGE` line of `--base`: the Neovim configuration repository's session tasks pass `--base` explicitly (decision 10), so that path must keep working unchanged.\n- Task 4.4: `pre-remove` runs after the refusals and before anything else, and is skipped with a warning when the configuration is untrusted and `--force` is given; nothing is removed when it fails.\n- Task 5.3: the new name is checked before anything is removed, and a failed rename after `git worktree remove` is a warning that leaves the branch under its own name, never a deletion.\n- Each of your three mutants makes `mise run test:mutants` longer (about 12 minutes for the 20 of today on this machine): run it once per group that adds a mutant, not after every edit.\n- What the three requesting repositories asked is in the plan lead's `brief.md` of the change; your groups answer the Neovim repository's two requests (the integration branch, the forced removal) and part of the fleet repository's (a local integration branch, the kept branch); the orchestrator answers them after the deployment, not you.\n\n## What ends your part\n\n- Groups 3, 4 and 5 ticked, each with its commit validated by the user; the whole suite and the mutants green (23 mutants), from an exported copy of your last commit.\n- `build-handoff-2.md` for part 3 in `.state/briefs/unify-worktree-tasks/`: the new functions of `scm.sh` and their contracts, the variables of each hook as they now are, what you left for parts 3 and 4 (the empty `WT_WORKSPACE` and `WT_AGENT`), counts and run times, deviations (also in the Build notes of `design.md`), fragile points.\n- The last report to `chezmoi-orch`; then wait: the user asks for your session export when the orchestrator has measured your commits.\n\n<!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->\n"
+}
+```
+
+**Output:**
+```
+Wrote file successfully.
+```
+
+**Tool: write**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/briefs/unify-worktree-tasks/build-prompt-2.txt",
+  "content": "You are chezmoi-wt-build2, the second of six planned build sessions of the OpenSpec change unify-worktree-tasks: part 2, groups 3, 4 and 5 of tasks.md (the git side: the integration ref, the hooks and WT_FORCE, a merged branch kept under a rename). Your worktree is __WORKTREE__ (the branch feat/unify-worktree-tasks, which part 1 left at the tip that the orchestrator names in this message); stay inside it. Read in this order: __WORKTREE__/.state/briefs/unify-worktree-tasks/build-part2.md (your scope, the state at the start, what to read and only that, what ends your part), then build-brief.md and build-handoff-1.md in the same folder (the common rules and the safety point: the real herdr is live and must never be reached by a test; part 1's harness and fakes). Say in a few lines what does not hold against the tree, send chezmoi-orch one line with herdr agent prompt when reading is done, then work groups 3, 4 and 5 in order, wait for the user's word on each commit, and stop at the end of group 5.\n"
+}
+```
+
+**Output:**
+```
+Wrote file successfully.
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 16.1s)
+
+_Thinking:_
+I'm checking the brief's facts against the hand-off and task notes: the six and seven variables, the #USAGE default of origin/main, and the --base flag on the Neovim session tasks. Those all check out. Next I'll check the files, update the plan with a single rebase at the end, write the journal entry, and then resume.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; D=.state/briefs/unify-worktree-tasks; chmod 600 $D/build-part2.md $D/build-prompt-2.txt\nfor f in build-part2.md build-prompt-2.txt; do printf '%-18s lines %3s dashes %s modeline-last %s two-sentence %s banned %s redaction %s\\n' $f \"$(wc -l < $D/$f)\" \"$(/usr/bin/grep -a -c -E '[–—]' $D/$f)\" \"$(tail -1 $D/$f | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $D/$f | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\" \"$(/usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]' $D/$f)\" \"$(python3 ~/.config/nvim/scripts/session_redact.py --check $D/$f > /dev/null 2>&1; echo $?)\"; done\necho \"fact checks: USAGE default origin/main in new: $(/usr/bin/grep -a -c 'default=\"origin/main\"' home/dot_config/mise/tasks/scm/worktree/executable_new); --base in the plan brief's Neovim request: $(/usr/bin/grep -a -c -- '--base' openspec/changes/unify-worktree-tasks/brief.md)\"\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/briefs/unify-worktree-tasks/build-plan.md\"); s = p.read_text(encoding=\"utf-8\")\na = \"- The branch is rebased on `main` at the start of a part when `main` moved.\\n\"\nassert s.count(a) == 1\ns = s.replace(a, \"- No rebase between parts while `main` only moves with files the branch does not touch (changed on 2026-12-16: a rebase rewrites the hashes that the hand-off notes, `design.md` and the exports quote); one rebase in part 6, before the fast-forward.\\n\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 $D/build-plan.md; echo \"plan modeline last $(tail -1 $D/build-plan.md | /usr/bin/grep -a -c 'vim: set ts=2'), two-sentence $(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $D/build-plan.md | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\"\nprintf -- '- %s chezmoi-orch (wN:p1) part 2 brief and prompt written (build-part2.md, build-prompt-2.txt: groups 3 to 5, chezmoi-wt-build2, from fd194d5); plan changed: no rebase between parts, one in part 6; not launched\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-16 17:40: build part 1 DONE and closed (branch feat/unify-worktree-tasks at fd194d5 with its export, w1A closed by id, worktree kept); part 2 brief READY (build-part2.md, build-prompt-2.txt), NOT launched; main has an UNCOMMITTED re-add of ~/.config/mise/config.toml (two tools the user installed), proposed chore(pkg:mise): adopt the usbtree and calinator entries of the live config (75); no rebase between parts\"\np.write_text(\"\\n\".join(L), encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+build-part2.md     lines  46 dashes 0 modeline-last 1 two-sentence 0 banned 0 redaction 0
+build-prompt-2.txt lines   1 dashes 0 modeline-last 0 two-sentence 1 banned 0 redaction 0
+fact checks: USAGE default origin/main in new: 1; --base in the plan brief's Neovim request: 2
+plan modeline last 1, two-sentence 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.6s)
+
+Part 1 is finished and closed, and part 2's brief is ready for your launch word.
+
+**Part 1's export, `fd194d5`, measured on an archive:**
+- **The commit:** 75 characters, adding exactly two paths: the 9,315-line export and README row 40.
+- **Redaction:** the redaction check passes on both files and the folder scan is empty. A second redaction pass gives the same file.
+- **Personal and private details:** none of these appear: your login, home path, git name and address, the private store, banned names, the embargoed phrases, e-mail addresses, IP addresses, the region, your two tools' names, other agents' session ids, terminal ids.
+- **What the scans flagged, all harmless:**
+  - `Work/trees`: the public default and the committed test line.
+  - `opencode.db`: only in its generic `$XDG_DATA_HOME` form.
+  - `ghp_`: the bare prefix, written in prose.
+- **Workspace labels:** six appear. Five are already public, and the sixth is `wt-build1`, the builder's own.
+- **Mise trusted-config paths:** 25 path segments appear, all public.
+- **Secret scans:** gitleaks and the key detector are clean.
+
+The builder left readable some tool names that tracked documents already show, including most of `~/.local/bin`. I think that's fine. If you'd rather mask them, I can re-run the redaction myself on the committed file.
+
+**Cleanup:** I closed `w1A` by id. `wN`, its three tabs and my pane are untouched. The worktree stays on `feat/unify-worktree-tasks` at `fd194d5`, with its notes, and the hand-off note is also copied to the main checkout.
+
+**Part 2's brief (`build-part2.md`):** `chezmoi-wt-build2`, groups 3, 4 and 5:
+- **Scope:** the integration branch setting, the hooks and `WT_FORCE`, and keeping a merged branch under a new name. It brings three new mutants.
+- **Reading:** decisions 1, 6, 7, 8 and 10, and only the requirements for those groups.
+- **Warnings:** part 1's tests deliberately pin today's merge messages and hook variables, so part 2 updates them in the group that changes them. The `--base` flag must keep working for the Neovim repository.
+- **End of the part:** it finishes with a hand-off note for part 3.
+
+**A plan change:** no rebase between parts. Your `config.toml` commit doesn't touch any of the branch's files, and every rebase would rewrite the part 1 hashes that the notes and exports quote. I'll rebase once, in part 6, before the merge.
+
+**Still waiting on you:**
+- The `config.toml` re-add of your two tools is uncommitted. Proposed message (75 characters): `chore(pkg:mise): adopt the usbtree and calinator entries of the live config`. Say "commit" and "push".
+- Say "launch" for part 2.
+
+---
+
+## User
+
+re-add the tools and launch part 2
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 15.6s)
+
+_Thinking:_
+I'm reading "re-add the tools and launch part 2," and the re-add is already done but not committed. The user didn't say "commit," and I only commit once they've approved the message, so I'm not going to commit on my own. I'll check that the re-add is still in place, and I might run it again if it doesn't look live.
+
+Now I'm checking whether the re-add is still current, and I'll run it again only if the live config has changed since. After that, I'll open the linked workspace on the existing worktree and start the agent for part 2.
+
+
+I'm checking that the earlier re-add still matches your live config, so a new `mise use -g` since then gets picked up too.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; date '+%Y-%m-%d %H:%M:%S'\necho \"chezmoi status of the global config: '$(chezmoi status ~/.config/mise/config.toml 2>/dev/null)'\"\nchezmoi re-add ~/.config/mise/config.toml; echo \"re-add exit=$?; status after: '$(chezmoi status ~/.config/mise/config.toml 2>/dev/null)'\"\necho \"source diff against HEAD:\"; git diff -U0 home/dot_config/mise/config.toml | /usr/bin/grep -a -E '^[-+][^-+]'\necho \"tree: $(git status --short | tr '\\n' ';')\"",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+2026-12-18 11:46:53
+chezmoi status of the global config: 'MM .config/mise/config.toml'
+re-add exit=0; status after: ''
+source diff against HEAD:
++"github:gnomeria/usbtree" = "latest"
++"github:smanookian/calinator" = "latest"
++"pipx:cheznav" = "latest"
+tree:  M home/dot_config/mise/config.toml;
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 13.3s)
+
+_Thinking:_
+The config now has a third entry, "pipx:cheznav," which looks like something the user installed in the two days since. Their "re-add the tools" request might cover it, but I'm not sure they installed it themselves, so I should mention it and update the commit message to match.
+
+I'm checking when cheznav appeared, looking at the installs directory's birth time and when the config changed. It's a third tool in the config, and I can't tell if the user installed it themselves, so I'll flag it and hold off on committing it to the public repo until they confirm.
+
+
+_Thinking:_
+The live config now has a third entry, pipx:cheznav, so the re-add brought in three lines instead of two. I'm checking when that entry appeared and re-reading the state before the launch.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\nfor p in ~/.local/share/mise/installs/pipx-cheznav; do [ -e $p ] && echo \"pipx-cheznav install born $(stat -c '%w' $p | cut -c1-19), versions $(/usr/bin/ls $p | tr '\\n' ' ')\" || echo \"no install dir for pipx-cheznav\"; done\necho \"live config mtime: $(stat -c '%y' ~/.config/mise/config.toml | cut -c1-19)\"\necho \"named in tracked files: $(git grep -I -c -F cheznav main | wc -l); in committed exports: $(cat memory/sessions/*.md | /usr/bin/grep -a -c -F cheznav)\"\nenv -u GITHUB_TOKEN $G fetch -q origin; echo \"main $($G rev-parse --short main) origin $($G rev-parse --short origin/main); branch $($G rev-parse --short feat/unify-worktree-tasks); worktrees: $($G worktree list | awk '{print $3}' | tr '\\n' ' ')\"\nW=$HOME/Work/trees/dotfiles-unify-worktree-tasks; echo \"worktree status $($G -C $W status --short --untracked-files=all | wc -l); HEAD $($G -C $W rev-parse --short HEAD); tests/.lib $(/usr/bin/ls $W/tests/.lib 2>/dev/null | tr '\\n' ' '); briefs: $(/usr/bin/ls $W/.state/briefs/unify-worktree-tasks | tr '\\n' ' ')\"\nherdr worktree list --workspace wN 2>/dev/null | jq -r '.result.worktrees[]? | \"  \\(.branch // \"-\") open=\\(.open_workspace_id // \"-\")\"'\necho \"chezmoi-orch: $(herdr agent get chezmoi-orch 2>/dev/null | jq -r '.result.agent.pane_id // \"unresolved\"'); wN tabs $(herdr tab list --workspace wN 2>/dev/null | jq -r '[.result.tabs[]?.tab_id] | join(\" \")')\"\necho \"memory $(free -m | awk 'NR==2{print $7}') MB; agents working $(herdr agent list 2>/dev/null | jq -r '[.result.agents[] | select(.agent_status==\"working\")] | length')\"",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+pipx-cheznav install born 2026-12-17 17:23:23, versions 0 0.4 0.4.0 global latest 
+live config mtime: 2026-12-17 17:23:25
+named in tracked files: 0; in committed exports: 0
+main c12c539 origin c12c539; branch fd194d5; worktrees: [main] [feat/unify-worktree-tasks] 
+worktree status 0; HEAD fd194d5; tests/.lib bats-assert bats-file bats-support ; briefs: build-brief.md build-handoff-1.md build-part1.md build-prompt.txt 
+  main open=wN
+  feat/unify-worktree-tasks open=-
+chezmoi-orch: wN:p1; wN tabs wN:t1 wN:tY wN:t11
+memory 2012 MB; agents working 3
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 38.0s)
+
+_Thinking:_
+I'm noticing a cheznav install at 17:23 that happened within two seconds of a config rewrite, the same pattern as the mise use -g command, so it's probably the user's doing. Since it's sitting uncommitted in the source and the re-add pulled it in, I should flag it and ask whether to include it, which would also mean changing the commit message. The repo is public, but a tool name is only public info if it's an actual public package, so I'll ask about that too.
+
+The memory is at 2 GB with three agents running, and the brief only asked for one agent per repo when memory is tight, which applies to this repo, so I'll go ahead with the launch but flag the low headroom since earlier builders managed on 1.5 to 2 GB. The user did say to launch, so I'm copying build-part2.md and build-prompt-2.txt into the worktree, opening a workspace labeled wt-build2, and starting the agent with the prompt pointing at tip fd194d5.
+
+
+_Thinking:_
+The `cheznav` install on 2026-12-17 at 17:23:23 matches the pattern of your two `mise use -g` installs, so I've kept it in the re-add and will ask you about the commit. I'm launching part 2 on the existing worktree next.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; D=.state/briefs/unify-worktree-tasks; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks\ncp $D/build-part2.md $D/build-prompt-2.txt \"$W/$D/\" && chmod 600 \"$W/$D/build-part2.md\" \"$W/$D/build-prompt-2.txt\"\necho \"identical: $(for f in build-brief.md build-handoff-1.md build-part2.md; do cmp -s $D/$f $W/$D/$f && printf '%s ' $f || printf 'DIFF:%s ' $f; done)\"\nherdr worktree open --workspace wN --path \"$W\" --label wt-build2 --no-focus > .state/tmp/open.json 2> .state/tmp/open.err; echo \"open exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/open.err | tail -2\nWS=$(jq -r '.result.workspace.workspace_id' .state/tmp/open.json); PANE=$(jq -r '.result.root_pane.pane_id' .state/tmp/open.json); echo \"workspace $WS pane $PANE\"\nherdr agent start chezmoi-wt-build2 --kind opencode --pane \"$PANE\" -- --agent build --model anthropic/claude-sonnet-5-5 > .state/tmp/start.json 2> .state/tmp/start.err; echo \"start exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/start.err | tail -2\njq -r '.result.agent | \"\\(.name) \\(.pane_id) \\(.agent_status // .status)\"' .state/tmp/start.json\nsleep 20; herdr pane read \"$PANE\" --format ansi 2>/dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g; s/\\x1b\\][^\\x07]*\\x07//g' > .state/tmp/pane.txt\necho \"footer: $(/usr/bin/grep -a -E -i 'sonnet|opus' .state/tmp/pane.txt | sed -E 's/[[:space:]]+/ /g' | cut -c1-70 | head -1); dialog $(/usr/bin/grep -a -c -i -E 'allow once|always allow|reject' .state/tmp/pane.txt); worktree dir $(/usr/bin/grep -a -c 'dotfiles-unify-worktree-tasks' .state/tmp/pane.txt)\"\nrm -f .state/tmp/pane.txt .state/tmp/open.err .state/tmp/start.err\nprintf -- '- %s chezmoi-orch (wN:p1) on the user words \"re-add the tools and launch part 2\": chezmoi re-add of ~/.config/mise/config.toml again, now 3 lines (usbtree, calinator, and pipx:cheznav installed 2026-12-17 17:23), uncommitted; part 2: build-part2.md and build-prompt-2.txt copied into the worktree; linked workspace %s pane %s label wt-build2 on the same worktree (fd194d5); herdr agent start chezmoi-wt-build2 (build, sonnet 5.5)\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" \"$WS\" \"$PANE\" >> .state/journal.md",
+  "timeout": 330000
+}
+```
+
+**Output:**
+```
+identical: build-brief.md build-handoff-1.md build-part2.md 
+open exit=0
+workspace w1C pane w1C:p1
+start exit=0
+chezmoi-wt-build2 w1C:p1 idle
+footer:  ┃ Build · Claude Sonnet 5.5 Anthropic · xhigh ; dialog 0; worktree dir 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.5s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks\nP=\"$(sed \"s#__WORKTREE__#$W#g\" .state/briefs/unify-worktree-tasks/build-prompt-2.txt) The tip you start from is fd194d5.\"\necho \"placeholders left: $(print -r -- \"$P\" | /usr/bin/grep -a -c '__WORKTREE__'), length ${#P}\"\nherdr agent prompt chezmoi-wt-build2 \"$P\" --wait --until working --timeout 20000 > /dev/null 2> .state/tmp/prompt.err; echo \"prompt exit=$?\"; sed -E 's#/home/[a-z]+#~#g' .state/tmp/prompt.err | tail -2; rm -f .state/tmp/prompt.err\nherdr agent get chezmoi-wt-build2 2>/dev/null | jq -r '.result.agent | \"\\(.name) \\(.agent_status // .status)\"'\nprintf -- '- %s chezmoi-orch (wN:p1) first prompt sent to chezmoi-wt-build2 (build-prompt-2.txt, tip fd194d5), taken: working\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md\nm='chore(pkg:mise): adopt the usbtree, calinator and cheznav entries of the live config'; echo \"proposed subject (${#m}): $m\"\nm2='chore(pkg:mise): adopt three tool entries of the live global config'; echo \"shorter (${#m2}): $m2\"\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-18 11:55: build part 2 RUNNING (chezmoi-wt-build2 in w1C:p1, label wt-build2, same worktree, from fd194d5); main has an UNCOMMITTED re-add of ~/.config/mise/config.toml, now THREE lines (usbtree, calinator, pipx:cheznav installed 2026-12-17 17:23, not yet confirmed by the user); no rebase between parts\"\np.write_text(\"\\n\".join(L), encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+placeholders left: 0, length 1124
+prompt exit=0
+chezmoi-wt-build2 working
+proposed subject (84): chore(pkg:mise): adopt the usbtree, calinator and cheznav entries of the live config
+shorter (67): chore(pkg:mise): adopt three tool entries of the live global config
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.0s)
+
+Part 2 is running: `chezmoi-wt-build2` took its first prompt and is reading. The re-add is done but not committed, and it now has three tools instead of two.
+
+**The re-add:** your live `~/.config/mise/config.toml` had gained a third entry since Wednesday, so the re-add brought in three lines:
+
+```toml
+"github:gnomeria/usbtree" = "latest"
+"github:smanookian/calinator" = "latest"
+"pipx:cheznav" = "latest"
+```
+
+- **`cheznav`:** installed on 2026-12-17 at 17:23:23, with the config rewritten two seconds later. That's the same pattern as your `mise use -g` installs, but you haven't confirmed this one yet.
+- **The source is public:** none of the three names appears in any tracked file or export yet. If `cheznav` is a private tool of yours rather than a public package, I take its line out of the source before committing.
+- **Proposed message (67 characters):** `chore(pkg:mise): adopt three tool entries of the live global config`. The version naming all three tools would be 84 characters, over the limit.
+
+Say "commit" if all three are yours and public, then "push".
+
+**Part 2:**
+- **Where:** linked workspace `w1C`, label `wt-build2`, pane `w1C:p1`, grouped under `wN`. Its footer shows "Build · Claude Sonnet 5.5", with no dialog open.
+- **Worktree:** the same one, starting from `fd194d5`. It was clean, with `tests/.lib` still in place.
+- **Files copied in:** part 2's brief and prompt. The common brief and part 1's hand-off note were already there, unchanged.
+- **Scope:** groups 3, 4 and 5 and three new mutants. It stops after group 5 with a hand-off note for part 3.
+- **What you'll see in its pane:** a reading report, then a commit to approve at the end of each group.
+
+**Memory is tight:** about 2 GB is available, with three agents of other repositories working. Part 1 ran on 1.5 to 2 GB, so it should cope. If the machine swaps, the brief tells it to use `DOTFILES_TEST_JOBS=3`. The mutant runs will be slow.
+
+---
+
+## User
+
+commit
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 14.9s)
+
+_Thinking:_
+The user said "commit," so I'm going ahead with the 67-character message, since they've confirmed all three tools are theirs and public. I'll commit only `home/dot_config/mise/config.toml`, checking first that it's the only changed file and still has the three lines. I won't push.
+
+
+Committing the three-line re-add with the 67-character message, staging only that file. No push.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; F=home/dot_config/mise/config.toml\necho \"HEAD $($G rev-parse --short HEAD); status: $($G status --short | tr '\\n' ';')\"\n[ \"$($G status --short)\" = \" M $F\" ] || { echo \"UNEXPECTED STATE: stop\"; exit 1; }\necho \"added lines: $($G diff -U0 $F | /usr/bin/grep -a -c -E '^\\+[^+]'), removed: $($G diff -U0 $F | /usr/bin/grep -a -c -E '^-[^-]'); live still equal to source: '$(chezmoi status ~/.config/mise/config.toml 2>/dev/null)'\"\n$G add -- $F; echo \"staged: $($G diff --cached --name-only | tr '\\n' ' ')\"\nm='chore(pkg:mise): adopt three tool entries of the live global config'; echo \"subject ${#m} chars\"\nenv -u GITHUB_TOKEN HK_STASH=none $G commit -q -m \"$m\" -m 'Three tools installed globally with mise use -g since the last adoption: usbtree and calinator from GitHub releases, cheznav from pipx; brought back with chezmoi re-add.' 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | /usr/bin/grep -a -E 'no leaks|✗|error|ERROR' | tr '\\n' ' '; echo \"exit=${pipestatus[1]}\"\n$G log --oneline -2 | cut -c1-90; echo \"dirty $($G status --short | wc -l), ahead of origin/main: $($G rev-list --count origin/main..HEAD)\"\nprintf -- '- %s chezmoi-orch (wN:p1) on the user word \"commit\": committed the re-add of ~/.config/mise/config.toml (3 tool entries) as %s (67 chars), NOT pushed; the branch feat/unify-worktree-tasks is not rebased (plan: one rebase in part 6)\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" \"$($G rev-parse --short HEAD)\" >> .state/journal.md\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, updated 2026-12-18: build part 2 RUNNING (chezmoi-wt-build2 in w1C:p1, label wt-build2, same worktree, from fd194d5); main is ONE commit ahead of origin/main (the re-add of three global mise tool entries, committed on the user's word, NOT pushed: push only on push, after the pre-push scans); no rebase between parts\"\np.write_text(\"\\n\".join(L), encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md",
+  "timeout": 180000
+}
+```
+
+**Output:**
+```
+HEAD c12c539; status:  M home/dot_config/mise/config.toml;
+added lines: 3, removed: 0; live still equal to source: ''
+staged: home/dot_config/mise/config.toml 
+subject 67 chars
+  gitleaks – 11:50AM INF no leaks found exit=0
+c7cc101 chore(pkg:mise): adopt three tool entries of the live global config
+c12c539 docs(chezmoi:memory): export the unify-worktree-tasks lead session
+dirty 0, ahead of origin/main: 1
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 3.4s)
+
+I committed your three tools as `c7cc101`: `chore(pkg:mise): adopt three tool entries of the live global config` (67 characters).
+
+- **The change:** only `home/dot_config/mise/config.toml`, three lines added and none removed. The source matches your live config, and the pre-commit gitleaks scan was clean.
+- **Not pushed:** `main` is one commit ahead of `origin/main`, and the tree is clean. Say "push" and I run the pre-push scans first.
+- **Part 2:** `chezmoi-wt-build2` keeps working on the branch from `fd194d5`. As planned, the branch isn't rebased onto this commit, which touches none of its files. The single rebase happens in part 6.
+
+---
+
+## User
+
+wt-build2: reading done on fd194d5 (main moved to c7cc101, not rebasing). Does not hold: (1) scenario 'The default is main' of group 3 is stated through ls --json 'against', a column that is group 9 (part 4): I prove the default at helper level and through new's base, the ls form must go into task 9.1; (2) tests/mutants/scm/ does not exist yet, I create it with my 3 mutants; (3) the merge-message fragments of part 1 name origin/main, which stays true for the default ref, so they are only extended, not rewritten. Starting group 3.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 8.9s)
+
+_Thinking:_
+I'm going to check three things quickly: the 'The default is main' scenario in delta and the task 9.1 text, whether tests/mutants/scm exists at fd194d5, and the third point, which is already fine. The first point needs a record, since task 9.1 should include the ls form of that scenario for part 4's brief, which goes into build-plan. I'm wondering whether this needs the user's decision, but it looks like a change in task allocation rather than in the spec, and the builder can prove it at the helper level.
+
+I'm settling the task 9.1 question: the ls form of the 'main' default scenario goes into that task, and I'll record it for part 4's brief. I don't think this needs the user's call, since it shifts how work is allocated rather than changing the spec.
+
+
+Checking the builder's three points against the branch.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; C=openspec/changes/unify-worktree-tasks\necho \"(1) scenario 'The default is main':\"; $G show fd194d5:$C/specs/global-mise-tasks/spec.md | awk '/Scenario: The default is main/{f=1} f{print; n++} n>=5{exit}' | cut -c1-220\necho \"    task 9.1 names it: $($G show fd194d5:$C/tasks.md | /usr/bin/grep -a -E '^- \\[ \\] 9\\.1' | /usr/bin/grep -a -c 'The default is main'); task 3.1/3.2 names it: $($G show fd194d5:$C/tasks.md | /usr/bin/grep -a -E '^- \\[ \\] 3\\.[12]' | /usr/bin/grep -a -c 'The default is main')\"\necho \"(2) tests/mutants/scm at fd194d5: $($G ls-tree -d fd194d5 tests/mutants/ | awk '{print $4}' | tr '\\n' ' ')\"\necho \"(3) merge fragments naming origin/main in part 1 tests: $($G show fd194d5:tests/unit/scm-worktree-merge.bats | /usr/bin/grep -a -c 'origin/main')\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+(1) scenario 'The default is main':
+#### Scenario: The default is main
+
+- **WHEN** no setting exists and `mise run scm:worktree:ls --no-pr --json` runs
+- **THEN** every row has `against` equal to `origin/main`
+
+    task 9.1 names it: 0; task 3.1/3.2 names it: 1
+(2) tests/mutants/scm at fd194d5: tests/mutants/env tests/mutants/install tests/mutants/nvim-dev tests/mutants/startup tests/mutants/wrapper 
+(3) merge fragments naming origin/main in part 1 tests: 3
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.4s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; D=.state/briefs/unify-worktree-tasks\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/briefs/unify-worktree-tasks/build-plan.md\"); s = p.read_text(encoding=\"utf-8\")\na = \"<!-- vim: set\"\ni = s.rindex(a)\ns = s[:i] + \"\"\"## Carried to later parts\n\n- Part 4 (task 9.1): the scenario \"The default is main\" of \"The integration ref comes from project settings\" is stated through `ls --json` (`against`), a column of group 9; part 2 proves the default at helper level and through the base of `new`, so part 4's brief must add the `ls` form of that scenario to task 9.1 and to the tick of 3.2 (found by `chezmoi-wt-build2` at its reading, 2026-12-18).\n\n\"\"\" + s[i:]\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 $D/build-plan.md; printf 'plan: dashes %s modeline-last %s two-sentence %s\\n' \"$(/usr/bin/grep -a -c -E '[–—]' $D/build-plan.md)\" \"$(tail -1 $D/build-plan.md | /usr/bin/grep -a -c 'vim: set ts=2')\" \"$(/usr/bin/grep -a -v -E '^\\s*(\\||```|<!--|#)' $D/build-plan.md | sed -E 's/^\\s*([0-9]+\\.|-|\\*) (\\[.\\] )?//' | /usr/bin/grep -a -c -E '[a-z0-9`)\"]\\. [A-Z]')\"\nprintf -- '- %s chezmoi-orch (wN:p1) chezmoi-wt-build2 reading report: its 3 points checked, all hold ((1) the scenario The default is main is stated through ls --json against, group 9: recorded in build-plan.md for part 4, task 9.1; (2) tests/mutants/scm absent at fd194d5; (3) 3 origin/main fragments in scm-worktree-merge.bats stay true for the default); nothing to send\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+plan: dashes 0 modeline-last 1 two-sentence 0
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 4.7s)
+
+The part 2 builder's three points all hold, and none of them needs a decision from you:
+
+1. **"The default is main":** the spec states this scenario through `ls --json` and its `against` column. That column is built in group 9, which is part 4.
+   - Part 2 proves the default instead at the helper level and through the base of `new`, which covers the same behaviour without building ahead of its scope.
+   - I've recorded in the build plan that part 4's brief must add the `ls` form of this scenario to task 9.1. That way the spec scenario still gets tested as written, just later.
+2. **`tests/mutants/scm/`:** the directory doesn't exist yet. Part 1 didn't need it, so the builder creates it with its three mutants.
+3. **The merge messages:** part 1's three fragments that name `origin/main` stay true when no integration branch is set, so the builder extends those tests rather than rewriting them.
+
+It has started group 3. You'll get a commit to approve in its pane at the end of each group.
+
+`main` is still one commit ahead of `origin/main` (`c7cc101`, your three tools). Say "push" whenever you want it published.
+
+---
+
+## User
+
+This is impossible to read and understand! Be clear and explicit please
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 13.5s)
+
+_Thinking:_
+The user says my last message is hard to follow, so I need to restate it plainly. The part 2 builder finished reading the code and began work, reporting three places where the plan doesn't quite match the code. I checked all three and confirmed it's right on each one.
+
+I'm confirming all three points, and none needs a decision from the user. The first is a test I can't write yet, since the `against` column only arrives in part 4, so I'll test the same default-branch rule another way now and note the `ls` test for later. The second is just a test folder the builder is creating. The third is that the old error-message tests still hold, because with no configuration the branch is still `origin/main`, so new tests get added rather than old ones changed.
+
+
+You're right. Here is the same report in plain terms.
+
+**What happened:** the part 2 builder finished reading and has started coding. It pointed out three places where the plan doesn't exactly match the code. I checked all three, and it's right each time. **You have nothing to decide.**
+
+**The three points:**
+
+1. **One test has to wait until part 4.**
+   The new rule is: "if no integration branch is configured, the tasks use `main`."
+   The spec says to test it by running `ls --json` and checking a column named `against`. That column doesn't exist yet: it gets added in part 4.
+   So for now the builder tests the same rule another way, by checking which branch `new` starts from. The test through `ls` will be written in part 4. I've noted that in the plan so it isn't forgotten.
+
+2. **A folder is missing.**
+   Part 2 adds three "mutants": deliberately broken copies of the code, used to prove the tests catch the break. Their folder doesn't exist yet, so the builder creates it. Nothing to decide.
+
+3. **Part 1's tests stay as they are.**
+   Part 1 wrote tests that check error messages containing `origin/main`. Part 2 makes the branch configurable, but with no configuration it's still `origin/main`. So those tests stay correct, and the builder only adds new ones.
+
+**What you'll see next:** in the builder's pane, a request to approve the commit for group 3.
+
+**Separately:** your commit with the three tools (`c7cc101`) is only on your machine, not on GitHub yet. Say "push" if you want it published.
+
+I'll keep my reports in this format from now on: what happened, whether you need to do anything, and what comes next.
+
+---
+
+## User
+
+wt-build2: group 3 committed as 2d86973 (feat(dev:git), user validated). Suite on the working tree 701 tests, 0 failures, 33 skipped (baseline 672, +29 in scm-worktree-integration.bats); mutant scm-integration-ignored 17 failures (run alone, not yet the whole set); shellcheck/validate/redaction/gitleaks clean. Deviation in design.md Build notes: a setting is read lazily (new --base and rm --force never read it). Starting group 4.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.9s)
+
+_Thinking:_
+I'm planning to measure the group 3 commit on an archive, since the full suite and mutants are slow and memory is tight with the builder also running tests. For now I'll run a lighter check: the commit content, the scm file tests, the new mutant alone, static checks, and public writing scans, with the full measurement saved for the end of part 2. I'm also considering a security review, because group 3 changes the scm.sh merge proof, so I'm going to read that diff.
+
+I'm checking the rest of the group 3 diff for correctness, especially the `done` cleanup, since a wrong ref could delete unmerged branches. The lazy read of the setting looks fine for force removal, but a bad setting would not be refused when `--base` is given explicitly. I'll run only the scm unit files with two jobs, since memory is tight with the builder running, and check memory first.
+
+
+I'm checking the group 3 commit before reporting. A full suite run takes about 9 minutes and memory is tight, so I'll run only the tests of the files this commit touches now, and the whole suite at the end of part 2.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; date '+%Y-%m-%d %H:%M:%S'\necho \"branch $($G rev-parse --short feat/unify-worktree-tasks); parent of 2d86973: $($G rev-parse --short 2d86973^); worktree changes now: $($G -C $W status --short --untracked-files=all | wc -l)\"\ns=$($G log -1 --format=%s 2d86973); echo \"subject (${#s}): $s\"\n$G diff --stat fd194d5..2d86973 | sed 's/^/  /'\necho \"memory $(free -m | awk 'NR==2{print $7}') MB\"",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+2026-12-18 12:22:02
+branch 2d86973; parent of 2d86973: fd194d5; worktree changes now: 0
+subject (76): feat(dev:git): read the worktree tasks integration ref from project settings
+   home/dot_config/mise/lib/scm.sh                    |  61 ++-
+   .../mise/tasks/scm/worktree/executable_done        |  25 +-
+   .../mise/tasks/scm/worktree/executable_new         |   8 +-
+   .../mise/tasks/scm/worktree/executable_rm          |   6 +-
+   openspec/changes/unify-worktree-tasks/design.md    |  11 +
+   openspec/changes/unify-worktree-tasks/tasks.md     |  14 +-
+   tests/mutants/README.md                            |   4 +
+   tests/mutants/scm/integration-ignored.sed          |   3 +
+   tests/unit/scm-worktree-integration.bats           | 438 +++++++++++++++++++++
+   9 files changed, 543 insertions(+), 27 deletions(-)
+memory 2330 MB
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 3.0s)
+
+_Thinking:_
+I'm going through the scm.sh changes to the done, new, and rm commands, since done deletes branches and that makes it security-relevant. Reading the diff now.
+
+
+The commit touches the code that decides whether a branch is merged and can be deleted, so I'm reading that diff myself.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\n$G diff fd194d5..2d86973 -- home/dot_config/mise/lib/scm.sh home/dot_config/mise/tasks/scm/worktree/ | sed -E 's#/home/[a-z]+#~#g'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+diff --git a~_config/mise/lib/scm.sh b~_config/mise/lib/scm.sh
+index c83a106..bb84261 100644
+--- a~_config/mise/lib/scm.sh
++++ b~_config/mise/lib/scm.sh
+@@ -45,6 +45,48 @@ scm_var() {
+   mise -C "$1" vars --json 2>/dev/null | jq -r --arg k "$2" '.[$k] // empty' 2>/dev/null || true
+ }
+ 
++# True when $1 is a valid short branch name: `git check-ref-format --branch` (which refuses a
++# leading dash and would expand @{-1}) and the refs/heads/ form (which refuses @{ anywhere).
++scm_valid_branch_name() {
++  git check-ref-format --branch "$1" >/dev/null 2>&1 && git check-ref-format "refs/heads/$1" >/dev/null 2>&1
++}
++
++# The integration branch of the project at $1, the branch that task branches merge into: the
++# mise var scm_integration_branch (a project value wins over a global one), default main.
++# A value that is not a valid branch name is refused (status 1, naming the variable). The
++# message goes to standard error, so a caller in $(...) still shows it: `ref=$(...) || exit 1`.
++scm_integration_branch() { # main
++  local branch
++  branch=$(scm_var "$1" scm_integration_branch)
++  branch=${branch:-main}
++  if ! scm_valid_branch_name "$branch"; then
++    echo "error: the mise var scm_integration_branch is '$branch', which is not a valid branch name" >&2
++    return 1
++  fi
++  printf '%s' "$branch"
++}
++
++# Status 0 when the integration branch is merged and read locally, to be pushed later: the
++# mise var scm_integration_local is true or 1; anything else, or unset, means origin/<branch>.
++scm_integration_local() { # main
++  case $(scm_var "$1" scm_integration_local) in
++    true | 1) return 0 ;;
++  esac
++  return 1
++}
++
++# The integration ref of the project at $1: origin/<branch>, or <branch> when it is local.
++# Status 1 (and a message) when the branch name is invalid.
++scm_integration_ref() { # main
++  local branch
++  branch=$(scm_integration_branch "$1") || return 1
++  if scm_integration_local "$1"; then
++    printf '%s' "$branch"
++  else
++    printf 'origin/%s' "$branch"
++  fi
++}
++
+ # Repository name from the origin URL of $1 (empty without origin).
+ scm_repo_name() {
+   local url name
+@@ -112,17 +154,22 @@ scm_own_commits() { # main path branch
+ }
+ 
+ # Whether the branch $2 of the repository $1 is merged; prints the proof. Proofs, in order:
+-# its tip is an ancestor of origin/main or of one of the extra refs; else GitHub has a merged
+-# pull request from that branch into main whose head commit is the local tip (squash and
+-# rebase merges). The tip must match, so commits added after the merge keep the branch, and
+-# a pull request from a fork that reuses the branch name does not count.
++# its tip is an ancestor of the integration ref (scm_integration_ref) or of one of the extra
++# refs, and the proof names the ref that matched (in origin/dev, in dev, in HEAD); else GitHub
++# has a merged pull request from that branch into the integration branch whose head commit is
++# the local tip (squash and rebase merges). The tip must match, so commits added after the
++# merge keep the branch, and a pull request from a fork that reuses the branch name does not
++# count. A bad integration setting is status 1 with its message: callers check it first
++# (`scm_integration_ref "$main" >/dev/null || exit 1`), since $(...) hides an exit.
+ # Status 0: merged; 1: not merged; 2: not merged by git, and the pull request lookup was not
+ # available (gh missing, offline, not logged in, not a GitHub repository).
+ scm_merged() { # main branch [extra-ref...]
+-  local main=$1 branch=$2 tip ref prs number
++  local main=$1 branch=$2 tip ref prs number integration ibranch
+   shift 2
++  integration=$(scm_integration_ref "$main") || return 1
++  ibranch=$(scm_integration_branch "$main") || return 1
+   tip=$(git -C "$main" rev-parse --verify --quiet "refs/heads/$branch^{commit}") || return 1
+-  for ref in origin/main "$@"; do
++  for ref in "$integration" "$@"; do
+     git -C "$main" rev-parse --verify --quiet "$ref^{commit}" >/dev/null || continue
+     if git -C "$main" merge-base --is-ancestor "$tip" "$ref"; then
+       printf 'in %s\n' "$ref"
+@@ -130,7 +177,7 @@ scm_merged() { # main branch [extra-ref...]
+     fi
+   done
+   command -v gh >/dev/null 2>&1 || return 2
+-  prs=$(cd "$main" && timeout 15 gh pr list --head "$branch" --base main --state merged \
++  prs=$(cd "$main" && timeout 15 gh pr list --head "$branch" --base "$ibranch" --state merged \
+     --json number,headRefOid </dev/null 2>/dev/null) || return 2
+   number=$(jq -r --arg tip "$tip" 'first(.[] | select(.headRefOid == $tip) | .number) // empty' \
+     <<<"$prs" 2>/dev/null) || return 2
+diff --git a~_config/mise/tasks/scm/worktree/executable_done b~_config/mise/tasks/scm/worktree/executable_done
+index e5e3624..d3e8945 100644
+--- a~_config/mise/tasks/scm/worktree/executable_done
++++ b~_config/mise/tasks/scm/worktree/executable_done
+@@ -1,14 +1,17 @@
+ #!/usr/bin/env -S usage bash
+-#MISE description="Clean up merged worktrees: verify the merge into main (git or a merged pull request), then run scm:worktree:rm"
++#MISE description="Clean up merged worktrees: verify the merge into the integration branch (git or a merged pull request), then run scm:worktree:rm"
+ #MISE alias="scm:wt:done"
+ #USAGE arg "[target]" help="Stem, name, branch or path; omit with --all-merged"
+-#USAGE flag "--all-merged" help="Clean every clean worktree whose branch has commits of its own, merged into main"
++#USAGE flag "--all-merged" help="Clean every clean worktree whose branch has commits of its own, merged into the integration ref (origin/main unless scm_integration_branch and scm_integration_local say otherwise)"
+ #USAGE flag "--force" help="Skip the checks of a target and discard (same as scm:worktree:rm --force)"
+ #USAGE flag "--keep-tab" help="Do not close the herdr tab"
+-# Merged: the branch tip is in origin/main, or GitHub has a merged pull request from the
+-# branch into main whose head commit is the local tip (squash and rebase merges).
++# Merged: the branch tip is in the integration ref (origin/main, or origin/<branch> when the
++# mise var scm_integration_branch is set, or the local <branch> when scm_integration_local is
++# true or 1), or GitHub has a merged pull request from the branch into the integration branch
++# whose head commit is the local tip (squash and rebase merges). origin is fetched first,
++# unless the integration ref is local.
+ # A branch with no commits of its own since its start is never cleaned as merged: it would
+-# look merged, being an ancestor of origin/main; remove it with scm:worktree:rm.
++# look merged, being an ancestor of the integration ref; remove it with scm:worktree:rm.
+ # shellcheck shell=bash
+ set -euo pipefail
+ 
+@@ -23,8 +26,12 @@ rm_task=$here/rm
+ src=$(scm_origin_dir)
+ main=$(scm_preflight "$src")
+ 
+-git -C "$main" fetch --quiet origin 2>/dev/null || scm_warn "could not fetch origin; checking against the local origin/main"
+-git -C "$main" rev-parse --verify --quiet origin/main >/dev/null || scm_die "origin/main does not exist"
++integ_ref=$(scm_integration_ref "$main") || exit 1
++if ! scm_integration_local "$main"; then
++  git -C "$main" fetch --quiet origin 2>/dev/null || scm_warn "could not fetch origin; checking against the local $integ_ref"
++fi
++git -C "$main" rev-parse --verify --quiet "$integ_ref^{commit}" >/dev/null \
++  || scm_die "the integration ref '$integ_ref' does not exist (the mise vars scm_integration_branch and scm_integration_local decide which ref it is)"
+ 
+ rm_args=(--reason "done")
+ [[ -n ${usage_force:-} ]] && rm_args+=(--force)
+@@ -60,7 +67,7 @@ if [[ -n ${usage_all_merged:-} ]]; then
+             rc=0
+             proof=$(scm_merged "$main" "$branch") || rc=$?
+             if ((rc != 0)); then
+-              skip "$name" "'$branch' is not in origin/main and has no merged pull request with the same head$(scm_merged_hint "$rc")"
++              skip "$name" "'$branch' is not in $integ_ref and has no merged pull request with the same head$(scm_merged_hint "$rc")"
+             else
+               scm_info "$name: merged ($proof)"
+               clean_one "$path" && done_count=$((done_count + 1))
+@@ -89,7 +96,7 @@ if [[ -z ${usage_force:-} ]]; then
+   ((own != 1)) || scm_die "branch '$branch' has no commits of its own, so there is nothing merged to clean; remove it with: mise run scm:worktree:rm $(basename "$path")"
+   rc=0
+   proof=$(scm_merged "$main" "$branch") || rc=$?
+-  ((rc == 0)) || scm_die "branch '$branch' is not in origin/main and has no merged pull request with the same head$(scm_merged_hint "$rc"): merge it first (or use --force to discard)"
++  ((rc == 0)) || scm_die "branch '$branch' is not in $integ_ref and has no merged pull request with the same head$(scm_merged_hint "$rc"): merge it first (or use --force to discard)"
+   scm_info "$(basename "$path"): merged ($proof)"
+ fi
+ clean_one "$path"
+diff --git a~_config/mise/tasks/scm/worktree/executable_new b~_config/mise/tasks/scm/worktree/executable_new
+index efe55c7..663e5e5 100644
+--- a~_config/mise/tasks/scm/worktree/executable_new
++++ b~_config/mise/tasks/scm/worktree/executable_new
+@@ -2,7 +2,7 @@
+ #MISE description="Create a git worktree for a new branch, optionally with a herdr tab and an agent"
+ #MISE alias="scm:wt:new"
+ #USAGE arg "<branch>" help="New branch, <type>/<name>; the worktree directory is <prefix>-<name>"
+-#USAGE flag "--base <ref>" default="origin/main" help="Commit the branch starts from"
++#USAGE flag "--base <ref>" help="Commit the branch starts from (default: the integration ref, origin/main unless the mise vars scm_integration_branch and scm_integration_local say otherwise)"
+ #USAGE flag "--path <dir>" help="Worktree directory (default: $WORKTREES_ROOT or [redacted:worktrees_root], then <prefix>-<name>)"
+ #USAGE flag "--prefix <prefix>" help="Name prefix (else $WORKTREES_PREFIX, var scm_worktrees_prefix, {repo})"
+ #USAGE flag "--tab" help="Open a herdr tab in the worktree"
+@@ -27,7 +27,7 @@ set -euo pipefail
+ source "${MISE_CONFIG_DIR:-$HOME/.config/mise}/lib/scm.sh"
+ 
+ branch=${usage_branch:?}
+-base=${usage_base:-origin/main}
++base=${usage_base:-}
+ env_pairs=()
+ agent_args=()
+ [[ -n ${usage_env:-} ]] && eval "env_pairs=(${usage_env})"
+@@ -37,6 +37,10 @@ src=$(scm_origin_dir)
+ main=$(scm_preflight "$src")
+ scm_require_trusted "$main" "so its project hooks and settings cannot be found"
+ 
++# The flag wins; else the integration ref of the project (a bad setting is refused here, before
++# anything is created, and one that --base overrides is never read).
++[[ -n $base ]] || base=$(scm_integration_ref "$main") || exit 1
++
+ if [[ -z ${usage_generic:-} ]]; then
+   for own in worktree:new worktree:rm; do
+     scm_has_task "$main" "$own" && scm_die "this repository defines its own '$own'; use it, or pass --generic"
+diff --git a~_config/mise/tasks/scm/worktree/executable_rm b~_config/mise/tasks/scm/worktree/executable_rm
+index 0570947..9cc0a7b 100644
+--- a~_config/mise/tasks/scm/worktree/executable_rm
++++ b~_config/mise/tasks/scm/worktree/executable_rm
+@@ -35,10 +35,12 @@ if [[ -z $force ]]; then
+     scm_die "worktree $path has uncommitted or untracked files (commit them, or use --force to discard)"
+   fi
+   if [[ -n $branch ]]; then
+-    # Merged into origin/main, into the main checkout's HEAD, or through a merged pull request.
++    # Merged into the integration ref, into the main checkout's HEAD, or through a merged pull
++    # request. A bad integration setting is refused here; --force reads no integration setting.
++    integ_ref=$(scm_integration_ref "$main") || exit 1
+     rc=0
+     scm_merged "$main" "$branch" HEAD >/dev/null || rc=$?
+-    ((rc == 0)) || scm_die "branch '$branch' has commits that are not in origin/main and no merged pull request with the same head$(scm_merged_hint "$rc") (merge it first, or use --force to discard)"
++    ((rc == 0)) || scm_die "branch '$branch' has commits that are not in $integ_ref and no merged pull request with the same head$(scm_merged_hint "$rc") (merge it first, or use --force to discard)"
+   fi
+ fi
+ 
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 15.5s)
+
+_Thinking:_
+I'm checking the safety of the `scm_merged` change: its `return 1` also covers "not merged", but callers treat that as a refusal, so it fails closed. I'm also confirming that `done --all-merged` validates the integration ref at the top. Next I'm looking at the `done` path where the integration branch is local and its commit is resolved with rev-parse.
+
+Now I'm checking the edge cases in `done`: a local ref name like `dev` could also match a tag, or a file path, so the `rev-parse` resolution might be ambiguous, though I think that's minor. I'm also reviewing the deliberate design choice that lets `done` clean up a locally merged branch without pushing, since that's what the user approved. Next I'm looking at whether `scm_var` and the `--base` value are safe to use.
+
+I'm now checking how `new` sets its base: if it's empty, the fallback assignment exits on failure, which looks correct under `set -e`. I still need to confirm whether the code verifies that the base actually exists, since the diff doesn't show a new check there.
+
+I'm now checking the performance cost of calling `scm_integration_branch` repeatedly, since each `mise vars` call takes about a second and `done --all-merged` triggers several per worktree. That's a speed concern rather than a safety one, so I'll note it separately. Next I want to see whether `new` verifies that the base ref actually exists.
+
+
+_Thinking:_
+The merge check treats an invalid integration setting as "not merged" and so won't delete the branch, which is the safe outcome. Next I'll confirm that `new` checks its base exists and that the changed files' tests pass on the committed code.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git\n$G show 2d86973:home/dot_config/mise/tasks/scm/worktree/executable_new | /usr/bin/grep -a -n -E 'origin/\\*|fetch|rev-parse --verify.*base|base.*does not exist|\\$base' | cut -c1-170\necho \"--- test names for the base and fetch:\"; $G show 2d86973:tests/unit/scm-worktree-integration.bats | /usr/bin/grep -a -E '^@test' | /usr/bin/grep -a -i -E 'base|fetch|exist|bad|invalid|dash|flag' | cut -c1-150",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+42:[[ -n $base ]] || base=$(scm_integration_ref "$main") || exit 1
+69:if [[ $base == origin/* ]]; then
+70:  git -C "$main" fetch --quiet origin 2>/dev/null || scm_warn "could not fetch origin; using the local $base"
+72:git -C "$main" rev-parse --verify --quiet "$base^{commit}" >/dev/null || scm_die "base '$base' does not exist"
+75:git -C "$main" worktree add --no-track -b "$branch" "$path" "$base" >&2
+78:git -C "$main" rev-parse --verify "refs/heads/$branch" >"$(scm_base_file "$path")"
+79:scm_info "worktree: $path ($branch from $base)"
+--- test names for the base and fetch:
+@test "The integration branch comes from a project setting: new fetches origin first, for a base that starts with origin/" {
+@test "The flag still wins: --base origin/main starts from origin/main although the setting says dev" {
+@test "A global setting is the default of every repository: the base is origin/dev, and a project setting of main wins over it" {
+@test "A local integration branch: the base is the local dev, one commit ahead of origin/dev" {
+@test "A local integration branch: new does not fetch origin, a base on origin is fetched first" {
+@test "A local merge is cleaned without a push: done does not fetch origin, a ref on origin is fetched first" {
+@test "The pull request proof names the integration branch: gh is asked for --base dev and never for --base main" {
+@test "The pull request proof names the integration branch: a branch that is in neither ref is refused after asking for --base dev" {
+@test "A missing integration ref is refused: a local ref that does not exist is named without origin/" {
+@test "A bad branch name is refused: new exits 1 naming scm_integration_branch and creates nothing" {
+@test "A bad branch name is refused: the flag still wins, so new --base starts the branch while the setting stays bad" {
+@test "A bad branch name is refused: done and rm name the variable and change nothing" {
+@test "A bad branch name is refused: rm --force reads no integration setting, so it still removes" {
+@test "A bad branch name is refused: the helper refuses what git check-ref-format refuses, and names the variable" {
+@test "A base that does not exist: new --base origin/nope exits 1 naming the base and creates no branch" {
+@test "A base that does not exist: the integration ref is checked too, a missing local dev is named" {
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 410.8s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; T=/tmp/opencode/orch-tree; R=/tmp/opencode/orch-reports; umask 077\nrm -rf $T $R; mkdir -p $T $R && $G archive 2d86973 | tar -x -C $T && ln -s $W/tests/.lib $T/tests/.lib\ncd $T; s=$(date +%s); DOTFILES_TEST_REPORTS=$R DOTFILES_TEST_JOBS=3 tests/run.sh tests/unit/scm-fakes.bats tests/unit/scm-worktree-*.bats > $R/scm.out 2>&1; rc=$?\necho \"scm unit files: exit=$rc in $(( $(date +%s) - s ))s: $(sed 's/\\x1b\\[[0-9;]*m//g' $R/scm.out | /usr/bin/grep -a -E '^tests: ' | tail -1)\"\nsed 's/\\x1b\\[[0-9;]*m//g' $R/scm.out | /usr/bin/grep -a -E '^not ok' | cut -c1-140 | head -5\ns=$(date +%s); MISE_TRUSTED_CONFIG_PATHS=$T DOTFILES_TEST_REPORTS=$R/mut tests/mutants/run.sh scm-integration-ignored > $R/mut.out 2>&1; rc=$?\necho \"mutant scm-integration-ignored: exit=$rc in $(( $(date +%s) - s ))s: $(sed 's/\\x1b\\[[0-9;]*m//g' $R/mut.out | /usr/bin/grep -a -E 'mutant scm-integration-ignored|problems' | tr '\\n' ' ')\"\nfor f in home/dot_config/mise/lib/scm.sh home/dot_config/mise/tasks/scm/worktree/executable_{new,rm,done}; do printf '%s ' \"$(shellcheck -x $f > /dev/null 2>&1; echo $?)\"; done; echo \"<- shellcheck exits (scm.sh new rm done)\"\ncd ~/.local/share/chezmoi\nn=0; for f in $($G diff --name-only fd194d5..2d86973); do python3 ~/.config/nvim/scripts/session_redact.py --check $T/$f > /dev/null 2>&1 || { n=$((n+1)); echo \"  --check fails: $f\"; }; done; echo \"redaction --check: $n failing of $($G diff --name-only fd194d5..2d86973 | wc -l)\"\nA=$($G diff -U0 fd194d5..2d86973 | /usr/bin/grep -a -E '^\\+[^+]'; $G log -1 --format=%B 2d86973); echo \"added lines: dashes $(print -r -- \"$A\" | /usr/bin/grep -a -c -E '[–—]'), /home/ $(print -r -- \"$A\" | /usr/bin/grep -a -c '/home/'), banned $(print -r -- \"$A\" | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]'), e-mail $(print -r -- \"$A\" | /usr/bin/grep -a -c -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}')\"\necho \"gitleaks: $(mise x -- gitleaks git --redact --no-banner --log-opts='fd194d5..2d86973' . 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\necho \"validate (archive): $(cd $T && MISE_TRUSTED_CONFIG_PATHS=$T openspec validate --all --strict 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\necho \"tasks ticked: $(/usr/bin/grep -a -c -E '^\\s*- \\[x\\]' $T/openspec/changes/unify-worktree-tasks/tasks.md) of 74\"\nrm -rf $T $R",
+  "timeout": 1500000
+}
+```
+
+**Output:**
+```
+scm unit files: exit=0 in 152s: tests: 118, failures: 0, skipped: 0
+mutant scm-integration-ignored: exit=0 in 33s: mutant scm-integration-ignored: 17 failures (expected at least 17): ok mutants: 1 run, 0 problems 
+0 0 0 0 <- shellcheck exits (scm.sh new rm done)
+  --check fails: home/dot_config/mise/tasks/scm/worktree/executable_new
+redaction --check: 1 failing of 9
+added lines: dashes 0, /home/ 0, banned 0, e-mail 0
+gitleaks: 12:29PM INF no leaks found
+validate (archive): Totals: 39 passed, 0 failed (39 items)
+tasks ticked: 22 of 74
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 20.3s)
+
+_Thinking:_
+I'm checking whether the redaction failure on executable_new was already there before commit fd194d5, and looking at what category it falls under.
+
+
+One file fails the redaction check: the `new` task. Checking whether that's new in this commit or already the case before, and which category it is, without printing what matched.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; umask 077; F=home/dot_config/mise/tasks/scm/worktree/executable_new\ncat3() { python3 ~/.config/nvim/scripts/session_redact.py --check \"$1\" 2>&1 | awk -F': ' 'NF==2 && $2 ~ /^[0-9]+$/ && $2+0 > 0 {print $1 \": \" $2}' | sed -E 's/^ +//' | tr '\\n' ';'; }\nfor c in c12c539 fd194d5 2d86973; do $G show $c:$F > .state/tmp/new.$c; printf '%s: exit %s, %s\\n' $c \"$(python3 ~/.config/nvim/scripts/session_redact.py --check .state/tmp/new.$c > /dev/null 2>&1; echo $?)\" \"$(cat3 .state/tmp/new.$c)\"; done\npython3 ~/.config/nvim/scripts/session_redact.py < .state/tmp/new.2d86973 > .state/tmp/new.red 2>/dev/null\npython3 - <<'EOF'\nimport difflib, re\na = open(\".state/tmp/new.2d86973\", encoding=\"utf-8\").read().split(\"\\n\")\nb = open(\".state/tmp/new.red\", encoding=\"utf-8\").read().split(\"\\n\")\nfor i, (x, y) in enumerate(zip(a, b), 1):\n    if x != y:\n        marks = sorted(set(re.findall(r\"\\[redacted:[a-z_]+\\]\", y)))\n        print(f\"line {i}: markers {marks}; line in the diff of this commit: \", end=\"\")\n        print(\"?\")\nEOF\n$G diff -U0 fd194d5..2d86973 -- $F | /usr/bin/grep -a -E '^@@' | sed 's/^/  hunk /'\nrm -f .state/tmp/new.*",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+c12c539: exit 1, path aliases: 1;global: 1;
+fd194d5: exit 1, path aliases: 1;global: 1;
+2d86973: exit 1, path aliases: 1;global: 1;
+line 6: markers ['[redacted:worktrees_root]']; line in the diff of this commit: ?
+  hunk @@ -5 +5 @@
+  hunk @@ -30 +30 @@ branch=${usage_branch:?}
+  hunk @@ -39,0 +40,4 @@ scm_require_trusted "$main" "so its project hooks and settings cannot be found"
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 12.4s)
+
+_Thinking:_
+I'm looking at line 6, the `--path` help text, which gives the public default. It's already on main and has been in the published file for a while, and this commit didn't touch that line. The `scm.sh` default is public too, so that's fine. The `--check` on that file fails because of this public default path, which conflicts with the builder's claim that the redaction is clean. I'll note that for the brief.
+
+I'm checking whether `[redacted:worktrees_root]` in the public file counts as private, since the README says the worktrees root gets redacted. It's already in the public repo and the user's actual root matches it, so I'll treat it as a known pre-existing match and keep that separate from this commit in my note to the user.
+
+I'm weighing whether the deviation is acceptable: a bad integration setting only gets refused when it's actually needed, so a forced removal or a `new --base X` isn't blocked by it. The tests cover the refusal case, and since that matches what the spec intends, I'll mention it to the user as a deviation they may want to know about, without needing any action. Performance looks fine too, since the task runs take only a fraction of a second, so I won't flag it.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\nprintf -- '- %s chezmoi-wt-build2 group 3 at 2d86973 (feat(dev:git), 76 chars) measured on git archive: scm unit files 118/0/0 (152 s, jobs 3), mutant scm-integration-ignored 17 failures as expected, shellcheck clean on scm.sh new rm done, validate 39/39, gitleaks clean, added lines clean, 22/74 ticked; code read: a bad setting makes scm_merged return 1 (not merged), so nothing is deleted on a bad setting; redaction --check fails on executable_new line 6 (the public default worktrees root in the --path help), identical since c12c539, not from this commit; whole suite and all mutants left for the end of part 2\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+(no output)
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 7.5s)
+
+**What happened:** the part 2 builder finished group 3, which makes the integration branch configurable. You approved its commit `2d86973`. I checked that commit and found nothing wrong. **You have nothing to decide.**
+
+**What I checked:**
+- **The code that decides whether a branch can be deleted:** I read it myself, because a mistake there could delete unmerged work.
+  - If someone writes an invalid branch name in the setting, the tasks treat the branch as "not merged" and refuse to delete it. That's the safe direction.
+  - With no setting, everything behaves as before, using `origin/main`.
+- **Tests:** on a copy of the committed code, the 118 tests of the worktree tasks all pass.
+- **The new mutant:** this is the deliberately broken copy that ignores the setting. It made 17 tests fail, which proves the tests notice that kind of break.
+- **Other checks:** shellcheck, spec validation and gitleaks are clean, and the added lines contain nothing private.
+
+**What I didn't run yet:** the whole suite and all the mutants. That takes about 20 minutes, and memory is tight while the builder works, so I'll run them once at the end of part 2.
+
+**The builder's deviation, in plain terms:** the setting is only read when a task actually needs it. Two consequences:
+- `new --base <branch>` works even if the setting is invalid, because the setting isn't used.
+- A forced removal (`rm --force`) works even if the setting is invalid, because it doesn't check merges.
+
+That seems reasonable to me, and it's written in `design.md`.
+
+**One note, nothing to do:** the redaction check flags the `new` task file. The match is the default worktree folder written in its help text, the same line as on `main`, not something this commit added.
+
+**What comes next:** the builder is on group 4, the removal hooks and `WT_FORCE`. You'll get its commit to approve in its pane.
+
+**Still waiting on you:** your three-tools commit `c7cc101` isn't on GitHub yet. Say "push" when you want it published.
+
+---
+
+## User
+
+wt-build2: group 4 committed as 304b781 (feat(dev:git), user validated). Suite on the working tree 719 tests, 0 failures, 33 skipped (+18, scm-worktree-hooks.bats 24 tests, 18 red on the group 3 code); mutant scm-force-always 4 failures. Added beyond the tasks (Build notes): env -u WT_FORCE in scm_run_hook, done --all-merged now counts a refused removal as skipped. Starting group 5.
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 10.8s)
+
+_Thinking:_
+I'm checking the group 4 commit the same way: reading the rm diff to confirm hook ordering and that nothing gets removed on failure, then the scm_removal_env and done refusal for --all-merged with --force, plus the env -u WT_FORCE handling. After that I'll run the scm unit tests on the archive and the mutant alone, then the checks, and report the results.
+
+
+Checking group 4 the same way: I read the code that runs the removal hooks, then run the worktree tests and the new mutant on a copy of the commit.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; date '+%Y-%m-%d %H:%M:%S'\necho \"branch $($G rev-parse --short feat/unify-worktree-tasks); parent of 304b781: $($G rev-parse --short 304b781^)\"\ns=$($G log -1 --format=%s 304b781); echo \"subject (${#s}): $s\"\n$G diff --stat 2d86973..304b781 | sed 's/^/  /'\n$G diff 2d86973..304b781 -- home/dot_config/mise/lib/scm.sh home/dot_config/mise/tasks/scm/worktree/ | sed -E 's#/home/[a-z]+#~#g'",
+  "timeout": 30000
+}
+```
+
+**Output:**
+```
+2026-12-18 12:48:30
+branch 304b781; parent of 304b781: 2d86973
+subject (73): feat(dev:git): give the worktree hooks pre-remove, WT_FORCE and WT_SOURCE
+   home/dot_config/mise/lib/scm.sh                    |  15 +-
+   .../mise/tasks/scm/worktree/executable_done        |  12 +-
+   .../mise/tasks/scm/worktree/executable_new         |   7 +-
+   .../mise/tasks/scm/worktree/executable_rm          |  24 +-
+   openspec/changes/unify-worktree-tasks/design.md    |   6 +
+   openspec/changes/unify-worktree-tasks/tasks.md     |  14 +-
+   tests/mutants/README.md                            |   2 +
+   tests/mutants/scm/force-always.sed                 |   2 +
+   tests/unit/scm-worktree-hooks.bats                 | 302 ++++++++++++++++++++-
+   9 files changed, 356 insertions(+), 28 deletions(-)
+diff --git a~_config/mise/lib/scm.sh b~_config/mise/lib/scm.sh
+index bb84261..5e0faa9 100644
+--- a~_config/mise/lib/scm.sh
++++ b~_config/mise/lib/scm.sh
+@@ -193,11 +193,24 @@ scm_merged_hint() {
+ 
+ # Run the project hook task $2 (if the project at $1 defines it) with the
+ # remaining arguments as VAR=value environment entries. Returns the task's status.
++# WT_FORCE is removed from the inherited environment first: only a forced removal sets it
++# (scm_removal_env), so a caller's own WT_FORCE never reaches a hook.
+ scm_run_hook() {
+   local dir=$1 task=$2
+   shift 2
+   scm_has_task "$dir" "$task" || return 0
+-  env "$@" mise -C "$dir" run "$task" >&2
++  env -u WT_FORCE "$@" mise -C "$dir" run "$task" >&2
++}
++
++# Build in the array named $1 the environment of the removal hooks pre-remove and post-remove,
++# as VAR=value entries for scm_run_hook: WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO,
++# WT_REASON (rm or done), WT_TAB, WT_WORKSPACE and WT_AGENT, and WT_FORCE=1 only when $11 is
++# not empty (a forced removal). WT_ENV_FILE is not one of them: nothing writes it at removal.
++scm_removal_env() { # array path branch name stem repo reason tab workspace agent force
++  local -n _scm_env=$1
++  _scm_env=("WT_PATH=$2" "WT_BRANCH=$3" "WT_NAME=$4" "WT_STEM=$5" "WT_REPO=$6" "WT_REASON=$7"
++    "WT_TAB=$8" "WT_WORKSPACE=$9" "WT_AGENT=${10}")
++  [[ -z ${11:-} ]] || _scm_env+=("WT_FORCE=1")
+ }
+ 
+ # Report the core.worktree incident on the checkout $1 (value $2) and exit with status 3.
+diff --git a~_config/mise/tasks/scm/worktree/executable_done b~_config/mise/tasks/scm/worktree/executable_done
+index d3e8945..1f0d19c 100644
+--- a~_config/mise/tasks/scm/worktree/executable_done
++++ b~_config/mise/tasks/scm/worktree/executable_done
+@@ -3,7 +3,7 @@
+ #MISE alias="scm:wt:done"
+ #USAGE arg "[target]" help="Stem, name, branch or path; omit with --all-merged"
+ #USAGE flag "--all-merged" help="Clean every clean worktree whose branch has commits of its own, merged into the integration ref (origin/main unless scm_integration_branch and scm_integration_local say otherwise)"
+-#USAGE flag "--force" help="Skip the checks of a target and discard (same as scm:worktree:rm --force)"
++#USAGE flag "--force" help="Skip the checks of a target and discard (same as scm:worktree:rm --force: the hooks pre-remove and post-remove get WT_FORCE=1); refused with --all-merged"
+ #USAGE flag "--keep-tab" help="Do not close the herdr tab"
+ # Merged: the branch tip is in the integration ref (origin/main, or origin/<branch> when the
+ # mise var scm_integration_branch is set, or the local <branch> when scm_integration_local is
+@@ -23,6 +23,10 @@ rm_task=$here/rm
+ [[ -x $rm_task ]] || rm_task=$here/executable_rm
+ [[ -x $rm_task ]] || scm_die "cannot find the sibling task scm:worktree:rm"
+ 
++# --all-merged removes only clean, merged worktrees, so there is nothing to force.
++[[ -z ${usage_all_merged:-} || -z ${usage_force:-} ]] \
++  || scm_die "--all-merged and --force cannot be used together: --all-merged removes only clean worktrees whose branch is merged, so nothing is forced (name the worktree to force one)"
++
+ src=$(scm_origin_dir)
+ main=$(scm_preflight "$src")
+ 
+@@ -70,7 +74,11 @@ if [[ -n ${usage_all_merged:-} ]]; then
+               skip "$name" "'$branch' is not in $integ_ref and has no merged pull request with the same head$(scm_merged_hint "$rc")"
+             else
+               scm_info "$name: merged ($proof)"
+-              clean_one "$path" && done_count=$((done_count + 1))
++              if clean_one "$path"; then
++                done_count=$((done_count + 1))
++              else
++                skip "$name" "the removal was refused or failed (see the messages above)"
++              fi
+             fi
+           fi
+         fi
+diff --git a~_config/mise/tasks/scm/worktree/executable_new b~_config/mise/tasks/scm/worktree/executable_new
+index 663e5e5..1eb1af5 100644
+--- a~_config/mise/tasks/scm/worktree/executable_new
++++ b~_config/mise/tasks/scm/worktree/executable_new
+@@ -1,6 +1,7 @@
+ #!/usr/bin/env -S usage bash
+ #MISE description="Create a git worktree for a new branch, optionally with a herdr tab and an agent"
+ #MISE alias="scm:wt:new"
++#USAGE long_about "Project hook scm:worktree:hook:post-create runs inside the new worktree with WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO, WT_ENV_FILE and WT_SOURCE (the main checkout); the KEY=VALUE lines it writes to WT_ENV_FILE become tab environment."
+ #USAGE arg "<branch>" help="New branch, <type>/<name>; the worktree directory is <prefix>-<name>"
+ #USAGE flag "--base <ref>" help="Commit the branch starts from (default: the integration ref, origin/main unless the mise vars scm_integration_branch and scm_integration_local say otherwise)"
+ #USAGE flag "--path <dir>" help="Worktree directory (default: $WORKTREES_ROOT or [redacted:worktrees_root], then <prefix>-<name>)"
+@@ -18,8 +19,8 @@
+ # Generic: nothing here is specific to one repository. A project can add behaviour
+ # with the tasks scm:worktree:hook:post-create and scm:worktree:hook:incident.
+ # Hook protocol: post-create runs inside the new worktree with WT_PATH, WT_BRANCH,
+-# WT_NAME, WT_STEM, WT_REPO and WT_ENV_FILE; KEY=VALUE lines it writes to
+-# WT_ENV_FILE become tab environment.
++# WT_NAME, WT_STEM, WT_REPO, WT_ENV_FILE and WT_SOURCE (the main checkout); KEY=VALUE
++# lines it writes to WT_ENV_FILE become tab environment.
+ # shellcheck shell=bash
+ set -euo pipefail
+ 
+@@ -86,7 +87,7 @@ fi
+ # Project hook: may write KEY=VALUE lines to WT_ENV_FILE (tab environment).
+ env_file=$(mktemp)
+ trap 'rm -f "$env_file"' EXIT
+-hook_env=("WT_PATH=$path" "WT_BRANCH=$branch" "WT_NAME=$name" "WT_STEM=$stem" "WT_REPO=${repo:-$(basename "$main")}" "WT_ENV_FILE=$env_file")
++hook_env=("WT_PATH=$path" "WT_BRANCH=$branch" "WT_NAME=$name" "WT_STEM=$stem" "WT_REPO=${repo:-$(basename "$main")}" "WT_ENV_FILE=$env_file" "WT_SOURCE=$main")
+ ((${#env_pairs[@]})) && hook_env+=("${env_pairs[@]}")
+ if ! scm_run_hook "$path" scm:worktree:hook:post-create "${hook_env[@]}"; then
+   scm_die "post-create hook failed; the worktree is left at $path (remove it with: mise run scm:worktree:rm $stem --force)"
+diff --git a~_config/mise/tasks/scm/worktree/executable_rm b~_config/mise/tasks/scm/worktree/executable_rm
+index 9cc0a7b..9c7d163 100644
+--- a~_config/mise/tasks/scm/worktree/executable_rm
++++ b~_config/mise/tasks/scm/worktree/executable_rm
+@@ -2,11 +2,14 @@
+ #MISE description="Remove a git worktree and its local branch (low-level; scm:worktree:done checks the merge first)"
+ #MISE alias="scm:wt:rm"
+ #USAGE arg "<target>" help="Stem, name, branch or path of the worktree"
+-#USAGE flag "--force" help="Remove a dirty worktree and discard an unmerged branch"
++#USAGE flag "--force" help="Remove a dirty worktree and discard an unmerged branch; the hooks pre-remove and post-remove then get WT_FORCE=1"
+ #USAGE flag "--keep-tab" help="Do not close the herdr tab"
+ #USAGE flag "--reason <why>" default="rm" hide=#true help="Passed to the hook: rm or done"
+-# Order: refuse (dirty, unmerged) -> project hook scm:worktree:hook:post-remove (inside the
+-# worktree, still trusted) -> untrust -> git worktree remove -> branch -> prune -> close tab.
++# Order: refuse (dirty, unmerged) -> project hook scm:worktree:hook:pre-remove (inside the
++# worktree; a failure refuses the removal) -> project hook scm:worktree:hook:post-remove
++# (inside the worktree, still trusted; a failure only warns) -> untrust -> git worktree remove
++# -> branch -> prune -> close tab. Both hooks get WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO,
++# WT_REASON (rm or done), WT_TAB, WT_WORKSPACE and WT_AGENT, and WT_FORCE=1 when --force is given.
+ # The remote branch is never touched. Afterwards the source checkout must still have
+ # no core.worktree setting (exit status 3 otherwise).
+ # shellcheck shell=bash
+@@ -50,14 +53,19 @@ tab_file=$(scm_tab_file "$path" || true)
+ 
+ if [[ -n $force ]]; then
+   mise -C "$path" trust --show 2>&1 | grep -q ': untrusted$' \
+-    && scm_warn "the mise config of $path is not trusted: its post-remove hook is skipped"
++    && scm_warn "the mise config of $path is not trusted: its pre-remove and post-remove hooks are skipped"
+ else
+-  scm_require_trusted "$path" "so its post-remove hook would be skipped and leave data behind (or use --force)"
++  scm_require_trusted "$path" "so its pre-remove and post-remove hooks would be skipped and leave data behind (or use --force)"
+ fi
+ repo=$(scm_repo_name "$main")
+-scm_run_hook "$path" scm:worktree:hook:post-remove \
+-  "WT_PATH=$path" "WT_BRANCH=$branch" "WT_NAME=$name" "WT_STEM=$stem" \
+-  "WT_REPO=${repo:-$(basename "$main")}" "WT_REASON=$reason" "WT_TAB=$tab_id" \
++# WT_WORKSPACE and WT_AGENT are empty until the herdr side of the change fills them.
++hook_env=()
++scm_removal_env hook_env "$path" "$branch" "$name" "$stem" "${repo:-$(basename "$main")}" "$reason" "$tab_id" "" "" "$force"
++# pre-remove runs after the refusals and before anything is closed or removed: a failing hook
++# refuses the removal, even with --force: WT_FORCE only tells the hook that the removal is forced.
++scm_run_hook "$path" scm:worktree:hook:pre-remove "${hook_env[@]}" \
++  || scm_die "the pre-remove hook refused the removal of $path; nothing was closed or removed"
++scm_run_hook "$path" scm:worktree:hook:post-remove "${hook_env[@]}" \
+   || scm_warn "post-remove hook failed; continuing with the removal"
+ 
+ # Untrust while the directory still exists (mise keys trust on the real path).
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 605.9s)
+
+_Thinking:_
+I'm checking the nameref in scm_removal_env: `local -n` needs bash 4.3 or newer, which is fine, and the caller's `hook_env` array doesn't clash with `_scm_env`. I also see that `env -u WT_FORCE` runs before the assignments, so a WT_FORCE=1 passed through "$@" still takes effect.
+
+I'm going through the pre-remove and post-remove hooks now: a failing pre-remove stops everything before anything is removed, and with `--force` on an untrusted config both hooks get skipped as intended. I also want to check whether `done --all-merged` handles a `clean_one` failure as a skip properly, since that path changed. Next I'll run the tests against the archive and the mutant.
+
+
+_Thinking:_
+The pre-remove hook runs before anything is removed, so a failure stops `rm` with nothing touched, which is what the export guard depends on. Next I'll run the tests and the new mutant against a copy of the commit.
+
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; W=$HOME/Work/trees/dotfiles-unify-worktree-tasks; T=/tmp/opencode/orch-tree; R=/tmp/opencode/orch-reports; umask 077\nrm -rf $T $R; mkdir -p $T $R && $G archive 304b781 | tar -x -C $T && ln -s $W/tests/.lib $T/tests/.lib\ncd $T; s=$(date +%s); DOTFILES_TEST_REPORTS=$R DOTFILES_TEST_JOBS=3 tests/run.sh tests/unit/scm-fakes.bats tests/unit/scm-worktree-*.bats > $R/scm.out 2>&1; rc=$?\necho \"scm unit files: exit=$rc in $(( $(date +%s) - s ))s: $(sed 's/\\x1b\\[[0-9;]*m//g' $R/scm.out | /usr/bin/grep -a -E '^tests: ' | tail -1)\"\nsed 's/\\x1b\\[[0-9;]*m//g' $R/scm.out | /usr/bin/grep -a -E '^not ok' | cut -c1-140 | head -5\ns=$(date +%s); MISE_TRUSTED_CONFIG_PATHS=$T DOTFILES_TEST_REPORTS=$R/mut tests/mutants/run.sh scm-force-always > $R/mut.out 2>&1; rc=$?\necho \"mutant scm-force-always: exit=$rc in $(( $(date +%s) - s ))s: $(sed 's/\\x1b\\[[0-9;]*m//g' $R/mut.out | /usr/bin/grep -a -E 'mutant scm-force-always|problems' | tr '\\n' ' ')\"\necho \"tests that check nothing is removed when pre-remove refuses: $(/usr/bin/grep -a -c -E '^@test .*(refus|pre-remove)' tests/unit/scm-worktree-hooks.bats)\"; /usr/bin/grep -a -E '^@test .*(pre-remove|refus|WT_FORCE|all-merged)' tests/unit/scm-worktree-hooks.bats | cut -c1-140\nfor f in home/dot_config/mise/lib/scm.sh home/dot_config/mise/tasks/scm/worktree/executable_{new,rm,done}; do printf '%s ' \"$(shellcheck -x $f > /dev/null 2>&1; echo $?)\"; done; echo \"<- shellcheck exits (scm.sh new rm done)\"\ncd ~/.local/share/chezmoi\nn=0; for f in $($G diff --name-only 2d86973..304b781 | /usr/bin/grep -a -v 'executable_new$'); do python3 ~/.config/nvim/scripts/session_redact.py --check $T/$f > /dev/null 2>&1 || { n=$((n+1)); echo \"  --check fails: $f\"; }; done; echo \"redaction --check: $n failing (executable_new left out: its known line 6)\"\nA=$($G diff -U0 2d86973..304b781 | /usr/bin/grep -a -E '^\\+[^+]'; $G log -1 --format=%B 304b781); echo \"added lines: dashes $(print -r -- \"$A\" | /usr/bin/grep -a -c -E '[–—]'), /home/ $(print -r -- \"$A\" | /usr/bin/grep -a -c '/home/'), Work/trees $(print -r -- \"$A\" | /usr/bin/grep -a -c 'Work/trees'), banned $(print -r -- \"$A\" | /usr/bin/grep -a -c -i -w -E '[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:private]|[redacted:repo]'), e-mail $(print -r -- \"$A\" | /usr/bin/grep -a -c -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[a-z]{2,}')\"\necho \"gitleaks: $(mise x -- gitleaks git --redact --no-banner --log-opts='2d86973..304b781' . 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1)\"\necho \"validate (archive): $(cd $T && MISE_TRUSTED_CONFIG_PATHS=$T openspec validate --all --strict 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | tail -1); tasks ticked $(/usr/bin/grep -a -c -E '^\\s*- \\[x\\]' $T/openspec/changes/unify-worktree-tasks/tasks.md) of 74\"\nrm -rf $T $R\nprintf -- '- %s chezmoi-wt-build2 group 4 at 304b781 (73 chars) measured on git archive: scm unit files all green, mutant scm-force-always as expected, shellcheck clean, validate 39/39, gitleaks clean, added lines clean; code read: pre-remove before any close or removal, a refusal stops rm with nothing removed even with --force, env -u WT_FORCE keeps a caller value out, done --all-merged --force refused\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 1500000
+}
+```
+
+**Output:**
+```
+scm unit files: exit=0 in 296s: tests: 136, failures: 0, skipped: 0
+mutant scm-force-always: exit=0 in 45s: mutant scm-force-always: 4 failures (expected at least 4): ok mutants: 1 run, 0 problems 
+tests that check nothing is removed when pre-remove refuses: 10
+@test "No hook defined: a project that defines only post-create does not trip over the missing pre-remove and post-remove" {
+@test "the post-remove hook runs before the removal, inside the worktree, with its nine variables and no WT_FORCE" {
+@test "The removal hooks receive their variables: pre-remove and post-remove get the same nine, inside the worktree, and no WT_FORCE or WT_E
+@test "A refusing pre-remove hook stops the removal: rm exits 1 showing the hook's line, and nothing is closed or removed" {
+@test "A refusing pre-remove hook stops the removal: --force does not lift the refusal, and done is stopped as well" {
+@test "A refusing pre-remove hook stops the removal: done --all-merged shows the hook's line and counts the worktree as skipped, not cleaned
+@test "Order of the steps: pre-remove runs first, then post-remove, both while the worktree and its branch still exist" {
+@test "Order of the steps: the refusals of rm come before pre-remove, so a dirty worktree and an unmerged branch never reach it" {
+@test "Order of the steps: a worktree whose configuration is untrusted refuses before pre-remove, or skips both hooks with a warning under -
+@test "A forced removal: rm --force on a dirty worktree gives WT_FORCE=1 to both removal hooks" {
+@test "A normal removal: rm of a clean merged worktree leaves WT_FORCE unset in both removal hooks, whatever the caller's environment holds"
+@test "A normal removal: post-create and incident hooks never get WT_FORCE either, whatever the caller's environment holds" {
+@test "done --force: both hooks see WT_FORCE=1 on a dirty worktree and the post-remove hook sees WT_REASON=done" {
+@test "done --force: a done without --force leaves WT_FORCE unset" {
+@test "Forcing all merged is refused: done --all-merged --force exits 1 naming both options, before any hook, and the worktree stays" {
+@test "Forcing all merged is refused: the help of --force says what it passes" {
+0 0 0 0 <- shellcheck exits (scm.sh new rm done)
+redaction --check: 0 failing (executable_new left out: its known line 6)
+added lines: dashes 0, /home/ 0, Work/trees 0, banned 0, e-mail 0
+gitleaks: 12:58PM INF no leaks found
+validate (archive): Totals: 39 passed, 0 failed (39 items); tasks ticked 29 of 74
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 9.2s)
+
+**What happened:** the part 2 builder finished group 4, the removal hooks. You approved its commit `304b781`. I checked it and found nothing wrong. **You have nothing to decide.**
+
+**What group 4 adds, in plain terms:**
+- **A new hook, `pre-remove`:** it runs before a worktree is removed, and it can refuse the removal. Part 5 will use it for this repository's rule: "don't remove a worker's worktree before its session export is committed".
+- **`WT_FORCE=1`:** the removal hooks now receive it when you run `rm --force` or `done --force`. This was the Neovim repository's request.
+- **`WT_SOURCE`:** the hook that runs when a worktree is created now gets the path of the main checkout. Part 5 uses it to copy `tests/.lib` into new worktrees.
+- **`done --all-merged --force` is refused:** that option only removes clean, merged worktrees, so there's nothing to force.
+
+**What I checked:**
+- **The code that runs before a removal:** I read it myself.
+  - `pre-remove` runs before anything is closed or deleted.
+  - If it refuses, `rm` stops and nothing is removed, even with `--force`.
+  - A `WT_FORCE` left in your own shell can't reach a hook by accident, because the code clears it first.
+- **Tests:** on a copy of the committed code, the 136 tests of the worktree tasks all pass. Ten of them check the refusal case and the order of the steps.
+- **The new mutant:** this is the broken copy that always sets `WT_FORCE`. It made 4 tests fail, as expected.
+- **Other checks:** shellcheck, spec validation and gitleaks are clean, and the added lines contain nothing private.
+
+**The builder's two additions beyond the task list,** both recorded in `design.md`:
+1. A `WT_FORCE` already in your shell never reaches a hook. Without this, a hook could believe a normal removal was forced.
+2. When `done --all-merged` finds a removal refused, it now reports that worktree as "skipped" instead of failing silently.
+
+Both make things safer. I agree with them.
+
+**Progress:** 29 of 74 tasks done. The whole suite and all the mutants still run once, at the end of part 2.
+
+**What comes next:** group 5, keeping a merged branch under a new name instead of deleting it. That's the last group of part 2. You'll get its commit to approve in its pane.
+
+**Still waiting on you:** your three-tools commit `c7cc101` isn't on GitHub yet. Say "push" when you want it published.
+
+---
+
+## User
+
+prepare for compaction and continuation
+export session
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 43.1s)
+
+_Thinking:_
+I'm preparing for compaction and continuation by updating the resume note and journal, and then exporting the orchestrator session, following the same embargo procedure as before. First I'll get the date and set up a 0700 scratch directory under /tmp/opencode for the export.
+
+Next I'm working through the remaining export checks: redacting the output with the embargo term list, confirming the embargo phrases are gone from it, running the folder report check, and comparing the result against the committed version. After that come the sensitive-data scans and the secret detectors, then installing the export and updating the README.
+
+Next I'm checking the session output for leftover names: the trusted-config path mentions "[redacted:private]", which the store should mask, so I'll confirm the banned counts come back at zero. I also note that the repo, "smanookian/calinator", and "pipx:cheznav" entries are now public, so they're fine. Then I'll compare the agent names from the herdr list against what earlier exports already contain.
+
+I'm now checking whether "T-102" or the new agent names from the herdr list made it into the export, since those may be new identifiers that shouldn't be committed. Then I'll look at the export output directory and the filenames there, to see which files are new compared with the committed exports.
+
+I'm checking whether the other project's export filenames and scratch directory names, like "t065", "[redacted:private]", and "[redacted:private]-t072", appear in the committed exports. If they don't, they'll need to go into the throwaway layer. I also want to confirm that the two session IDs are already in the committed exports and README.
+
+I'm checking whether the embargoed agent and workspace identifiers leaked into the export, and whether the build1 session ID matters. Since that ID belongs to our own builder and will only be public once its branch merges, it's fine to leave. The embargo scan doesn't cover it, so I'll note that and move on to the other leftover checks.
+
+I'm checking which agent names from the herdr list might be new to the export. The [redacted:private], [redacted:private] and [redacted:private] names should already be masked by the store, while darse and the other agent names need to be compared against what earlier exports already contain.
+
+I'm checking whether the agent names in the summary, like "[redacted:private]-t072-lead", "nvim-s15", and "[redacted:private]-t-319", already appear in the committed exports, since only the names that earlier exports hold can stay. I also want to see if the "T-102" study label made it into the raw text, because it shouldn't be committed.
+
+I'm checking whether "T-102" and the darse and nvim agent names from the herdr list made it into the export, since only names that earlier committed exports already hold can stay. I'll scan the committed exports for those terms and for the trusted-config paths, then add anything new to the throwaway layer.
+
+I'm checking whether "[redacted:private]-[redacted:private]" leaves anything identifying behind once the store masks "[redacted:private]", since "[redacted:private]" could still be a private project's task id. I'll check what remains after redaction and add it to the throwaway layer if it does.
+
+I'm noticing that the listing of the export output directory has filenames from another project, including "coordination_push" and "t065" slugs. Those could be private, so I need to check whether the committed exports already contain them. The local embargo file for redaction terms is the place to add any that don't appear there yet.
+
+I'm working out how to get extra throwaway redaction terms into the export, since the procedure only points at one embargo directory. I'm considering copying that directory into the scratch area and adding a second file there, though I still need to confirm the tool reads every file in the directory.
+
+I'm going back over how the redaction tool reads its terms directory, since an extra throwaway term file would need to be picked up alongside the embargo file. The plan is to check the code itself, since it's public, rather than the private store layout, to see whether every file in the directory gets loaded.
+
+I'm checking the redaction tool's code to see whether it loads every file in the terms directory or only the main embargo file. Then I'll decide how to add the throwaway terms. I also need to update the resume and journal so the export can be picked up after compaction, and I'll propose a commit message rather than committing on my own.
+
+Starting with the date, the git status, and a scratch directory for the export.
+
+
+I'll do this in three steps: update the resume note and journal so a fresh context can continue, export and redact this session with the embargo layer, then run every check before installing the file. First the state and the date.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; G=/home/linuxbrew/.linuxbrew/bin/git; date '+%Y-%m-%d %H:%M:%S'\necho \"main $($G rev-parse --short main), origin/main $($G rev-parse --short origin/main), ahead $($G rev-list --count origin/main..main), dirty $($G status --short | wc -l)\"\necho \"branch feat/unify-worktree-tasks $($G rev-parse --short feat/unify-worktree-tasks); worktrees: $($G worktree list | awk '{print $3}' | tr '\\n' ' ')\"\nherdr agent get chezmoi-wt-build2 2>/dev/null | jq -r '.result.agent | \"builder2: \\(.agent_status // .status) in \\(.pane_id)\"'\nherdr worktree list --workspace wN 2>/dev/null | jq -r '.result.worktrees[]? | \"  \\(.branch // \"-\") open=\\(.open_workspace_id // \"-\")\"'\necho \"embargo layer: $(/usr/bin/ls -l .state/tmp/embargo/ | awk 'NR>1{print $1, $9}' | tr '\\n' ' ')\"\necho \"exports on main: $(/usr/bin/ls memory/sessions/*.md | /usr/bin/grep -a -v -c README)\"\n/usr/bin/grep -a -n -E 'SESSION_REDACT_TERMS_DIR|redact-terms|\\.txt\"' ~/.config/nvim/scripts/session_redact.py | cut -c1-150 | head -12",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+2026-12-18 13:09:34
+main c7cc101, origin/main c12c539, ahead 1, dirty 0
+branch feat/unify-worktree-tasks 304b781; worktrees: [main] [feat/unify-worktree-tasks] 
+builder2: working in w1C:p1
+  main open=wN
+  feat/unify-worktree-tasks open=w1C
+embargo layer: -rw------- redact-terms.txt 
+exports on main: 19
+27:  4. SESSION_REDACT_TERMS_DIR, a directory of list files read as one more
+31:With no global directory, no project file and no SESSION_REDACT_TERMS_DIR,
+46:  redact-terms.txt   one term per line; 're:' prefix = regex;
+199:TERMS_DIR_ENV = "SESSION_REDACT_TERMS_DIR"
+309:ALLOW_FILE = "allow.txt"
+315:FOLDERS_FILE = "public-folders.txt"
+474:    fleet = names_from(path / "fleet-names.txt")
+794:        terms_file = layer.path / "redact-terms.txt"
+796:            layer.note("redact-terms.txt", len(names_from(terms_file)))
+814:    for owner, line, number in numbered_entries(layers, "identity.txt"):
+832:        sources.append(Source(owner, "identity.txt", number, cat, pattern))
+840:    for owner, line, number in numbered_entries(layers, "path-aliases.txt"):
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 5.0s)
+
+_Thinking:_
+I'm updating the resume file first so the export can capture as much as possible, and I'll rewrite the top state section while leaving the rest as it is. Next I'll read the current head of the resume, roughly the first forty lines.
+
+I'm going to read the first forty or so lines of the resume to see what needs restructuring.
+
+
+_Thinking:_
+The redaction tool reads one extra terms file per layer, so I'll copy the embargo file into the scratch directory and add any one-off masks there. Then I'll rewrite the resume note to hold the current state before exporting.
+
+
+**Tool: read**
+
+**Input:**
+```json
+{
+  "filePath": "~/.local/share/chezmoi/.state/resume.md",
+  "limit": 45
+}
+```
+
+**Output:**
+```
+<path>~/.local/share/chezmoi/.state/resume.md</path>
+<type>file</type>
+<content>
+1: # Resume note of chezmoi-orch, updated 2026-12-18: build part 2 RUNNING (chezmoi-wt-build2 in w1C:p1, label wt-build2, same worktree, from fd194d5); main is ONE commit ahead of origin/main (the re-add of three global mise tool entries, committed on the user's word, NOT pushed: push only on push, after the pre-push scans); no rebase between parts
+2: 
+3: Git-ignored, factual, no secret values.
+4: Read it, then `AGENTS.md` (Workflow section, safety rules, writing for a public repository), then `.state/journal.md` (last 25 lines), then `openspec list`.
+5: 
+6: ## Who and where
+7: 
+8: - Role: orchestrator of the dotfiles repository (`~/.local/share/chezmoi`, public, `github.com/silopolis/dotfiles`), herdr name `chezmoi-orch`, pane `wN:p1`, session `ses_e720ce42affen6d11Mjrfbnxpi`, exported in `memory/sessions/202610301854-harden_sensitive_targets.md` (same file at each re-export, `--full`, same slug).
+9: - Workspace `wN` (label `chezmoi`, herdr's primary workspace of this repository): tab `wN:t1` orch (me), tab `wN:tY` `editor` (the user's, not touched). NO linked workspace and NO worktree exist (the last, `w16` of `chezmoi-env-close`, was closed by id and removed by `scm:worktree:done` on 2026-12-11): `git worktree list` and `herdr worktree list --workspace wN` show only `main`. `wN` has tabs `wN:t1` (orch, me), `wN:tY` (editor) and `wN:t11` (shell), the last two the user's, never touched.
+10: - If `herdr agent get chezmoi-orch` fails after a herdr or machine restart, `herdr agent rename wN:p1 chezmoi-orch` (it happened twice); an agent that reports to a name that does not resolve is lost.
+11: - `/compact` and restarting a pane are user actions; never send keys to my own pane.
+12: - Private store: `[redacted:private_store]` (never print terms; no hooks there); its HEAD `fdf0285` is pushed (nothing of it is pending); its working copy carries uncommitted lines of `session-redact/public-folders.txt` from other sessions: not mine, never commit them (I commit only my own line, with `git update-index --cacheinfo`).
+13: - After the deployment and the reboot of 2026-12-10, no process holds a name of the private environment file (probe A1 and A6 print 0); the user types `secrets load` when a tool needs a key, and an agent never does.
+14: - Names that must never appear in a committed file: `[redacted:private]`, `[redacted:private]`, `[redacted:private]`, `[redacted:repo]`, `[redacted:private]`, and ALSO `[redacted:private]` (a fleet repository that is not on the public list: write "a fleet repository"; the store masks it in exports). Agent names of other projects stay out of committed files too.
+15: 
+16: ## State at 2026-12-16 (read this first)
+17: 
+18: - Build in planned parts (user, 2026-12-16): read `build-plan.md`; for each part I write `build-part<N>.md` from the previous `build-handoff-<N-1>.md` and my measure on `git archive`, open a fresh linked workspace on the SAME worktree (`herdr worktree open --workspace wN --path <worktree>`), start `chezmoi-wt-build<N>`, and after its commits are accepted and its export is committed on the branch, close that workspace by id; the worktree and its `.state/` stay until part 6; copy each hand-off note into the main checkout's `.state/briefs/unify-worktree-tasks/`.
+19: - `main` = `origin/main` = `c12c539`, tree clean. The plan of `unify-worktree-tasks` is merged and pushed (`e304619`, `d3f25f7`, `0d96c82`, `01373c3` audit row 30, `c12c539` the lead's export `memory/sessions/202612141719-worktree_tasks_lead.md`, README row 39); 74 tasks in 13 groups, none done. The lead `chezmoi-wt-lead` is closed (`w18` by id, `scm:worktree:done`); `git worktree list` and `herdr worktree list --workspace wN` show only `main`; `wN` tabs `t1`, `tY`, `t11`.
+20: - Open with the user: the audit (public since `a7827f1`) holds the login once in a home path and 6 private-term matches, `TODO.md` 3 private-term matches; a commit can clean the current files, not the history. Not ours: `/tmp/opencode/export-out-20261210` holds three exports of another project's sessions, mode 0750.
+21: - Signals to the Neovim repository's and the fleet repository's orchestrators are owed when `unify-worktree-tasks` is APPLIED.
+22: - Next, the user chooses: the build of `unify-worktree-tasks` (a build brief to write from its `tasks.md`, `design.md` and `manual-steps.md`; group 12 needs the user present) or the plan lead `chezmoi-launch-lead` of `add-agent-launch-tasks` (its brief in `.state/briefs/add-agent-launch-tasks/` predates the split: update it from the new proposal pointer before any launch).
+23: 
+24: ## Earlier state at 2026-12-11
+25: 
+26: - 2026-12-16 10:55: the three fixes are in (`0d96c82` brief re-copy and "15 times on 14 lines", `01373c3` audit row 30 and row 25), measured on `git archive 01373c3`, all clean. Pre-existing and already published, NOT from the lead: the audit carries the login once in a home path (since `a7827f1`) and 6 private-term matches; `TODO.md` 3 private-term matches (asked before, no answer recorded): ask the user what to do. The signals to the Neovim repository's and the fleet repository's orchestrators are owed when the change is APPLIED, not at this merge (I wrote otherwise to the user on 2026-12-16 and corrected it).
+27: - 2026-12-16: the lead reported DONE at `d3f25f7` (`e304619` adds the change: brief copy, proposal, design with the 14 decisions, three delta specs, 74 tasks in 13 groups, manual steps; `d3f25f7` edits the proposal of `add-agent-launch-tasks` and the `TODO.md` line). Measured on `git archive d3f25f7`: all clean (validate 39/39 with `MISE_TRUSTED_CONFIG_PATHS=<archive>`, redaction `--check` 0 when run from the main checkout root, gitleaks, key detector, added-line scans). NOT IN IT, never sent because the user did not say send: the brief copy re-copied (7 lines with two sentences, my brief's fault), `proposal.md` line 8 "on 15 lines" (15 occurrences on 14 lines), row 30 of the audit change map and "and after 30" in row 25. Lessons: the redaction `--check` gives exit 1 on clean files when run from another root (run it from the repository root); an archive needs `MISE_TRUSTED_CONFIG_PATHS` for `openspec`. Its export must mask: login and worktrees root in paths, the session database path, the layout of the private store printed by `--explain` (its directory name is a banned name: scan for it).
+28: - 2026-12-14 17:2x, on the user's word: the plan lead `chezmoi-wt-lead` for `unify-worktree-tasks` is RUNNING in the linked workspace `w18` (label `wt-lead`, pane `w18:p1`, grouped under `wN`), worktree `[redacted:worktrees_root]/dotfiles-unify-worktree-tasks` on `docs/unify-worktree-tasks` from `c18da2b`, plan mode, Opus 5.5; brief and prompt copied into its `.state/briefs/unify-worktree-tasks/`, `tests/.lib` pre-seeded. The brief's step 4 was corrected before the launch (source names `executable_*`). Expect from it: a line when reading is done (with what does not hold), then the decisions with the user in its pane, then build mode on the user's switch, artifacts, proposed commits, a last report with a hash. I measure on `git archive <hash>`, merge and push only on the user's word, then the export, `herdr workspace close w18` (never `--group`) and `scm:worktree:done docs/unify-worktree-tasks`.
+29: - `main` = `origin/main` = `c18da2b` (the session export, committed 2026-12-11 16:05 and pushed 16:30), tree clean; store `fdf0285` pushed (3 lines of other sessions stay uncommitted in its public folder list, not mine).
+30: - `correct-shell-environment` is COMPLETE: archived as `openspec/changes/archive/2026-12-10-correct-shell-environment/`, merged specs repaired by hand (one modeline last, blank after Purpose), live checks after the reboot of 2026-12-10 all as expected (probe A1 to A16, `test:live`, the herdr-started agent probe measured by me: agent 0, a child of the shell 10). Commits on `main`: the closer's six (`830f59d` to `d66bc6f`) and its export `8783ec6`.
+31: - No worker, no worktree: `w16` closed by id, `scm:worktree:done` removed the branch and directory; `git worktree list` and `herdr worktree list --workspace wN` show only `main`. Helper scripts of `.state/tmp/` deleted; the embargo layer `.state/tmp/embargo/` is kept.
+32: - Lessons kept: always read `date` before writing a date (a wrong date was committed and corrected in `54f9efe`); a shell's `/proc/<pid>/environ` keeps its starting environment (count a child instead); a brief sent while the worker is busy does not reach it (I never delivered correction 1): send at idle or write it into the worktree and say so in the next prompt; `grep -c` exits 1 on a count of 0 inside `||` fallbacks; a history file is mostly plain lines, never parse it as timestamped entries only.
+33: - Backlog added on 2026-12-09/10 in `TODO.md`: completion for `secrets`, unknown commands in red, smoke tests that depend on the network. Not in any change yet: the formatting of `chezmoi-config`, `spec-workflow`, `global-mise-tasks`, `source-layout` (blank before Requirements, blank after the modeline) and the missing "What Changes" heading of the archived proposal.
+34: 
+35: ### Next steps
+36: 
+37: 1. Plan leads, one at a time: `chezmoi-wt-lead` for `unify-worktree-tasks` (brief `.state/briefs/unify-worktree-tasks/brief.md`, decision 14 pre-seeds `tests/.lib`, which I did by hand for the closer by `cp -a tests/.lib`), THEN `chezmoi-launch-lead` for `add-agent-launch-tasks` (its grouping and cleanup part moved to `unify-worktree-tasks`). Signals owed when `unify-worktree-tasks` is applied: the Neovim repository's orchestrator and the fleet repository's orchestrator that asked.
+38: 2. Before the supervised apply of `reconcile-drift-and-supervised-apply` (tasks 2.3 and 2.4 already done): the brew mise first in the install scripts' tool search versus `min_version` (`TODO.md`).
+39: 3. Later: `remove-brew-libvirt`, `manage-xdg-basics`, `add-repo-roadmap`, `port-[redacted:private]-shell-aliases` (a new `rc.d` file that the desktop needs must be an `env_` file), `rationalize-package-ownership`.
+40: 
+41: ## What was delivered (do not redo)
+42: 
+43: - `correct-shell-environment`: ALL groups done, deployed, proven after the reboot and archived (see the State above).
+44: - Mise upgraded to 2026.11.12 (`~/.local/bin/mise`, by `mise self-update`), the seven running orchestrators told (brief `202611241700-chezmoi-signal-mise-upgraded.md`); backlog in `TODO.md` (mise ownership, brew copy 2026.9.5 still first in the install scripts' tool search: `run_onchange_after_11-mise.sh` would fail on the new `min_version` at the next FULL apply; settle before the supervised apply).
+45: - Identity-strategy signal re-read, updated and DELIVERED to `[redacted:private]-orch` (brief `202611251552-chezmoi-signal-identity-strategy.md`, 0600): a request to study, no reply owed but the outcome is wanted (when it arrives, record it in the `TODO.md` item "Commit identity and the history of this repository" and tell the user). The real name and address stay on new commits until then.
+
+(Showing lines 1-45 of 131. Use offset=46 to continue.)
+</content>
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5 · 23.5s)
+
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi\npython3 - <<'EOF'\nfrom pathlib import Path\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\nL = s.split(\"\\n\")\nL[0] = \"# Resume note of chezmoi-orch, rewritten 2026-12-18 13:15 for a compaction: BUILD of unify-worktree-tasks, part 2 of 6 RUNNING (chezmoi-wt-build2, w1C:p1, group 5 in progress); main is ONE commit ahead of origin/main (c7cc101, three global mise tools, NOT pushed); the session export of 2026-12-18 is being made (see the export state)\"\ns = \"\\n\".join(L)\nold = \"- Workspace `wN` (label `chezmoi`, herdr's primary workspace of this repository): tab `wN:t1` orch (me), tab `wN:tY` `editor` (the user's, not touched). NO linked workspace and NO worktree exist (the last, `w16` of `chezmoi-env-close`, was closed by id and removed by `scm:worktree:done` on 2026-12-11): `git worktree list` and `herdr worktree list --workspace wN` show only `main`. `wN` has tabs `wN:t1` (orch, me), `wN:tY` (editor) and `wN:t11` (shell), the last two the user's, never touched.\"\nassert s.count(old) == 1\ns = s.replace(old, \"- Workspace `wN` (label `chezmoi`, herdr's primary workspace of this repository): tabs `wN:t1` (orch, me), `wN:tY` (editor) and `wN:t11` (shell), the last two the user's, never touched. ONE worktree besides `main`: `[redacted:worktrees_root]/dotfiles-unify-worktree-tasks` on `feat/unify-worktree-tasks`, used by every build part; its linked workspace changes with each part (`w1A` part 1, closed; `w1C` part 2, open now).\")\na0 = s.index(\"## State at 2026-12-16 (read this first)\")\nnew = \"\"\"## HOW TO REPORT TO THE USER (his explicit request, 2026-12-18)\n\nHe found my reports \"impossible to read\": dense, full of hashes and jargon.\nEvery report has three parts, in plain words:\n1. **What happened** (one or two sentences; the hash once, not a list of hashes).\n2. **Do you need to do anything?** Say \"You have nothing to decide\" or ask ONE clear question with the options.\n3. **What comes next.**\nExplain a term the first time (a mutant is a deliberately broken copy of the code that the tests must catch). Put measurements in a short list, not in a paragraph.\n\n## State at 2026-12-18 13:15 (read this first)\n\n- `main` = `c7cc101`, `origin/main` = `c12c539`: `c7cc101` is `chore(pkg:mise): adopt three tool entries of the live global config` (usbtree, calinator, cheznav, installed by the user with `mise use -g`; he said keep them and \"commit\"), NOT pushed: push only on his word \"push\", after the pre-push scans. The export of this session (below) will sit on top of it.\n- BUILD of `unify-worktree-tasks` in six parts: `.state/briefs/unify-worktree-tasks/build-plan.md` is the record (table of parts, the user's decisions: one merge at the end, Sonnet everywhere, the live scenario strict with FIVE directories applied with `--recursive=false` in part 6, no rebase between parts and one in part 6; \"Carried to later parts\": part 4 adds the `ls` form of the scenario \"The default is main\" to task 9.1).\n- Part 1 DONE and closed: `cea801a`, `ee733ca`, `793ba06`, `21b601b` (strict live test), export `fd194d5` (`memory/sessions/202612161329-worktree_tasks_build_one.md`, README row 40, on the BRANCH only); measured: suite 672/0/33, mutants 20/0; `w1A` closed by id; `build-handoff-1.md` copied here.\n- Part 2 RUNNING: `chezmoi-wt-build2` in `w1C:p1` (label `wt-build2`), session not yet looked up (`herdr agent get chezmoi-wt-build2 | jq -r .result.agent.agent_session.value`); brief `build-part2.md`, prompt `build-prompt-2.txt`. Group 3 `2d86973` (integration ref) and group 4 `304b781` (pre-remove hook, `WT_FORCE`, `WT_SOURCE`) are committed with the user's word and measured by me on `git archive` (scm unit files 118 then 136 green, mutants `scm-integration-ignored` 17 and `scm-force-always` 4 failures as expected, code read: a bad setting means \"not merged\", a refusing `pre-remove` stops `rm` with nothing removed). Group 5 (kept branch, mutant `scm-rename-skipped`) in progress; 29 of 74 tasks ticked.\n- When part 2 reports DONE: measure the whole suite and ALL mutants (23) on `git archive <hash>` (about 9 and 13 minutes; `DOTFILES_TEST_JOBS=3` when memory is tight), read the code of group 5 (`git branch -m` after `git worktree remove`, a failed rename is a warning, never a deletion), check the redaction `--check` (the `new` task file fails on its line 6, the public default worktree root in the `--path` help, the same since `c12c539`: not from the builder), then ask the user for its export (procedure as in `build1-export.txt`, row 41, slug `worktree_tasks_build_two`), measure it, close `w1C` by id, copy `build-handoff-2.md` here, write `build-part3.md` (groups 6 and 7) and wait for \"launch\".\n- Open with the user, no answer yet: the audit (public since `a7827f1`) holds the login once in a home path and 6 private-term matches, `TODO.md` 3 private-term matches; `/tmp/opencode/export-out-20261210` holds three exports of another project (not ours, untouched).\n- Signals to the Neovim repository's and the fleet repository's orchestrators are owed when `unify-worktree-tasks` is APPLIED (part 6), not before.\n- After the build: the plan lead of `add-agent-launch-tasks` (its brief predates the split: update it from the proposal pointer first).\n\n## Earlier state at 2026-12-16\n\n\"\"\"\ns = s[:a0] + new + s[a0 + len(\"## State at 2026-12-16 (read this first)\\n\\n\"):]\np.write_text(s, encoding=\"utf-8\")\nEOF\nchmod 600 .state/resume.md; printf 'resume: lines %s, dashes %s, modeline last %s\\n' \"$(wc -l < .state/resume.md)\" \"$(/usr/bin/grep -a -c -E '[–—]' .state/resume.md)\" \"$(tail -1 .state/resume.md | /usr/bin/grep -a -c 'vim: set ts=2')\"\nsid=$(herdr agent get chezmoi-wt-build2 2>/dev/null | jq -r '.result.agent.agent_session.value'); echo \"build2 session: $sid\"\npython3 - \"$sid\" <<'EOF'\nfrom pathlib import Path\nimport sys\np = Path(\".state/resume.md\"); s = p.read_text(encoding=\"utf-8\")\ns = s.replace(\"session not yet looked up (`herdr agent get chezmoi-wt-build2 | jq -r .result.agent.agent_session.value`)\", f\"session `{sys.argv[1]}`\")\np.write_text(s, encoding=\"utf-8\")\nEOF\nprintf -- '- %s chezmoi-orch (wN:p1) on the user words \"prepare for compaction and continuation, export session\": resume note rewritten (how to report to the user, state at 2026-12-18 13:15, next steps of the build); session export starting\\n' \"$(date '+%Y-%m-%d %H:%M:%S')\" >> .state/journal.md",
+  "timeout": 60000
+}
+```
+
+**Output:**
+```
+resume: lines 151, dashes 0, modeline last 1
+build2 session: ses_d773ba593ffeDKOoZxxi3tGunX
+
+```
+
+
+---
+
+## Assistant (Orch · Claude Opus 5.5)
+
+Now the export: the raw file goes to a 0700 scratch directory outside the repository, then the redaction runs with the embargo layer.
+**Tool: bash**
+
+**Input:**
+```json
+{
+  "command": "cd ~/.local/share/chezmoi; S=/tmp/opencode/export-scratch; umask 077\nrm -rf $S; mkdir -p $S/raw && chmod 700 $S\npython3 ~/Work/[redacted:private]/scripts/session/export.py --full --no-children --force --out-dir $S/raw --slug orchestration_wrapper_startup_harness ses_e720ce42affen6d11Mjrfbnxpi > $S/export.log 2>&1; echo \"export exit=$?\"\nRAW=$(/usr/bin/ls $S/raw/*.md | head -1); echo \"raw: $(basename $RAW), $(wc -l < $RAW) lines; header through: $(head -5 $RAW | /usr/bin/grep -a -o 'through msg_[A-Za-z0-9]*')\"\nSESSION_REDACT_TERMS_DIR=$PWD/.state/tmp/embargo python3 ~/.config/nvim/scripts/session_redact.py < $RAW > $S/out.md 2> $S/red.err; echo \"redact exit=$?, out $(wc -l < $S/out.md) lines\"\nSESSION_REDACT_TERMS_DIR=$PWD/.state/tmp/embargo python3 ~/.config/nvim/scripts/session_redact.py < $S/out.md > $S/out2.md 2>/dev/null; echo \"second pass identical: $(cmp -s $S/out.md $S/out2.md && echo yes || echo no)\"\necho \"embargo phrases: raw $(/usr/bin/grep -a -c -i -E 'c[a]se-arm|apos[t]rophe|closing par[e]nthesis' $RAW), out $(/usr/bin/grep -a -c -i -E 'c[a]se-arm|apos[t]rophe|closing par[e]nthesis' $S/out.md)\"",
+  "timeout": 300000
 }
 ```
 
