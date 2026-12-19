@@ -319,3 +319,47 @@ branches() {
   assert_failure 1
   [[ $stderr == *'placeholder'* ]]
 }
+
+# An ampersand is a character of a branch name that git accepts. With bash 5.2 and later the pattern substitution of the
+# shell replaces an ampersand of the replacement by the matched text, so a name that holds one was garbled before the
+# replacements were quoted, and the removal refused it with a message about a placeholder.
+
+@test "scm_kept_branch_name: an ampersand in the branch name stays an ampersand, in {branch} and in {stem}" {
+  run --separate-stderr helper scm_kept_branch_name "$DT_SCM_CLONE" 'feat/a&b' 'merged/{branch}'
+  assert_success
+  assert_output 'merged/feat/a&b'
+  run --separate-stderr helper scm_kept_branch_name "$DT_SCM_CLONE" 'feat/a&b' 'kept-{stem}'
+  assert_success
+  assert_output 'kept-a&b'
+  run --separate-stderr helper scm_kept_branch_name "$DT_SCM_CLONE" 'feat/x&y/z&' '{stem}-{branch}'
+  assert_success
+  assert_output 'x&y-z&-feat/x&y/z&'
+}
+
+@test "scm_kept_branch_name: an ampersand in the pattern itself is text, and a branch name that holds a placeholder is not expanded again" {
+  run --separate-stderr helper scm_kept_branch_name "$DT_SCM_CLONE" feat/ab 'k&{stem}'
+  assert_success
+  assert_output 'k&ab'
+  # the branch is feat/{stem}x: its value must not be read as a placeholder again; the name holds braces and is refused
+  run --separate-stderr helper scm_kept_branch_name "$DT_SCM_CLONE" 'feat/{stem}x' 'merged/{branch}'
+  assert_failure 1
+  [[ $stderr == *'placeholder'* || $stderr == *'not a valid'* ]]
+}
+
+@test "The project setting keeps the branch: a branch with an ampersand is kept under its own name, by rm and by done" {
+  dt_scm_project_var scm_keep_merged_as 'merged/{branch}'
+  merged_branch 'a&b'
+  tip=$(dt_scm_git rev-parse 'feat/a&b')
+  run dt_scm_task scm:worktree:rm 'a&b'
+  assert_success
+  assert_not_exist "$WT"
+  assert_equal "$(dt_scm_git rev-parse 'merged/feat/a&b')" "$tip"
+  assert_equal "$(dt_scm_git branch --list 'feat/a&b' | wc -l)" 0
+  assert_output --partial "kept branch 'feat/a&b' as 'merged/feat/a&b'"
+  merged_branch 'c&d'
+  tip=$(dt_scm_git rev-parse 'feat/c&d')
+  run dt_scm_task scm:worktree:done 'c&d' --keep-merged-as 'kept/{stem}'
+  assert_success
+  assert_equal "$(dt_scm_git rev-parse 'kept/c&d')" "$tip"
+  assert_equal "$(dt_scm_git branch --list 'feat/c&d' | wc -l)" 0
+}

@@ -108,9 +108,13 @@ refuse() {
   error "$@"
 }
 
-# reply TYPE JSON-OBJECT: the answer, with the type inside the result
+# reply TYPE JSON-OBJECT: the answer, with the type inside the result. The object goes through a file, not an
+# argument of jq: a long list (a session with hundreds of panes) is longer than one argument can be.
 reply() {
-  jq -nc --arg id "$cmd_id" --arg t "$1" --argjson r "$2" '{id: $id, result: ({type: $t} + $r)}'
+  local tmp="$dir/reply.$$"
+  printf '%s' "$2" > "$tmp"
+  jq -nc --arg id "$cmd_id" --arg t "$1" --slurpfile r "$tmp" '{id: $id, result: ({type: $t} + $r[0])}'
+  rm -f -- "$tmp"
 }
 
 # sq FILTER [JQ-ARGS...]: run a filter, with the definitions, on the state, and print compact output

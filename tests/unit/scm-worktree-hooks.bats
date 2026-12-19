@@ -1,10 +1,10 @@
 #!/usr/bin/env bats
 # Proves the requirements "Project hooks" and "A forced removal tells the removal hooks" of the spec global-mise-tasks,
-# the scenarios "A refusing pre-remove hook stops the removal" and "Order of the steps" (the hooks' part: the workspace
-# close is group 8's) of "Removing a worktree", and "Forcing all merged is refused" of "Cleaning merged worktrees".
+# the scenarios "A refusing pre-remove hook stops the removal" and "Order of the steps" (with the tab close and the
+# workspace close of group 8) of "Removing a worktree", and "Forcing all merged is refused" of "Cleaning merged worktrees".
 # The variables that the hooks receive are pinned exactly: group 4 of the change unify-worktree-tasks added WT_SOURCE to
-# post-create, and WT_WORKSPACE, WT_AGENT and WT_FORCE to pre-remove and post-remove (WT_WORKSPACE and WT_AGENT stay
-# empty until group 8 fills them).
+# post-create, and WT_WORKSPACE, WT_AGENT and WT_FORCE to pre-remove and post-remove; group 8 fills WT_WORKSPACE and
+# WT_AGENT (scm-worktree-close.bats proves them for an agent too).
 #
 # A hook is a mise task of the scratch repository's mise.toml, committed on main, pushed and trusted; it writes
 # what it sees into a file of the test's directory.
@@ -137,11 +137,13 @@ hooks_toml() {
   printf '[tasks."scm:worktree:hook:pre-remove"]\nrun = '"'"'%s'"'"'\n\n[tasks."scm:worktree:hook:post-remove"]\nrun = '"'"'%s'"'"'\n' "$1" "$2"
 }
 
-# merged_worker STEM: a worktree t-STEM with a worker tab made by the fake herdr (new --tab), one commit of its own,
-# merged into main and pushed. Sets WT (the path) and TAB (the worker tab's id, as new recorded it).
+# merged_worker STEM: a worktree t-STEM with a worker tab made by the fake herdr (new --tab: a worker tab in the primary
+# workspace and a linked workspace), one commit of its own, merged into main and pushed. Sets WT (the path), TAB (the
+# worker tab's id, as new recorded it) and WS (the linked workspace that the fake holds open on the path).
 merged_worker() {
   WT=$(dt_scm_worktree "feat/$1" --tab --workspace w1)
   TAB=$(cat -- "$(dt_scm_git -C "$WT" rev-parse --absolute-git-dir)/herdr-tab")
+  WS=$(dt_scm_herdr worktree list --cwd "$DT_SCM_CLONE" | jq -r --arg p "$WT" '.result.worktrees[] | select(.path == $p) | .open_workspace_id // empty')
   dt_scm_commit "$WT" "$1.txt" "$1" "work of $1"
   dt_scm_merge_into "feat/$1" main --push
 }
@@ -152,6 +154,7 @@ names_of() {
 }
 
 @test "The removal hooks receive their variables: pre-remove and post-remove get the same nine, inside the worktree, and no WT_FORCE or WT_ENV_FILE" {
+  # group 8 fills WT_WORKSPACE (the linked workspace that the worker has) and WT_AGENT (empty here: --tab starts no agent)
   local pre=$BATS_TEST_TMPDIR/pre post=$BATS_TEST_TMPDIR/post
   dt_scm_project_toml "$(hooks_toml "$(dump_cmd "$pre")" "$(dump_cmd "$post")")"
   merged_worker rv
@@ -167,7 +170,8 @@ names_of() {
     grep -q -x 'WT_REPO=origin' "$f"
     grep -q -x 'WT_REASON=rm' "$f"
     grep -q -x "WT_TAB=$TAB" "$f"
-    grep -q -x 'WT_WORKSPACE=' "$f"
+    [ -n "$WS" ]
+    grep -q -x "WT_WORKSPACE=$WS" "$f"
     grep -q -x 'WT_AGENT=' "$f"
     assert_equal "$(tail -n 1 "$f")" "$DT_SCM_ROOT/t-rv"
   done
@@ -234,14 +238,17 @@ names_of() {
   assert_equal "$(dt_scm_calls | grep -c 'close')" 0
 }
 
-@test "Order of the steps: pre-remove runs first, then post-remove, both while the worktree and its branch still exist" {
+@test "Order of the steps: pre-remove runs first, then the tab close and the workspace close, then post-remove, hooks while the worktree and its branch still exist" {
+  # the hooks append their names to the log of the fake herdr, so that one file holds the order of all four steps
   local log=$BATS_TEST_TMPDIR/order
-  local probe='printf "%s %s %s\n" "$HOOK" "$(test -e "$WT_PATH/.git" && echo worktree-present || echo worktree-absent)" "$(git rev-parse --verify --quiet "refs/heads/$WT_BRANCH" > /dev/null && echo branch-present || echo branch-absent)" >> "'"$log"'"'
+  local probe='printf "%s %s %s\n" "$HOOK" "$(test -e "$WT_PATH/.git" && echo worktree-present || echo worktree-absent)" "$(git rev-parse --verify --quiet "refs/heads/$WT_BRANCH" > /dev/null && echo branch-present || echo branch-absent)" >> "'"$log"'"; echo "$HOOK" >> "'"$DT_SCM_HERDR"'/calls.log"'
   dt_scm_project_toml "$(hooks_toml "HOOK=pre-remove; $probe" "HOOK=post-remove; $probe")"
   merged_worker order
   run dt_scm_task scm:worktree:rm order
   assert_success
   assert_equal "$(cat "$log")" "$(printf 'pre-remove worktree-present branch-present\npost-remove worktree-present branch-present')"
+  assert_equal "$(grep -E '^(pre-remove|post-remove|tab close|workspace close)' "$DT_SCM_HERDR/calls.log")" \
+    "$(printf 'pre-remove\ntab close %s\nworkspace close %s\npost-remove' "$TAB" "$WS")"
   assert_not_exist "$WT"
   assert_equal "$(dt_scm_git branch --list 'feat/order' | wc -l)" 0
 }

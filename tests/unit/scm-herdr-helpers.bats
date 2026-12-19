@@ -341,7 +341,7 @@ assert_value() {
 }
 
 @test "scm_worker_get: outside a git worktree is status 1" {
-  run helper scm_worker_get "$DT_SCM_DIR/home" agent
+  run helper scm_worker_get "$DT_SCM_HOME" agent
   assert_failure 1
 }
 
@@ -407,10 +407,10 @@ assert_value() {
 }
 
 @test "scm_worker_write: outside a git worktree is refused and writes nothing" {
-  run --separate-stderr helper scm_worker_write "$DT_SCM_DIR/home" agent=x
+  run --separate-stderr helper scm_worker_write "$DT_SCM_HOME" agent=x
   assert_failure 1
   [[ $stderr == error:* ]]
-  assert_not_exist "$DT_SCM_DIR/home/herdr-worker"
+  assert_not_exist "$DT_SCM_HOME/herdr-worker"
 }
 
 # --- patterns

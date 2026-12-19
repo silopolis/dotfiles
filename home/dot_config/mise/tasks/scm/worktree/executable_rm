@@ -3,15 +3,19 @@
 #MISE alias="scm:wt:rm"
 #USAGE arg "<target>" help="Stem, name, branch or path of the worktree"
 #USAGE flag "--force" help="Remove a dirty worktree and discard an unmerged branch; the hooks pre-remove and post-remove then get WT_FORCE=1"
-#USAGE flag "--keep-tab" help="Do not close the herdr tab"
+#USAGE flag "--keep-tab" help="Keep the herdr places: do not close the worker tab or the linked workspace"
 #USAGE flag "--keep-merged-as <pattern>" help="Keep a merged branch under this name instead of deleting it; {branch} is the branch, {stem} the part after its first slash (else the mise var scm_keep_merged_as; an empty value is the same as no flag)"
 #USAGE flag "--reason <why>" default="rm" hide=#true help="Passed to the hook: rm or done"
-# Order: refuse (dirty, unmerged) -> project hook scm:worktree:hook:pre-remove (inside the
-# worktree; a failure refuses the removal) -> project hook scm:worktree:hook:post-remove
-# (inside the worktree, still trusted; a failure only warns) -> untrust -> git worktree remove
-# -> branch (deleted, or renamed when it is merged and a pattern is set) -> prune -> close tab.
-# Both hooks get WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO,
-# WT_REASON (rm or done), WT_TAB, WT_WORKSPACE and WT_AGENT, and WT_FORCE=1 when --force is given.
+# Order: refuse (dirty, unmerged, the name of a kept branch, an agent that is working or blocked in a
+# herdr place that would be closed) -> project hook scm:worktree:hook:pre-remove (inside the
+# worktree; a failure refuses the removal) -> close the worker tab (a worker under the main
+# workspace) and then the linked workspace, each by the id that herdr gives now (never --group,
+# never the primary workspace, never the tab or workspace of the pane that runs this task; a failing
+# close only warns) -> project hook scm:worktree:hook:post-remove (inside the worktree, still
+# trusted; a failure only warns) -> untrust -> git worktree remove
+# -> branch (deleted, or renamed when it is merged and a pattern is set) -> prune.
+# Both hooks get WT_PATH, WT_BRANCH, WT_NAME, WT_STEM, WT_REPO, WT_REASON (rm or done), WT_TAB (the worker
+# tab), WT_WORKSPACE (the linked workspace), WT_AGENT (the recorded agent name), and WT_FORCE=1 when --force is given.
 # The remote branch is never touched. Afterwards the source checkout must still have
 # no core.worktree setting (exit status 3 otherwise).
 # shellcheck shell=bash
@@ -73,9 +77,31 @@ if [[ -n $branch ]]; then
   fi
 fi
 
-tab_id=
-tab_file=$(scm_tab_file "$path" || true)
-[[ -n $tab_file && -f $tab_file ]] && tab_id=$(<"$tab_file")
+# The herdr places of the worker, found again now (the stored ids are hints). What would be closed is printed
+# before anything is, and an agent that is working or blocked in one of those places refuses the removal.
+# --keep-tab keeps every place, so it has nothing to refuse. Nothing here closes anything.
+declare -A worker=()
+scm_worker_find worker "$main" "$path"
+places=$(scm_worker_describe worker)
+if [[ -n ${usage_keep_tab:-} ]]; then
+  [[ -z $places ]] || scm_info "keeping the herdr places of $name (--keep-tab):"$'\n'"$places"
+else
+  [[ -z $places ]] || scm_info "herdr places of $name to close:"$'\n'"$places"
+  while IFS= read -r note; do
+    [[ -z $note ]] || scm_warn "$note"
+  done <<<"${worker[notes]}"
+  if [[ -z $force ]]; then
+    if [[ -n ${worker[blocking]} ]]; then
+      busy=''
+      while IFS=$'\t' read -r agent_name agent_state agent_place; do
+        busy+="${busy:+, }agent $agent_name is $agent_state in $agent_place"
+      done <<<"${worker[blocking]}"
+      scm_die "$busy; nothing was closed or removed (wait until it is idle, or use --force)"
+    fi
+    [[ -z ${worker[agents_unknown]} ]] \
+      || scm_die "herdr could not list its agents, so whether one is working in the herdr places of $name is unknown; nothing was closed or removed (retry, or use --force)"
+  fi
+fi
 
 if [[ -n $force ]]; then
   mise -C "$path" trust --show 2>&1 | grep -q ': untrusted$' \
@@ -84,13 +110,33 @@ else
   scm_require_trusted "$path" "so its pre-remove and post-remove hooks would be skipped and leave data behind (or use --force)"
 fi
 repo=$(scm_repo_name "$main")
-# WT_WORKSPACE and WT_AGENT are empty until the herdr side of the change fills them.
 hook_env=()
-scm_removal_env hook_env "$path" "$branch" "$name" "$stem" "${repo:-$(basename "$main")}" "$reason" "$tab_id" "" "" "$force"
+scm_removal_env hook_env "$path" "$branch" "$name" "$stem" "${repo:-$(basename "$main")}" "$reason" \
+  "${worker[wt_tab]}" "${worker[wt_workspace]}" "${worker[wt_agent]}" "$force"
 # pre-remove runs after the refusals and before anything is closed or removed: a failing hook
 # refuses the removal, even with --force: WT_FORCE only tells the hook that the removal is forced.
 scm_run_hook "$path" scm:worktree:hook:pre-remove "${hook_env[@]}" \
   || scm_die "the pre-remove hook refused the removal of $path; nothing was closed or removed"
+
+# Close the worker's herdr places by the ids found above: the worker tab first (a worker under the main
+# workspace), then the linked workspace. A close that fails is a warning and the removal goes on.
+if [[ -z ${usage_keep_tab:-} ]]; then
+  if [[ -n ${worker[close_tab]} ]]; then
+    if out=$(herdr tab close "${worker[close_tab]}" 2>&1); then
+      scm_info "closed tab ${worker[close_tab]}"
+    else
+      scm_warn "could not close tab ${worker[close_tab]}${out:+: $out}"
+    fi
+  fi
+  if [[ -n ${worker[close_workspace]} ]]; then
+    if out=$(herdr workspace close "${worker[close_workspace]}" 2>&1); then
+      scm_info "closed workspace ${worker[close_workspace]}"
+    else
+      scm_warn "could not close workspace ${worker[close_workspace]}${out:+: $out}"
+    fi
+  fi
+fi
+
 scm_run_hook "$path" scm:worktree:hook:post-remove "${hook_env[@]}" \
   || scm_warn "post-remove hook failed; continuing with the removal"
 
@@ -116,14 +162,6 @@ if [[ -n $branch ]]; then
   fi
 fi
 git -C "$main" worktree prune
-
-if [[ -n $tab_id && -z ${usage_keep_tab:-} ]]; then
-  if [[ ${HERDR_TAB_ID:-} == "$tab_id" ]]; then
-    scm_warn "tab $tab_id is the one running this task; close it by hand"
-  else
-    herdr tab close "$tab_id" >/dev/null 2>&1 || scm_warn "could not close tab $tab_id"
-  fi
-fi
 
 scm_check_source "$main"
 scm_info "removed $path (branch $branch_note); the remote branch is kept"

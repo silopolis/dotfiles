@@ -4,7 +4,7 @@
 #USAGE arg "[target]" help="Stem, name, branch or path; omit with --all-merged"
 #USAGE flag "--all-merged" help="Clean every clean worktree whose branch has commits of its own, merged into the integration ref (origin/main unless scm_integration_branch and scm_integration_local say otherwise)"
 #USAGE flag "--force" help="Skip the checks of a target and discard (same as scm:worktree:rm --force: the hooks pre-remove and post-remove get WT_FORCE=1); refused with --all-merged"
-#USAGE flag "--keep-tab" help="Do not close the herdr tab"
+#USAGE flag "--keep-tab" help="Keep the herdr places: do not close the worker tab or the linked workspace (passed to scm:worktree:rm, which prints what it closes)"
 #USAGE flag "--keep-merged-as <pattern>" help="Passed to scm:worktree:rm: keep the merged branch under this name ({branch}, {stem}) instead of deleting it (else the mise var scm_keep_merged_as)"
 # Merged: the branch tip is in the integration ref (origin/main, or origin/<branch> when the
 # mise var scm_integration_branch is set, or the local <branch> when scm_integration_local is
@@ -13,6 +13,9 @@
 # unless the integration ref is local.
 # A branch with no commits of its own since its start is never cleaned as merged: it would
 # look merged, being an ancestor of the integration ref; remove it with scm:worktree:rm.
+# scm:worktree:rm closes the worker's herdr places (its tab under the main workspace, then its linked
+# workspace, each by the id that herdr gives now) and prints what it closes: with --all-merged that is
+# printed for each removal, and a worktree whose agent is working or blocked is skipped, not closed.
 # --keep-merged-as <pattern> is passed to scm:worktree:rm, which keeps the merged branch under
 # that name ({branch}, {stem}) instead of deleting it (the mise var scm_keep_merged_as is read
 # there when the flag is not given).

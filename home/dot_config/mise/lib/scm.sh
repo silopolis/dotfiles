@@ -202,8 +202,10 @@ scm_kept_branch_name() { # main branch pattern
   local main=$1 branch=$2 name stem parent
   stem=${branch#*/}
   stem=${stem//\//-}
-  name=${3//\{branch\}/$branch}
-  name=${name//\{stem\}/$stem}
+  # The replacements are quoted: with bash 5.2 and later an unquoted ampersand in a replacement is the
+  # matched text (patsub_replacement), and git accepts an ampersand in a branch name.
+  name=${3//\{branch\}/"$branch"}
+  name=${name//\{stem\}/"$stem"}
   if [[ $name == *[{}]* ]]; then
     echo "'$name' holds a placeholder that is neither {branch} nor {stem}" >&2
     return 1
@@ -647,4 +649,286 @@ scm_agent_name() { # pattern key=value...
   agent=${agent,,}
   printf '%s' "$agent"
   scm_valid_agent_name "$agent" || return 3
+}
+
+# --- Finding a worker again, for rm, done and ls (decision 5 of the change unify-worktree-tasks)
+#
+# The ids that scm:worktree:new stores (the record herdr-worker, the file herdr-tab) are hints: what rm closes is
+# found again in herdr, and a read of herdr that failed is not an empty one. The reads are one snapshot (the four
+# lists of herdr, each null in it when that read failed, printed nothing or printed what is not a list), and one jq
+# program decides what the worker is from the snapshot, the record and the environment of the running pane, so
+# that rm (one worktree) and ls (a whole listing, one snapshot) decide the same way.
+
+# The array of one herdr list: $1 is its key in `.result`, the rest is the herdr command. Prints it (compact);
+# status 1 when herdr failed, printed nothing or printed what is not an answer with that array.
+_scm_herdr_array() { # key herdr-args...
+  local key=$1 out
+  shift
+  out=$(herdr "$@" 2>/dev/null) || return 1
+  [[ -n $out ]] || return 1
+  jq -ec --arg k "$key" '.result[$k] | arrays' <<<"$out" 2>/dev/null
+}
+
+# {agents, tabs, panes} of the whole herdr session, each null when its read failed.
+scm_herdr_global() {
+  local agents tabs panes
+  agents=$(_scm_herdr_array agents agent list) || agents=null
+  tabs=$(_scm_herdr_array tabs tab list) || tabs=null
+  panes=$(_scm_herdr_array panes pane list) || panes=null
+  # each part is compact JSON or null, so the object is written by hand: a list can be too long for an argument of jq
+  printf '{"agents":%s,"tabs":%s,"panes":%s}\n' "$agents" "$tabs" "$panes"
+}
+
+# {worktrees, primary} of the repository whose main checkout is $1, from one `herdr worktree list`: the worktrees
+# array and the source workspace ("" when herdr answered and there is none), both null when the read failed.
+scm_herdr_repo() { # main
+  local out
+  if out=$(herdr worktree list --cwd "$1" 2>/dev/null) && [[ -n $out ]] \
+    && jq -ec '.result.worktrees | arrays' <<<"$out" >/dev/null 2>&1; then
+    jq -c '{worktrees: .result.worktrees, primary: (.result.source.source_workspace_id | if type == "string" then . else "" end)}' <<<"$out"
+  else
+    printf '%s\n' '{"worktrees":null,"primary":null}'
+  fi
+}
+
+# The snapshot of herdr for the repository whose main checkout is $1: the four reads in one JSON object. A
+# herdr that is not on PATH gives four nulls, like one that fails.
+scm_worker_snapshot() { # main
+  local global repo
+  if scm_herdr_available; then
+    global=$(scm_herdr_global)
+    repo=$(scm_herdr_repo "$1")
+  else
+    global='{"agents":null,"tabs":null,"panes":null}'
+    repo='{"worktrees":null,"primary":null}'
+  fi
+  jq -sc 'add' <<<"$global"$'\n'"$repo"
+}
+
+# The record of the worker of the worktree $1 as a JSON object, or null when there is none.
+_scm_worker_record_json() { # path
+  local file k v args=()
+  file=$(scm_worker_file "$1") || file=''
+  if [[ -z $file || ! -f $file ]]; then
+    printf null
+    return 0
+  fi
+  for k in agent placement label workspace primary tab; do
+    v=$(scm_worker_get "$1" "$k") || v=''
+    args+=(--arg "r$k" "$v")
+  done
+  jq -nc "${args[@]}" '{agent: $ragent, placement: $rplacement, label: $rlabel, workspace: $rworkspace, primary: $rprimary, tab: $rtab}'
+}
+
+# The jq program of scm_worker_resolve. Input: the snapshot (a long list does not go through an argument of jq); variables:
+# $rec (the record or null),
+# $path and $phys (the worktree as given and in its physical form), $stored_tab (the file herdr-tab, may be empty),
+# $env_tab, $env_ws and $env_pane (the pane that runs the task: where it started, and its id).
+_scm_worker_program() {
+  cat <<'JQEOF'
+. as $snap
+| def below($p): . != null and . != "" and (. == $p or startswith($p + "/"));
+def inwt: ((.cwd // "") | (below($path) or below($phys))) or ((.foreground_cwd // "") | (below($path) or below($phys)));
+def nonempty: map(select(. != null and . != ""));
+def q: if . == "" then "" else " '\(.)'" end;
+def panes_in_tab($t): ($snap.panes // []) | map(select(.tab_id == $t) | .pane_id);
+def agent_entry: {name: (if (.name // "") == "" then (.pane_id // "") else .name end), pane: (.pane_id // ""), status: (.agent_status // "unknown")};
+def tabinfo($id; $how):
+  (($snap.tabs // []) | map(select(.tab_id == $id)) | .[0]) as $t
+  | if $t == null then {state: "gone", id: $id, how: $how}
+    else {state: (if (($snap.panes // []) | map(select(.tab_id == $id)) | (length > 0 and all(inwt))) then "found" else "foreign" end),
+          id: $id, how: $how, workspace: ($t.workspace_id // ""), label: ($t.label // "")} end;
+
+$snap.tabs as $tabs
+| $snap.panes as $panes
+| $snap.agents as $agents
+| ($rec != null) as $hasrec
+| ($rec.placement // "") as $placement
+| ($rec.agent // "") as $aname
+| ($rec.primary // "") as $recprim
+| (if $stored_tab != "" then $stored_tab else ($rec.tab // "") end) as $hint
+| ($snap.worktrees == null and $snap.primary == null and $agents == null and $tabs == null and $panes == null) as $down
+# the workspace open on the path now, and the primary workspace of the repository
+| (if $snap.worktrees == null then {state: "unknown"}
+   else ($snap.worktrees | map(select(.path == $path or .path == $phys)) | .[0].open_workspace_id
+         | if type == "string" and length > 0 then {state: "found", id: .} else {state: "none"} end) end) as $ws
+| (if $snap.primary == null then {state: "unknown"}
+   elif $snap.primary == "" then {state: "none"}
+   else {state: "found", id: $snap.primary} end) as $prim
+# the agent of the record, by its name: only a readable list that lacks the name says that the name is gone
+| (if $aname == "" then {state: "none"}
+   elif $agents == null then {state: "unknown", name: $aname}
+   else ($agents | map(select(.name == $aname)) | .[0]) as $a
+        | if $a == null then {state: "gone", name: $aname}
+          else {state: "found", name: $aname, status: ($a.agent_status // "unknown"), pane: ($a.pane_id // ""),
+                tab: ($a.tab_id // ""), workspace: ($a.workspace_id // "")} end end) as $agent
+# where a worker tab may be: none (no worker tab was made), linked (in the linked workspace, which goes whole),
+# main (in the primary workspace), legacy (only the file herdr-tab, made before the record existed)
+| (if ($hasrec | not) then (if $stored_tab != "" then "legacy" else "none" end)
+   elif $placement == "linked" then "linked"
+   elif $placement == "main" then "main"
+   elif $placement == "" and $aname == "" and ($rec.tab // "") == "" and $stored_tab == "" then "none"
+   elif $placement == "" then "legacy"
+   else "other" end) as $mode
+# the worker tab: the tab of the agent's name; when the name is gone (a readable list without it) the one tab of
+# the primary workspace whose panes are all in the worktree; the stored tab last. Each is checked live.
+| (if $mode == "main" and $prim.state == "found" and $panes != null
+   then ($panes | map(select(.workspace_id == $prim.id)) | group_by(.tab_id) | map(select(all(inwt)) | .[0].tab_id))
+   elif $mode == "main" then null
+   else [] end) as $cands
+| (if $tabs == null or $panes == null then {state: "unknown"}
+   elif $mode == "none" or $mode == "other" then {state: "none"}
+   elif $agent.state == "found" then tabinfo($agent.tab; "agent")
+   elif $agent.state == "unknown" then {state: "unknown"}
+   elif $cands == null then (if $hint != "" then tabinfo($hint; "stored") else {state: "unknown"} end)
+   elif ($cands | length) == 1 then tabinfo($cands[0]; "cwd")
+   elif ($cands | length) > 1 then {state: "ambiguous", candidates: $cands}
+   elif $hint != "" then tabinfo($hint; "stored")
+   else {state: "none"} end) as $tab
+# the pane that runs the task, looked up live, and the places that hold it
+| (if $env_pane == "" or $panes == null then null else ($panes | map(select(.pane_id == $env_pane)) | .[0]) end) as $self
+| ([$env_tab, ($self.tab_id // "")] | nonempty) as $ptabs
+| ([$env_ws, ($self.workspace_id // ""),
+    (if $env_tab == "" or $tabs == null then "" else (($tabs | map(select(.tab_id == $env_tab)) | .[0].workspace_id) // "") end)]
+   | nonempty) as $pws
+# what is closed: the linked workspace only when a record says the tasks opened it
+| (if $ws.state == "found" then
+     if ($hasrec | not) then
+       {id: "", note: "workspace \($ws.id) is open on \($path) and no record says that the tasks opened it, so it is left open; close it by hand with: herdr workspace close \($ws.id)"}
+     elif ($prim.state == "found" and $prim.id == $ws.id) or $ws.id == $recprim then
+       {id: "", note: "workspace \($ws.id) is the primary workspace; it is never closed"}
+     elif ($pws | any(. == $ws.id)) then
+       {id: "", note: "workspace \($ws.id) holds the pane that runs this task, so it is not closed; close it by hand with: herdr workspace close \($ws.id)"}
+     else {id: $ws.id, note: null} end
+   elif $ws.state == "unknown" and ($hasrec or $stored_tab != "") and ($down | not) then
+     {id: "", note: "herdr could not tell which workspace is open on \($path), so no workspace is closed"}
+   else {id: "", note: null} end) as $cw
+| (if ($mode != "main" and $mode != "legacy") then {id: "", note: null}
+   elif $tab.state == "unknown" then
+     (if $down then {id: "", note: null} else {id: "", note: "herdr could not tell which tab is the worker tab of \($path), so no tab is closed"} end)
+   elif $tab.state == "ambiguous" then
+     {id: "", note: "several tabs of the primary workspace hold only panes of \($path) (\($tab.candidates | join(", "))): none is closed; close the right one by hand with: herdr tab close <id>"}
+   elif $tab.state == "foreign" then
+     {id: "", note: "tab \($tab.id) holds a pane that is not in this worktree, so it is not closed; close it by hand with: herdr tab close \($tab.id)"}
+   elif $tab.state != "found" then {id: "", note: null}
+   elif $cw.id != "" and $tab.workspace == $cw.id then {id: "", note: null}
+   elif ($ptabs | any(. == $tab.id)) then
+     {id: "", note: "tab \($tab.id) is the one that runs this task, so it is not closed; close it by hand with: herdr tab close \($tab.id)"}
+   elif (($tabs | map(select(.workspace_id == $tab.workspace)) | length) < 2) then
+     {id: "", note: "tab \($tab.id) is the only tab of workspace \($tab.workspace), so closing it would close the workspace; it is not closed"}
+   else {id: $tab.id, note: null} end) as $ct
+| ([(if $cw.id != "" then
+       {kind: "workspace", id: $cw.id,
+        label: ((($snap.worktrees // []) | map(select(.open_workspace_id == $cw.id)) | .[0].label) // ""),
+        tabs: (($tabs // []) | map(select(.workspace_id == $cw.id) | {id: .tab_id, label: (.label // ""), panes: panes_in_tab(.tab_id)})),
+        agents: (($agents // []) | map(select(.workspace_id == $cw.id) | agent_entry))}
+     else empty end),
+    (if $ct.id != "" then
+       {kind: "tab", id: $ct.id, label: $tab.label, tabs: [{id: $ct.id, label: $tab.label, panes: panes_in_tab($ct.id)}],
+        agents: (($agents // []) | map(select(.tab_id == $ct.id) | agent_entry))}
+     else empty end)] | reverse) as $places
+| {reached: ($down | not), record: $hasrec, placement: $placement, agent: $agent, workspace: $ws, primary: $prim, tab: $tab,
+   close_workspace: $cw.id, close_tab: $ct.id,
+   notes: (if $down and ($hasrec or $stored_tab != "")
+           then ["herdr cannot be reached (it is not on PATH, or it did not answer), so the herdr places of this worker are not looked up or closed; close them by hand if they are open"]
+           else ([$cw.note, $ct.note] | map(select(. != null))) end),
+   places: $places,
+   blocking: [$places[] | . as $pl | $pl.agents[] | select(.status == "working" or .status == "blocked") | {name, status, place: "\($pl.kind) \($pl.id)"}],
+   agents_unknown: ($agents == null and ($places | length) > 0),
+   agents_known: ($agents != null),
+   tab_agent: (if ($tab.state == "found" or $tab.state == "foreign")
+               then (($agents // []) | map(select(.tab_id == $tab.id)) | .[0] | if . == null then null else agent_entry end)
+               else null end),
+   wt_tab: (if ($tab.state == "found" or $tab.state == "foreign") then $tab.id else $hint end),
+   wt_workspace: (if $hasrec and $ws.state == "found" then $ws.id else "" end),
+   wt_agent: $aname}
+JQEOF
+}
+
+# What the worker of the worktree $1 is, decided from the snapshot $2 (scm_worker_snapshot, or the pieces of one
+# listing): one JSON object, see the program above for its keys. It reads the record and herdr-tab of the
+# worktree and HERDR_PANE_ID, HERDR_TAB_ID and HERDR_WORKSPACE_ID, the pane that runs the task, which are never closed.
+scm_worker_resolve() { # path snapshot
+  local path=${1%/} snap=$2 phys rec tabfile stored=''
+  phys=$(cd -P -- "$path" 2>/dev/null && pwd -P) || phys=$path
+  rec=$(_scm_worker_record_json "$path")
+  tabfile=$(scm_tab_file "$path" 2>/dev/null) || tabfile=''
+  if [[ -n $tabfile && -f $tabfile ]]; then
+    IFS= read -r stored <"$tabfile" || true
+  fi
+  jq -c --argjson rec "$rec" --arg path "$path" --arg phys "$phys" --arg stored_tab "$stored" \
+    --arg env_tab "${HERDR_TAB_ID:-}" --arg env_ws "${HERDR_WORKSPACE_ID:-}" --arg env_pane "${HERDR_PANE_ID:-}" \
+    "$(_scm_worker_program)" <<<"$snap"
+}
+
+# Find the worker of the worktree $3 (repository $2) in herdr and fill the associative array named by $1
+# (declare it first: `declare -A worker`). Read only: it never closes anything. Every key is set, empty when it
+# has no value:
+#   herdr            ok, down (herdr answered nothing) or missing (not on PATH)
+#   record           1 when scm:worktree:new recorded a worker here
+#   placement        the recorded placement (linked, main, or empty)
+#   agent, agent_state, agent_status   the recorded agent name; none, found, gone (a readable list lacks it) or
+#                    unknown; its state in herdr
+#   workspace_state, workspace         found, none or unknown for the workspace open on the path now; its id
+#   tab_state, tab   the worker tab as found: found, foreign (it holds a pane outside the worktree), gone,
+#                    ambiguous, none or unknown; its id when it exists
+#   close_workspace, close_tab         the ids that rm may close, after every rule (never the primary workspace, a
+#                    workspace that no record names, a tab or workspace of the pane that runs the task, a tab that is
+#                    not wholly in the worktree, the only tab of a workspace)
+#   wt_tab, wt_workspace, wt_agent     what the removal hooks receive
+#   agents_unknown   1 when a place is to be closed and herdr could not list its agents
+#   blocking         one line per agent that is working or blocked in a place to be closed: name, state, place (tabs)
+#   notes            one warning per line: what is not closed, and why
+#   json             the whole answer of scm_worker_resolve
+scm_worker_find() { # array main path
+  local -n _scm_w=$1
+  local main=$2 path=$3 snap json k v
+  _scm_w=()
+  for k in herdr record placement agent agent_state agent_status workspace_state workspace tab_state tab close_workspace \
+    close_tab wt_tab wt_workspace wt_agent agents_unknown blocking notes json; do
+    _scm_w["$k"]=''
+  done
+  snap=$(scm_worker_snapshot "$main")
+  if ! json=$(scm_worker_resolve "$path" "$snap") || [[ -z $json ]]; then
+    _scm_w["notes"]="the herdr places of this worker could not be worked out, so none is closed"
+    _scm_w["herdr"]=down
+    return 0
+  fi
+  while IFS=$'\t' read -r k v; do
+    [[ -z $k ]] || _scm_w["$k"]=$v
+  done < <(jq -r '[
+      ["record", (if .record then "1" else "" end)], ["placement", .placement],
+      ["agent", (.agent.name // "")], ["agent_state", .agent.state], ["agent_status", (.agent.status // "")],
+      ["workspace_state", .workspace.state], ["workspace", (.workspace.id // "")], ["tab_state", .tab.state],
+      ["tab", (if (.tab.state == "found" or .tab.state == "foreign") then .tab.id else "" end)],
+      ["close_workspace", .close_workspace], ["close_tab", .close_tab], ["wt_tab", .wt_tab],
+      ["wt_workspace", .wt_workspace], ["wt_agent", .wt_agent], ["agents_unknown", (if .agents_unknown then "1" else "" end)]
+    ] | .[] | @tsv' <<<"$json")
+  _scm_w["json"]=$json
+  _scm_w["notes"]=$(jq -r '.notes | join("\n")' <<<"$json")
+  _scm_w["blocking"]=$(jq -r '.blocking[] | [.name, .status, .place] | @tsv' <<<"$json")
+  if ! scm_herdr_available; then
+    _scm_w["herdr"]=missing
+  elif [[ $(jq -r '.reached' <<<"$json") == true ]]; then
+    _scm_w["herdr"]=ok
+  else
+    _scm_w["herdr"]=down
+  fi
+}
+
+# Print what each herdr place that rm would close holds, from the answer of scm_worker_find in the array named
+# by $1: the workspace with its tabs and panes, the tab with its panes, and the agents with their states. Prints
+# nothing when there is no place.
+scm_worker_describe() { # array
+  local -n _scm_d=$1
+  [[ -n ${_scm_d[json]:-} ]] || return 0
+  jq -r 'def q: if . == "" then "" else " '"'"'\(.)'"'"'" end;
+    .places[]
+    | (if .kind == "workspace" then
+         "  workspace \(.id)\(.label | q): "
+         + (if (.tabs | length) == 0 then "no tab listed"
+            else ([.tabs[] | "tab \(.id)\(.label | q) (panes \(.panes | join(", ")))"] | join(", ")) end)
+       else "  tab \(.id)\(.label | q): panes \(.tabs[0].panes | join(", "))" end)
+      + (if (.agents | length) == 0 then "; no agent"
+         else "; agents " + ([.agents[] | "\(.name) (\(.status))"] | join(", ")) end)' <<<"${_scm_d[json]}"
 }
