@@ -1,9 +1,15 @@
 #!/usr/bin/env -S usage bash
-#MISE description="List git worktrees: branch, ahead/behind origin/main, dirty state, pull request, herdr tab and agent"
+#MISE description="List git worktrees: branch, ahead/behind the integration ref, dirty state, pull request, herdr tab, agent and workspace"
 #MISE alias="scm:wt:ls"
 #USAGE flag "--all" help="Every worktree under WORKTREES_ROOT (default ~/Work/trees), grouped by repository"
-#USAGE flag "--json" help="Print JSON instead of a table"
+#USAGE flag "--json" help="Print JSON instead of a table (keys repo, name, path, branch, ahead, behind, dirty, pr, tab, agent, workspace, against)"
 #USAGE flag "--no-pr" help="Skip the GitHub lookup"
+# Ahead and behind are counted against the integration ref of each repository (origin/main unless the mise vars
+# scm_integration_branch and scm_integration_local say otherwise), which the column AGAINST names. TAB, AGENT and WORKSPACE
+# come from herdr when it is on PATH: one read of each of its lists for the whole listing (and one worktree list for each
+# repository), then the worker of every worktree is worked out from them, as scm:worktree:rm finds it (the record, the
+# agent name, the working directories, the stored tab last). `-` is nothing there or no herdr; `?` is a read of herdr that
+# failed (it is not the same as nothing); the ref of a repository with a bad setting is `-` and its counts are `?`.
 # shellcheck shell=bash
 set -euo pipefail
 
@@ -12,19 +18,27 @@ source "${MISE_CONFIG_DIR:-$HOME/.config/mise}/lib/scm.sh"
 
 src=$(scm_origin_dir)
 
-# Rows (TSV): repo name path branch ahead behind dirty pr tab agent
-rows() { # main
-  local main=$1 repo prs agents path='' branch='' line name ab ahead behind dirty pr tab tabid agent
+# Rows (TSV): repo name path branch ahead behind dirty pr tab agent workspace against
+rows() { # main global
+  local main=$1 global=$2 repo prs path='' branch='' line name ab ahead behind dirty pr tab agent workspace ref refout snap res fields
   repo=$(scm_repo_name "$main")
   repo=${repo:-$(basename "$main")}
+  # The integration ref of this repository: its own main checkout decides. A setting that is not a branch name is
+  # reported and does not stop the listing: the counts of its rows are unknown.
+  if refout=$(scm_integration_ref "$main" 2>&1); then
+    ref=$refout
+  else
+    ref=''
+    scm_warn "${refout#error: }; the counts of $main are unknown"
+  fi
   prs=''
   if [[ -z ${usage_no_pr:-} ]] && command -v gh >/dev/null 2>&1; then
     prs=$(cd "$main" && timeout 15 gh pr list --state all --limit 100 --json headRefName,state,number \
       --jq '.[] | [.headRefName, "#\(.number) \(.state)"] | @tsv' 2>/dev/null || true)
   fi
-  agents=''
-  if [[ ${HERDR_ENV:-} == 1 ]]; then
-    agents=$(herdr agent list 2>/dev/null | jq -r '.result.agents[] | [.tab_id, (.name // "-"), .agent_status] | @tsv' 2>/dev/null || true)
+  snap=''
+  if [[ -n $global ]]; then
+    snap=$(jq -sc 'add' <<<"$global"$'\n'"$(scm_herdr_repo "$main")")
   fi
   while IFS= read -r line; do
     case $line in
@@ -33,19 +47,35 @@ rows() { # main
       "")
         if [[ -n $path ]]; then
           name=$(basename "$path")
-          ab=$(git -C "$path" rev-list --left-right --count origin/main...HEAD 2>/dev/null || echo "? ?")
+          ab="? ?"
+          [[ -z $ref ]] || ab=$(git -C "$path" rev-list --left-right --count "$ref...HEAD" 2>/dev/null || echo "? ?")
           behind=${ab%%[[:space:]]*}
           ahead=${ab##*[[:space:]]}
           dirty=$(git -C "$path" status --porcelain 2>/dev/null | wc -l)
           pr=$([[ -n $branch ]] && awk -F'\t' -v b="$branch" '$1 == b {print $2; exit}' <<<"$prs" || true)
-          tab='-' agent='-'
-          tabid=$(cat "$(scm_tab_file "$path" 2>/dev/null || echo /nonexistent)" 2>/dev/null || true)
-          if [[ -n $tabid ]]; then
-            tab=$(herdr tab get "$tabid" 2>/dev/null | jq -r '.result.tab.label // "-"' 2>/dev/null || echo "-")
-            agent=$(awk -F'\t' -v t="$tabid" '$1 == t {print $2 ":" $3; exit}' <<<"$agents")
+          tab='-' agent='-' workspace='-'
+          if [[ -n $snap ]]; then
+            # a worktree whose worker could not be worked out shows ?, it does not stop the listing
+            tab='?' agent='?' workspace='?'
+            res=$(scm_worker_resolve "$path" "$snap") || res=''
+            fields=''
+            [[ -z $res ]] || fields=$(jq -r '
+              def shown: if (.tab.label // "") != "" then .tab.label else .tab.id end;
+              def of_agent: "\(.name):\(.status)";
+              [ (if .tab.state == "found" or .tab.state == "foreign" then shown
+                 elif .tab.state == "unknown" or .tab.state == "ambiguous" then "?"
+                 else "-" end),
+                (if .agent.state == "found" then (.agent | of_agent)
+                 elif .agent.state == "unknown" or (.agents_known | not) then "?"
+                 elif .tab_agent != null then (.tab_agent | of_agent)
+                 else "-" end),
+                (if .workspace.state == "found" then .workspace.id
+                 elif .workspace.state == "unknown" then "?"
+                 else "-" end) ] | @tsv' <<<"$res") || fields=''
+            [[ -z $fields ]] || IFS=$'\t' read -r tab agent workspace <<<"$fields"
           fi
-          printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-            "$repo" "$name" "$path" "${branch:-"(detached)"}" "$ahead" "$behind" "$dirty" "${pr:--}" "$tab" "${agent:--}"
+          printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+            "$repo" "$name" "$path" "${branch:-"(detached)"}" "$ahead" "$behind" "$dirty" "${pr:--}" "$tab" "$agent" "$workspace" "${ref:--}"
         fi
         path=''
         ;;
@@ -67,19 +97,26 @@ else
   mains=("$(scm_main_checkout "$src")") || scm_die "$src is not inside a git repository"
 fi
 
+# One snapshot of the herdr lists for the whole listing, when herdr is on PATH; empty means no herdr.
+global=''
+if scm_herdr_available; then
+  global=$(scm_herdr_global)
+fi
+
 all=''
 for m in "${mains[@]}"; do
-  all+=$(rows "$m")$'\n'
+  all+=$(rows "$m" "$global")$'\n'
 done
 all=${all%$'\n'}
 
 if [[ -n ${usage_json:-} ]]; then
   jq -R -s 'split("\n") | map(select(length > 0) | split("\t")
     | {repo: .[0], name: .[1], path: .[2], branch: .[3], ahead: (.[4] | tonumber? // null),
-       behind: (.[5] | tonumber? // null), dirty: ((.[6] | tonumber? // 0) > 0), pr: .[7], tab: .[8], agent: .[9]})' <<<"$all"
+       behind: (.[5] | tonumber? // null), dirty: ((.[6] | tonumber? // 0) > 0), pr: .[7], tab: .[8], agent: .[9],
+       workspace: .[10], against: .[11]})' <<<"$all"
 else
   {
-    printf 'REPO\tNAME\tBRANCH\tAHEAD\tBEHIND\tDIRTY\tPR\tTAB\tAGENT\n'
+    printf 'REPO\tNAME\tBRANCH\tAHEAD\tBEHIND\tDIRTY\tPR\tTAB\tAGENT\tWORKSPACE\tAGAINST\n'
     cut -f1,2,4- <<<"$all"
   } | column -t -s $'\t'
 fi

@@ -78,9 +78,9 @@ The safety net first: the helper and the five tasks are rewritten by the groups 
 
 ## 9. `ls`
 
-- [ ] 9.1 Tests first, failing: "Columns keep their order", "Counts follow the integration ref", "A worker is listed", and "JSON listing" with the new keys (`tests/run.sh tests/unit/scm-worktree-ls.bats` fails)
-- [ ] 9.2 `ls`: per repository the integration ref for ahead and behind, the columns `WORKSPACE` and `AGAINST` after the old ones (JSON `workspace` and `against`), the tab and agent from the live lookup of the worker with `herdr-tab` as the fallback, herdr called once per listing when it is on `PATH`, `-` when it is not (`tests/run.sh tests/unit/scm-worktree-ls.bats`)
-- [ ] 9.3 Whole suite green; commit group 9 (`mise run test`)
+- [x] 9.1 Tests first, failing: "Columns keep their order", "Counts follow the integration ref", "A worker is listed", and "JSON listing" with the new keys (`tests/run.sh tests/unit/scm-worktree-ls.bats` fails)
+- [x] 9.2 `ls`: per repository the integration ref for ahead and behind, the columns `WORKSPACE` and `AGAINST` after the old ones (JSON `workspace` and `against`), the tab and agent from the live lookup of the worker with `herdr-tab` as the fallback, herdr called once per listing when it is on `PATH`, `-` when it is not (`tests/run.sh tests/unit/scm-worktree-ls.bats`)
+- [x] 9.3 Whole suite green; commit group 9 (`mise run test`)
 
 ## 10. One writer per worktree
 

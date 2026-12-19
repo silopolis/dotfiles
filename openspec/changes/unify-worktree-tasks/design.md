@@ -392,5 +392,15 @@ Part 4 (closing a worker: groups 8 and 9):
 - `scm_kept_branch_name` quotes the replacements of `{branch}` and `{stem}` (an ampersand in a branch name stays one with bash 5.2 and later); tests with an ampersand in `scm-worktree-keep.bats`.
 - The scratch path that the redaction tool read as a home path in `scm-herdr-helpers.bats` was `$DT_SCM_DIR/home` on three lines (344, 410, 413), not line 379: it is `$DT_SCM_HOME` now.
 - Mutant `scm-group-close` (`--group` added to the workspace close of `rm`): the fake refuses it, so 27 tests fail.
+- Group 9, `ls` takes the same decision as `rm` from the same functions: one snapshot of `agent list`, `tab list` and `pane list` for the whole listing (also with `--all`), one `worktree list --cwd` for each repository, then `scm_worker_resolve` for each worktree, with no call of herdr of its own.
+  "Herdr called once per listing" (task 9.2) is read as that: each of the four reads is made once for a listing, and the `worktree list` once for each repository that it lists, never once for each worktree; one call alone could not give the workspace, the agent and the tab.
+  `HERDR_ENV` is no longer read: herdr on `PATH` is what makes `ls` call it, as for the other tasks, and without it TAB, AGENT and WORKSPACE are `-`.
+- A column is `-` when there is nothing there and `?` when a read of herdr failed, printed nothing or printed what is not a list: TAB and AGENT are `?` when the agent list could not be read, WORKSPACE when the worktree list could not, TAB also when the tab list or the pane list could not.
+  The JSON carries the same strings (`tab`, `agent` and `workspace` are strings, as before), which is a choice of this build: the tasks only say `-` for no herdr.
+  The agent of a worktree is the one of its recorded name (`name:status`), else the first agent of the tab that was found (so a worktree made before the change, with only `herdr-tab`, still shows the agent of that tab, as it did), else `-`.
+  The main checkout's row shows the workspace that herdr says is open on it (the primary workspace), and no tab and no agent.
+- `AGAINST` is `scm_integration_ref` of the main checkout of each repository, so `ls --all` shows each repository's own ref.
+  A setting that is not a branch name makes `ls` print a warning that names the variable and the repository, show `?` for the counts of its rows (`null` in the JSON) and `-` for the ref, and go on, where the tasks that create or remove something refuse (`ls` does neither, and `ls --all` must still list the other repositories); a ref that does not exist is named and its counts are `?`.
+- The scenario "The default is main" is now proved through `ls --json` (`against` is `origin/main` for every row with no setting), the form that part 2 left for this group.
 
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
