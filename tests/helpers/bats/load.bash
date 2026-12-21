@@ -40,6 +40,8 @@ DT_BATS_GLUE_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 . "$DT_BATS_GLUE_DIR/../live.sh"
 # shellcheck source=/dev/null
 . "$DT_BATS_GLUE_DIR/../scm.sh"
+# shellcheck source=/dev/null
+. "$DT_BATS_GLUE_DIR/../seed.sh"
 
 BATS_LIB_PATH="$DT_TESTS_DIR/.lib${BATS_LIB_PATH:+:$BATS_LIB_PATH}"
 export BATS_LIB_PATH

@@ -4,6 +4,19 @@ gitleaks = "8.30.1"
 shellcheck = "0.11.0"
 hk = { version = "2.10.0", workflow = "release.yml" }
 
+# Settings of the global worktree tasks (scm:worktree:*) for this repository: the agents are named after their role
+[vars]
+scm_agent_pattern = "chezmoi-{role}"
+
+# Project hooks of the global worktree tasks, both in scripts/worktree-hooks.sh (the tasks run them when they exist)
+[tasks."scm:worktree:hook:post-create"]
+description = "Seed tests/.lib of a new worktree from the main checkout, with no network (WT_SOURCE; nothing when it is unset)"
+run = "scripts/worktree-hooks.sh post-create"
+
+[tasks."scm:worktree:hook:pre-remove"]
+description = "Refuse to remove a worktree unless .state/export-commit holds none or a commit that is in origin/main"
+run = "scripts/worktree-hooks.sh pre-remove"
+
 [tasks."hooks:install"]
 description = "Install the pre-commit secret scan as a .git/hooks shim, which every git version runs"
 run = "hk install --legacy"

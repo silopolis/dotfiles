@@ -427,4 +427,51 @@ Part 5, group 10 (one writer per worktree; one session for each group from here 
 - `lib/scm.sh` is unchanged: `scm_agents_in` needed no fix.
   `agent:dispatch` keeps its own check of the agent name (`herdr agent get` that fails for any reason lets the name pass), which `new` replaced by `scm_agent_taken` in group 7; it is outside this group.
 
+Part 5, group 11 (this repository's tooling: the seeding, the two hooks, `mise.toml`, the scenario table):
+
+- Two counts of the tasks do not hold.
+  "A new worktree is seeded without the network" has seven scenarios besides the hook (not eight), and "A worker is closed only after its session export" six besides the `mise tasks ls` and the `AGENTS.md` ones (not seven).
+  `deps-from.bats` has the seven, `worktree-hooks.bats` the six, the hook scenario and the `mise tasks ls` one; the `AGENTS.md` one is group 13's.
+- `tests/unit/runner.bats` tests nothing of `tests/deps.sh`, which the brief of the group said it did: the script had no test.
+  `deps-from.bats` tests `--from`, and the fetch mode only as the control of the network probe (its `git clone` is refused and recorded); a real clone needs a network and is not tested.
+- The helper `tests/helpers/seed.sh` is not in the tasks.
+  It builds the scratch source checkout (two synthetic libraries, each a repository with the modes 0775 and 0664 of a group-writable checkout), the scratch tree with copies of `deps.sh` and of the hook script and a `deps.txt` pinned to the libraries, and the probe of "no network call": a `git` that logs every call and refuses the words clone, fetch, pull, push, ls-remote, remote and submodule, any URL and every protocol but file, and a `curl`, `wget` and `ssh` that fail.
+  Both test files use it, and `dt_seed_probe` puts the probe in any `bin`, so the guard tests prove that `pre-remove` never fetches.
+  No test runs the repository's own `scripts/worktree-hooks.sh` for a `post-create` or its own `tests/deps.sh`: that would replace the libraries that the run is using.
+- `tests/deps.sh --from`, the arguments: none, or exactly `--from <directory>`.
+  Any other call, including a bare argument that the script used to ignore, is refused with a usage message and exit 1 before anything is created; so is `--from` followed by a word that starts with a dash (a directory with such a name is written `./-name`).
+  A directory that does not exist is refused too, naming it: the spec says "without a directory", and a typo that exits 0 would hide itself.
+- `tests/deps.sh --from`, what is copied:
+  - a library of the source counts only when it is a directory that is not a link, with a `.git` that is a directory (a `.git` file points at another repository, so the copy would depend on it), at the pinned commit, and with nothing in `git status --porcelain --ignored` (an untracked or an ignored file is a change; the three real libraries have none);
+  - the copy is checked again after `cp -R` (not a link, at the pinned commit, clean) and only then moved into place; a link in the source is refused by both checks, so the test of the link was run with both removed;
+  - the source is only read: git runs with `GIT_OPTIONAL_LOCKS=0`, so `git status` never rewrites the source's index (a test compares names, inodes, modes, sizes and times of the source before and after, on a source whose index has stale stat data);
+  - a library of the tree at another commit is replaced when the source can give it, and kept and named as left when it cannot; one at its pin is not compared with the source and not touched (inodes and times unchanged).
+- `tests/deps.sh --from`, the output: one line for each library, `<name> <tag> <commit>: seeded from <path>`, `already at the pinned commit` or `left, <why>`, and when any was left a last line that says to run `mise run test:deps`.
+  The script has no explicit `exit 0` at its end: with it shellcheck reports SC2329 for `cleanup`, which only the exit trap calls; the status is that of the last command, 0.
+  Measured on copies of the three real libraries (never on the real ones): all three seeded with modes 750 and 640 under umask 0027 from directories of 775 and files of 664, clean, and a second run says "already at the pinned commit" three times.
+- `scripts/worktree-hooks.sh post-create` runs `tests/deps.sh --from "$WT_SOURCE"` from the script's own directory and passes its status on.
+  With `WT_SOURCE` unset or empty it does nothing and prints nothing, which is what the deployed `new` gives it until group 12.
+  A `WT_SOURCE` that is not a directory is the usage error of `deps.sh`, so the hook fails and `new` stops, naming the hook; only a hand-made call can cause it.
+- `scripts/worktree-hooks.sh pre-remove`, the worktree and the marker:
+  - the worktree is `WT_PATH`, else the work tree that holds the current directory (outside one, with no `WT_PATH`, it refuses);
+  - the marker is a file whose first line, trimmed of blanks and a carriage return, is the whole answer, and only blank lines may follow it;
+  - the accepted values are the word `none` in lower case, or 7 to 40 hexadecimal digits that resolve in the worktree to a commit whose hash starts with them and that is an ancestor of `refs/remotes/origin/main`.
+    A ref name (`origin/main`, `HEAD`, `main`) is not a hash and is refused, and neither is a branch named like an abbreviated hash (git resolves the name to the branch, whose commit does not start with those digits);
+  - a repository with no `origin/main` refuses, naming it, since it cannot show that the export was pushed.
+- `scripts/worktree-hooks.sh pre-remove`, the refusal and the rest:
+  - it never fetches: a push from another clone is refused until `git fetch origin` has been run in this repository, and the refusal says so (a test shows the refusal, that origin's remote-tracking ref did not move and that the probe saw no network call, then fetches with the real git and sees it pass);
+  - the message names the worktree, the marker, what to write (the hash that `git rev-parse HEAD` prints in the checkout where the export was pushed, or `none` for a worker with nothing to export) and that `--force` does not skip the check; the script holds no reference to `WT_FORCE` outside its comments (a test greps for it) and a test runs it with `WT_FORCE=1` and with `WT_FORCE=0`;
+  - the exit status is 1 for a refusal and 2 for a call that is not `post-create` or `pre-remove` with nothing after it;
+  - on a pass it prints one line on standard error, naming `none` or the short hash.
+- `mise.toml`: `[vars] scm_agent_pattern = "chezmoi-{role}"` and the two tasks, `run = "scripts/worktree-hooks.sh post-create"` and `... pre-remove`, with no `dir` (the tasks run `mise -C <worktree> run`, which runs a task in its project directory).
+  `worktree-hooks.bats` runs the whole chain in the harness on a scratch repository that holds this repository's `mise.toml` without its `[tools]` (a run with tools would install them): `new` seeds the new worktree through the hook, `rm --force` of a worktree with no marker is refused by `pre-remove` and passes once `none` is written, and `done` of a merged worktree is stopped the same way and passes with the hash of a pushed export.
+- The scenario table of `tests/README.md` has 84 rows (the 7 scenarios of the requirements that the change leaves alone, plus the 77 of its delta), in the order of the specification as it will stand after the archive.
+  A script of the session (not committed) checks that each row names a file that exists and holds a test whose name starts with the scenario's title: 84 rows, 0 problems, no duplicate and no scenario of the delta missing.
+  The names of the tests of groups 2 to 10 already started with the scenario titles, so none was renamed; "Targets match the source" is proved by `smoke/scm-worktree-live.bats`, strict, so its row says that it is red until the deployment.
+  The rows of the five `scm` mutants in `tests/mutants/README.md` were in already.
+- Sabotages instead of a mutant (the tasks name none): 16 one-line edits of `tests/deps.sh` (the index lock, the modes kept by `cp -a`, the commit not compared, the status not read, the ignored files not counted, the link and the `.git` file accepted, the copy not checked, a library not replaced, the hint removed, an option after `--from` accepted, the temporary directory left, a left library made a failure, a network call added, the library at its pin not recognised, a source that is not a directory accepted) and 18 of `scripts/worktree-hooks.sh` (`none` not special, `WT_FORCE` honoured, ref names accepted, the hash prefix not compared, the ancestry skipped, the local `main` used, a fetch added, a missing `origin/main` accepted, a second line ignored, an unset `WT_SOURCE` not ignored, `deps.sh` looked up in the current directory, its status swallowed, `WT_PATH` ignored, the usage status 1, a refusal that exits 0, the word `none` missing from the message, a carriage return not trimmed, a directory accepted as the marker) each fail at least one test.
+  Two of them passed at first and made a test stricter: the link (the two checks cover each other) and the word `none` in the message (the second mention of it covered the first; the test now pins "or the word none when this worker has nothing to export").
+- The whole suite and the mutants are not run by this session, as the brief says: the orchestrator measures them on an exported copy of the commit.
+  This session ran its own files (`deps-from.bats` 26 tests, `worktree-hooks.bats` 29, `runner.bats` 8: 63, 0 failures, 3 jobs, 48 s together) and the quick checks.
+
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->

@@ -1,6 +1,6 @@
 # Tests
 
-The proof of this repository's shell code: the wrapper that keeps secrets out of an agent's environment, the shell startup, and the chezmoi install scripts.
+The proof of this repository's shell code: the wrapper that keeps secrets out of an agent's environment, the shell startup, the chezmoi install scripts, and the global worktree tasks (`scm:worktree:*`, `agent:dispatch`) with the project hooks of this repository.
 It is a bats suite, run with one command, in a scratch home, with a JUnit report.
 Nothing here is deployed: `tests/` sits outside `home/`, so chezmoi never sees it.
 
@@ -12,6 +12,9 @@ Nothing here is deployed: `tests/` sits outside `home/`, so chezmoi never sees i
 - `mise run test:live` runs everything, including the tests that read this machine (serial).
 - `mise run test:mutants` proves that each suite can fail (see `mutants/README.md`).
 - `tests/run.sh [bats options] [paths]` is what the tasks call; it works from any directory and takes test files or directories to run only those.
+- `tests/deps.sh --from <checkout>` seeds `tests/.lib` from the `tests/.lib` of another checkout of this repository, with no network call: a library is copied (with the umask of the caller, not the source's modes) only when the checkout holds it at the commit that `deps.txt` pins with a clean work tree, and any other library is left for `mise run test:deps`.
+  A new worktree is seeded this way: the `post-create` hook of `mise.toml` (`scripts/worktree-hooks.sh`) runs it with the main checkout.
+  It replaces a library of this tree that is at another commit, so run it while no test run is using the libraries; the tests of it work on scratch copies (`helpers/seed.sh`).
 
 The run prints `jobs: <n>` first, then the TAP lines, then the numbers of tests, failures and skips and the result of the canary scan.
 It exits 0 when every test passes or is skipped.
@@ -58,6 +61,16 @@ The stub forwards an allow-list of read-only calls to the real tool (`brew list`
 `sudo` is a logging stub in both modes: it never elevates.
 Live mode is used only by the live tests.
 
+## The global-task harness
+
+The tests of the global mise tasks (`scm:worktree:{new,rm,done,ls}`, `agent:dispatch` and the helper `lib/scm.sh`) run the real `git`, `jq`, `mise` and `usage`, because the project variables, the trust and the hooks that the tasks depend on must run for real.
+`helpers/scm.sh` builds, below the test's own directory, a bare `origin` with `main` and `dev`, a clone of it, a scratch `MISE_CONFIG_DIR` that holds the helper and the tasks copied from the source under test (`DOTFILES_TEST_SOURCE`), and a `bin` directory that is the whole `PATH`: links to the real tools, and the two fakes under the names `herdr` and `gh`.
+The tasks run under `env -i`, with no `HERDR_` variable and no configuration of the machine; the tasks deployed under `~/.config/mise` are never run.
+Nothing reaches the live herdr: `helpers/fake-herdr` keeps its state in JSON under the test's directory, logs every call, and exits 1 on `workspace close --group`, on `worktree remove` and on a close of the primary workspace; `helpers/fake-gh` answers `pr list` from a file.
+A test that must show that no network was reached puts a probe in its `bin` (`dt_seed_probe` of `helpers/seed.sh`): a `git` that logs its calls and refuses the commands and the URLs that could reach a network, and a `curl`, `wget` and `ssh` that fail.
+`tests/deps.sh --from` and `scripts/worktree-hooks.sh` are tested on scratch copies of themselves (`helpers/seed.sh`: two synthetic libraries pinned to scratch repositories, a source checkout that holds them, and a tree that holds the copies); a test never runs the repository's own `tests/deps.sh`, which would replace the libraries the run is using.
+Each mutant of `mutants/scm/` breaks the helper or a task, and makes at least one test of these files fail (see `mutants/README.md`).
+
 ## Isolation rules
 
 - Every test runs the code under test under `env -i`, with a scratch home below `BATS_TEST_TMPDIR`; the real home is read only by the live tests.
@@ -89,9 +102,12 @@ The helpers also read three variables that a test may set for one call: `DT_TIME
 
 ## Layout
 
-- `run.sh`, `deps.sh`, `deps.txt`: the entry point, and the pinned helper libraries (name, URL, tag, commit; a moved tag fails the fetch).
+- `run.sh`, `deps.sh`, `deps.txt`: the entry point, and the pinned helper libraries (name, URL, tag, commit; a moved tag fails the fetch); `deps.sh` fetches them, or seeds them from another checkout with `--from`.
 - `unit/`, `smoke/`: the `.bats` files, one per area.
-- `helpers/*.sh`: plain bash that calls no bats function and reads no bats variable, so that another runner can reuse it: `common.sh` (tool lookup, shells, GNU time), `scratch.sh` (scratch homes, the `env -i` and pseudo-terminal runners), `synth.sh` (synthetic names and canaries), `fixtures.sh` and `script-fixtures.sh` (stubs and fixtures made at run time), `render.sh` (the scratch render and the shells started on it), `kinds.sh` (the thirteen shell kinds of the environment tests, and the counts they print), `compare.sh`, `timing.sh`, `scripts.sh` (render the install scripts, read the data), `harness.sh` and `stub` (the two modes), `session-probe.sh` (the probe of `manual-steps.md` of the change `correct-shell-environment`, which prints counts and modes for the user's live checks), `live.sh` (the lines of that probe that the live tests reuse, the walk up the parent chain and the count of the names of a private file that a process holds).
+  The global worktree tasks have `unit/scm-worktree-{new,hooks,merge,ls,dispatch,static,integration,keep,herdr,close}.bats` (one per area of the tasks), `unit/scm-herdr-helpers.bats` (the helpers of `lib/scm.sh` that read herdr), `unit/scm-fakes.bats` and `unit/scm-worktree-harness.bats` (the two fakes and the harness themselves) and `smoke/scm-worktree-live.bats` (the deployed targets, tagged `live`).
+  `unit/deps-from.bats` tests `tests/deps.sh --from` and `unit/worktree-hooks.bats` the two hooks of this repository (`scripts/worktree-hooks.sh`) and their tasks in `mise.toml`.
+- `helpers/*.sh`: plain bash that calls no bats function and reads no bats variable, so that another runner can reuse it: `common.sh` (tool lookup, shells, GNU time), `scratch.sh` (scratch homes, the `env -i` and pseudo-terminal runners), `synth.sh` (synthetic names and canaries), `fixtures.sh` and `script-fixtures.sh` (stubs and fixtures made at run time), `render.sh` (the scratch render and the shells started on it), `kinds.sh` (the thirteen shell kinds of the environment tests, and the counts they print), `compare.sh`, `timing.sh`, `scripts.sh` (render the install scripts, read the data), `harness.sh` and `stub` (the two modes), `session-probe.sh` (the probe of `manual-steps.md` of the change `correct-shell-environment`, which prints counts and modes for the user's live checks), `live.sh` (the lines of that probe that the live tests reuse, the walk up the parent chain and the count of the names of a private file that a process holds), `scm.sh` (the harness of the global tasks: a scratch repository with a bare origin, the tasks copied into a scratch mise configuration, `env -i`) and `seed.sh` (the scratch world of the seeding tests, and the probe that proves that no network was reached).
+- `helpers/fake-herdr`, `helpers/fake-gh`: the test doubles of `herdr` and `gh` that the harness puts in the `PATH` of the tasks, bash and `jq` scripts that are run, never sourced; the header of each is its reference.
 - `helpers/bats/`: the bats glue only: `load.bash` (libraries and the `require_*` skips), `scripts.bash`, `setup_suite.bash`.
 - `fixtures/`: small synthetic files (each under 4 KiB).
 - `mutants/`: the deliberately broken copies of the code under test, and their README.
@@ -116,7 +132,7 @@ GNU parallel runs the tests of `--jobs` when it is found, and GNU time times the
 ## Scenarios
 
 Each scenario of the specifications that this suite proves, with the file that proves it, or the reason it is manual.
-The rows equal the number of scenarios of `openspec/specs/agent-environment/spec.md`, `shell-startup/spec.md`, `install-scripts/spec.md` and `shell-environment/spec.md`, and of the one requirement of `neovim-config/spec.md` that a test proves, the development command (the other requirements of that specification are checked by hand with chezmoi).
+The rows of this table equal the number of scenarios of `openspec/specs/agent-environment/spec.md`, `shell-startup/spec.md`, `install-scripts/spec.md` and `shell-environment/spec.md`, and of the one requirement of `neovim-config/spec.md` that a test proves, the development command (the other requirements of that specification are checked by hand with chezmoi).
 The ids in parentheses are the names that the old scratch harness gave its cases: each test name of the isolated, render and live files starts with one, except three live cases that were renamed, `bat-live-scratch` (the test `live bat-scratch`), `vimrc-no-N` (`live vimrc`) and `mise-pending` (`live mise-pending`).
 
 | Specification | Scenario | Proof |
@@ -264,5 +280,99 @@ The ids in parentheses are the names that the old scratch harness gave its cases
 | neovim-config | Works without aliases and in the usual shells | `unit/nvim-dev.bats` (runs under sh, dash and bash, runs as a program found on `PATH`) |
 | neovim-config | Portable and published as it is | `unit/nvim-dev.bats` (first line and syntax, shellcheck, no home path and no e-mail address) |
 | neovim-config | The target is managed and executable | `unit/nvim-dev.bats` (`chezmoi dump` of the target) |
+
+### The global mise tasks
+
+A second table, for `openspec/specs/global-mise-tasks/spec.md` as it stands once the change `unify-worktree-tasks` is archived: the 7 scenarios of the requirements that the change leaves alone and the 77 of its delta, one row for each, with the file that proves it.
+The test names of those files start with the title of their scenario, so `grep '^@test "<title>'` finds them.
+The rows equal the number of scenarios of the specification, which `rg -c '^#### Scenario' openspec/specs/global-mise-tasks/spec.md` counts after the archive.
+The scenarios that the change adds to `shell-test-harness` and `spec-workflow` are proved by `unit/scm-fakes.bats` and `unit/scm-worktree-harness.bats` (the fakes, the harness and its isolation), `unit/scm-worktree-static.bats` and the `shellcheck` tests of the other files (static checks), `unit/deps-from.bats` (`tests/deps.sh --from`), `unit/worktree-hooks.bats` (the two hooks and their tasks in `mise.toml`) and the mutants of `mutants/scm/`.
+
+| Specification | Scenario | Proof |
+| --- | --- | --- |
+| global-mise-tasks | Tasks are listed | `unit/scm-worktree-new.bats` |
+| global-mise-tasks | Aliases resolve | `unit/scm-worktree-new.bats` |
+| global-mise-tasks | Targets match the source | `smoke/scm-worktree-live.bats`, opt-in with `DOTFILES_TEST_LIVE=1`; strict, so red while a deployed target differs from the source in content or mode, until the deployment of the change |
+| global-mise-tasks | shellcheck is clean | `unit/scm-worktree-static.bats` |
+| global-mise-tasks | Nothing machine-specific | `unit/scm-worktree-new.bats` |
+| global-mise-tasks | Happy path | `unit/scm-worktree-new.bats` |
+| global-mise-tasks | Duplicate branch is refused | `unit/scm-worktree-new.bats` |
+| global-mise-tasks | Repository with its own worktree task | `unit/scm-worktree-new.bats` |
+| global-mise-tasks | A base that does not exist | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | core.worktree is reported, not fixed | `unit/scm-worktree-new.bats` |
+| global-mise-tasks | Squash-merged branch | `unit/scm-worktree-merge.bats` |
+| global-mise-tasks | Commits after the merge keep the branch | `unit/scm-worktree-merge.bats` |
+| global-mise-tasks | No gh | `unit/scm-worktree-merge.bats` |
+| global-mise-tasks | The proof names the ref | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | Dirty worktree is refused | `unit/scm-worktree-merge.bats` |
+| global-mise-tasks | Remote branch is kept | `unit/scm-worktree-merge.bats` |
+| global-mise-tasks | A refusing pre-remove hook stops the removal | `unit/scm-worktree-hooks.bats` |
+| global-mise-tasks | Order of the steps | `unit/scm-worktree-close.bats` and `unit/scm-worktree-hooks.bats` |
+| global-mise-tasks | Fresh worktree survives --all-merged | `unit/scm-worktree-merge.bats` |
+| global-mise-tasks | Merged worktree is cleaned by --all-merged | `unit/scm-worktree-merge.bats` |
+| global-mise-tasks | Explicit target without own commits | `unit/scm-worktree-merge.bats` |
+| global-mise-tasks | Forcing all merged is refused | `unit/scm-worktree-hooks.bats` |
+| global-mise-tasks | JSON listing | `unit/scm-worktree-ls.bats` |
+| global-mise-tasks | Columns keep their order | `unit/scm-worktree-ls.bats` |
+| global-mise-tasks | Counts follow the integration ref | `unit/scm-worktree-ls.bats` |
+| global-mise-tasks | A worker is listed | `unit/scm-worktree-ls.bats` |
+| global-mise-tasks | Relative brief is refused | `unit/scm-worktree-dispatch.bats` |
+| global-mise-tasks | post-create hook runs | `unit/scm-worktree-hooks.bats` |
+| global-mise-tasks | post-create knows the main checkout | `unit/scm-worktree-hooks.bats` |
+| global-mise-tasks | The removal hooks receive their variables | `unit/scm-worktree-close.bats` and `unit/scm-worktree-hooks.bats` |
+| global-mise-tasks | No hook defined | `unit/scm-worktree-hooks.bats` |
+| global-mise-tasks | The default is main | `unit/scm-worktree-integration.bats` and `unit/scm-worktree-ls.bats` |
+| global-mise-tasks | The integration branch comes from a project setting | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | The flag still wins | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | A global setting is the default of every repository | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | A local integration branch | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | Merge proof against the integration branch | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | A local merge is cleaned without a push | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | The pull request proof names the integration branch | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | A missing integration ref is refused | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | A bad branch name is refused | `unit/scm-worktree-integration.bats` |
+| global-mise-tasks | No flag, no herdr call | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | Open only | `unit/scm-worktree-close.bats` and `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | Herdr missing | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | Herdr fails after the worktree exists | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | No primary workspace | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | Unknown workspace | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | Another workspace than the primary | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | The environment variable is ignored | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | Default placement is linked | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | Placement main | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | Tab means main | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | The project setting and the flag | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | The environment reaches the agent | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | Patterns with a task and a role | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | A missing flag is refused | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | The flags win | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | An invalid result is refused | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | A taken name is refused first | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | Without a pattern the name is derived as before | `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | The record | `unit/scm-worktree-close.bats` and `unit/scm-worktree-herdr.bats` |
+| global-mise-tasks | A moved worker is still found | `unit/scm-worktree-close.bats` |
+| global-mise-tasks | The name is gone | `unit/scm-worktree-close.bats` |
+| global-mise-tasks | A worktree from before the change | `unit/scm-worktree-close.bats` |
+| global-mise-tasks | Linked placement | `unit/scm-worktree-close.bats` |
+| global-mise-tasks | Main placement | `unit/scm-worktree-close.bats` |
+| global-mise-tasks | A working agent is refused | `unit/scm-worktree-close.bats` |
+| global-mise-tasks | A linked workspace nobody recorded | `unit/scm-worktree-close.bats` |
+| global-mise-tasks | The task's own tab is not closed | `unit/scm-worktree-close.bats` |
+| global-mise-tasks | Keep the herdr places | `unit/scm-worktree-close.bats` |
+| global-mise-tasks | Never the group | `unit/scm-worktree-close.bats` |
+| global-mise-tasks | A forced removal | `unit/scm-worktree-hooks.bats` |
+| global-mise-tasks | A normal removal | `unit/scm-worktree-hooks.bats` |
+| global-mise-tasks | done --force | `unit/scm-worktree-hooks.bats` |
+| global-mise-tasks | The project setting keeps the branch | `unit/scm-worktree-keep.bats` |
+| global-mise-tasks | The flag wins | `unit/scm-worktree-keep.bats` |
+| global-mise-tasks | An unmerged branch is still deleted | `unit/scm-worktree-keep.bats` |
+| global-mise-tasks | A taken name refuses the removal | `unit/scm-worktree-keep.bats` |
+| global-mise-tasks | A directory conflict refuses the removal | `unit/scm-worktree-keep.bats` |
+| global-mise-tasks | A second agent is refused | `unit/scm-worktree-dispatch.bats` |
+| global-mise-tasks | A subdirectory counts | `unit/scm-worktree-dispatch.bats` |
+| global-mise-tasks | A shared prefix does not count | `unit/scm-worktree-dispatch.bats` |
+| global-mise-tasks | The main checkout is exempt | `unit/scm-worktree-dispatch.bats` |
+| global-mise-tasks | A missing name falls back to the pane | `unit/scm-worktree-dispatch.bats` |
 
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
