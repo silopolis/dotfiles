@@ -283,9 +283,9 @@ The ids in parentheses are the names that the old scratch harness gave its cases
 
 ### The global mise tasks
 
-A second table, for `openspec/specs/global-mise-tasks/spec.md` as it stands once the change `unify-worktree-tasks` is archived: the 7 scenarios of the requirements that the change leaves alone and the 77 of its delta, one row for each, with the file that proves it.
+A second table, for `openspec/specs/global-mise-tasks/spec.md` as the change `unify-worktree-tasks` left it (archived 2026-12-21): the 7 scenarios of the requirements that the change left alone and the 77 of its delta, one row for each, with the file that proves it.
 The test names of those files start with the title of their scenario, so `grep '^@test "<title>'` finds them.
-The rows equal the number of scenarios of the specification, which `rg -c '^#### Scenario' openspec/specs/global-mise-tasks/spec.md` counts after the archive.
+The rows equal the number of scenarios of the specification, which `rg -c '^#### Scenario' openspec/specs/global-mise-tasks/spec.md` counts.
 The scenarios that the change adds to `shell-test-harness` and `spec-workflow` are proved by `unit/scm-fakes.bats` and `unit/scm-worktree-harness.bats` (the fakes, the harness and its isolation), `unit/scm-worktree-static.bats` and the `shellcheck` tests of the other files (static checks), `unit/deps-from.bats` (`tests/deps.sh --from`), `unit/worktree-hooks.bats` (the two hooks and their tasks in `mise.toml`) and the mutants of `mutants/scm/`.
 
 | Specification | Scenario | Proof |

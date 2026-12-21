@@ -532,4 +532,14 @@ Group 12 (the rebase, the deployment and the live check; the results are in the 
 
 - The branch was rebased on `main` on 2026-12-21, before the deployment, so the commits that the session exports of the build quote are, after the rebase, the second hash of each pair: `cea801a` became `ca42c9f`, `ee733ca` `8539145`, `793ba06` `bfa98b7`, `21b601b` `30a976d`, `fd194d5` `2dd6f31`, `2d86973` `63d5a48`, `304b781` `eee0d2d`, `2e9a03e` `4867ae3`, `ac3de01` `9c1ab54`, `087adbf` `86e2869`, `926c145` `efcb67d`, `6a0d26d` `a273e77`, `a03af60` `531fecc`, `3273913` `cb6ebcc`, `d1460b1` `dac5635`, `386fc0a` `ca2ff27`, `c08109e` `b58194b`, `6329422` `c9988ac`, `69d3d7c` `bb899dd` and `b0a1122` `787f1c4`.
 
+Group 13 (the documents, the report and the archive):
+
+- The commands list of `AGENTS.md` had no line on `mise run test:deps`, which task 13.1 and group 11 assumed: the line was added to the entry on the suite, with the pre-seeding by the `post-create` hook.
+- The section Workflow gained what the live check found: a new worktree has no `.state` folder, so the marker `.state/export-commit` is written after `mkdir -p`; and the hook never fetches, so a push from another clone needs `git fetch origin` first.
+- No test of the suite reads the specs or the scenario tables of `tests/README.md`, which task 13.4 and the brief assumed: the recount was `rg -c` on both sides (84 and 84), the order of the 84 rows compared with the order of the scenarios of the merged spec (identical), and the throwaway script of group 11 on the merged spec (84 rows, 0 problems, no scenario missing).
+- `openspec archive` merged the deltas (10 requirements added and 6 modified in `global-mise-tasks`, 2 added in `shell-test-harness`, 1 in `spec-workflow`; 84 scenarios in the first) and dropped the preamble of the delta of `global-mise-tasks` and of the delta of `shell-test-harness`: a text that sits under the header `## MODIFIED Requirements` or `## ADDED Requirements` and belongs to no requirement is not carried over.
+  Fixed by hand: the preamble of `global-mise-tasks` is now the delta's three paragraphs (the scratch repository, the fake herdr and fake gh, the project and global setting) in place of the sentence on `/tmp/opencode`, its Purpose names the herdr places of a worker, `shell-test-harness` has the delta's sentence as a bullet of its list of definitions, the blank lines before `## Requirements` and the first requirement are back in the three specs, and no spec ends with a blank line after its modeline.
+- The prose of `tests/README.md` on the second scenario table said "once the change is archived" and now says that it is.
+- Comments in the tests that say "until group 12 has deployed" (`smoke/scm-worktree-live.bats`) and "before the change rewrites them" are left as they were written: they are history, and no code changes in this group.
+
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
