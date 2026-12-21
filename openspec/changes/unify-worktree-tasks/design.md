@@ -281,8 +281,62 @@ Everything is additive:
 ## Open Questions
 
 - The answer of `herdr worktree list --cwd <checkout>` for a repository that no workspace holds (an error or an empty source): the live check records it with the user present; the code treats both as "no primary workspace".
+  Answered on 2026-12-21: an empty source, no error (section Results).
 - Whether the Neovim configuration repository's own copy of these variables (`scm_integration_branch`) needs a note when it adopts `scm_integration_local`: the orchestrator answers the requesting repositories.
 - Whether `ls --all` should read the worktrees root from a project variable: noted by the first request, not asked, left out.
+
+## Results
+
+The deployment and the live check of group 12, run on 2026-12-21 at the tip `787f1c4` (the change was already in `origin/main`), on herdr 0.9.5, with the user present and his go before each target and each step that changes state.
+Ids, counts and states only; the full outputs are scratch files of the session.
+
+The deployment (task 12.3):
+
+- The six files and the five directories of decision A were applied one at a time with `chezmoi apply --exclude=scripts` (the directories with `--recursive=false`), in this order: `lib/scm.sh`, then `new`, `rm`, `done`, `ls`, `dispatch`, then `lib`, `tasks/scm/worktree`, `tasks/scm`, `tasks/agent` and `tasks`.
+- Before the first apply, the diff held exactly those eleven targets: each live file had the hash of its source at `4e2a354` and the target had the hash of `787f1c4`, so the content changes are the change's own, and the modes are the ones of decision A (the directories and the files 0775 to 0750, `scm.sh` 0664 to 0640).
+- `mise run scm:worktree:ls --no-pr` exited 0 after each apply, including the five that ran an old task against the new library (no function of the library was removed, and the old tasks never set `WT_FORCE`).
+- At the end `chezmoi diff -r` of the two directories prints nothing, and the strict live test `smoke/scm-worktree-live.bats` passes its three tests.
+- The first run of the new `ls` shows the columns `WORKSPACE` and `AGAINST` (`origin/main` for the two worktrees of the repository).
+
+Step 1, the answer to the first Open Question: for a repository that no workspace holds, `herdr worktree list --cwd` exits 0 and prints a `worktree_list`.
+Its `source` is an object with `repo_key`, `repo_name`, `repo_root` and `source_checkout_path` and no `source_workspace_id` key (an empty source, not an error), and `worktrees` holds one entry, the checkout itself (`is_linked_worktree` false), with no `open_workspace_id` key (absent, where the fake answers `null`).
+The count of workspaces did not change (15 before and after).
+The helpers read both with `// empty`, so this is "no primary workspace", as the design assumed; the listing creates nothing.
+
+Step 2, open only, then remove:
+
+- `new chore/wt-live-open --open --json` exited 0 and printed a workspace id and an empty `placement`; `worktree list` showed one linked entry open on that id; the primary workspace's tabs were unchanged; the record `herdr-worker` held its six keys with `agent=` and `tab=` empty; the new workspace had one tab.
+- The `post-create` hook ran from the new worktree and printed the seeding line for each of the three libraries (`<name> <tag> <commit>: seeded from <the main checkout>/tests/.lib/<name>`), so the worktree had its test libraries without a network call.
+- A new worktree has no `.state` folder, so the marker needs `mkdir -p` first (the refusal of the guard says what to write into the marker, not that the folder may be missing).
+- `rm wt-live-open` with the marker `none` exited 0 and printed `herdr places of <name> to close:` with one line, the workspace with one tab and one pane and `no agent`, then the line of `pre-remove` (`<marker> holds none`), `closed workspace <id>`, `Deleted branch ...` and `removed ...; the remote branch is kept`.
+  Afterwards `worktree list`, `git worktree list`, the branch and the directory showed nothing, and the primary's tabs were unchanged.
+
+Step 3, an agent under main (throwaway agent `anthropic/claude-haiku-5-5`, the user's choice, started in plan mode):
+
+- `new chore/wt-live-main --agent-kind opencode --agent-in main --role live-main` exited 0: placement `main`, a worker tab in the primary workspace, the agent named `chezmoi-live-main` (the project's `scm_agent_pattern`), and the seeding lines again.
+  `agent get` showed the agent idle, in the primary workspace, with its working directory in the worktree; the primary had one tab more (5 against 4); the record held its six keys, all set.
+- The one-writer check: `agent:dispatch --cwd <the worktree> --name chezmoi-live-second` exited 1 with nothing on standard output; the message names `chezmoi-live-main` with its pane and `idle`, says that there is one agent per worktree and that nothing was created; the tab count stayed 5 and no second agent existed.
+- A real `pane move <pane> --new-tab --workspace <primary> --no-focus` exited 0 with a `pane_move` answer whose `move_result` holds, among other keys, `changed` true, `closed_tab_id` (the old tab), `previous_tab_id`, `previous_pane_id`, `previous_workspace_id` and `focused_pane_id`.
+  Herdr closed the emptied old tab itself.
+  The pane kept its id, so `pane get <that id>` still resolved and now named the new tab; `agent get` named the new tab; `tab get <stored tab>` was `tab_not_found`, so the `herdr-tab` file is stale after a real move, as the fleet repository observed, and the tasks find the tab by the agent's name.
+  The label of the moved pane's tab was lost (the new tab has the default label, its number).
+  `ls --json` showed the agent's current tab (its label) and `chezmoi-live-main:idle`, not the stored one.
+  The environment of the moved pane was not read: its `HERDR_TAB_ID` is fixed when the pane starts, so it still names the old tab (inferred), which is the reason for the live lookup by pane id in `scm_worker_resolve`; the pane id itself stayed valid, so that lookup works after a move.
+- The export guard: `rm wt-live-main` with no marker exited 1 after it had printed the places (the moved tab with its pane and agent, the linked workspace with one tab), the `pre-remove` refusal (it names the marker, says to write the hash of the export commit or `none`, and that `--force` does not skip the check), and `the pre-remove hook refused the removal of <worktree>; nothing was closed or removed`.
+  The agent was still found, the tab and the workspace were open, the branch and the directory existed.
+- With the marker `none`, `rm wt-live-main` exited 0: the same places, `<marker> holds none`, `closed tab <id>` (the moved one), `closed workspace <id>`, the branch deleted, the worktree removed; no `--group`, no `worktree remove`.
+  `agent get` then gave `agent_not_found`, the primary's tabs equal the ones of step 0, and its agents are the same two panes in the same states except the orchestrator's pane, which was working at step 0 (it was answering the build session's report) and idle at the end: not a finding.
+
+Step 4, after: no worktree and no branch of `wt-live`, no entry in `worktree list`, the directories gone, and 15 workspaces as at step 0.
+The pane that ran the session (in its own linked workspace) was never touched and still resolved at the end.
+
+Deviations and findings of the live check:
+
+- The name that `rm` prints for a linked workspace is the `label` of `worktree list`, which for a linked workspace is not the label of the workspace but the name of the repository's folder (`chezmoi` in both runs): the workspace was opened with the label that `new` printed (`dotfiles-wt-live-main`), and `workspace list` says so.
+  The note of part 1 ("a label that is the workspace's label when one is open") does not hold for a linked workspace opened with a label.
+  Only the message is affected: the close is by id.
+- Not measured: `ls` outside a running herdr (it needs a herdr that is not running, which this session could not arrange without a risk for the user's session), whether closing the last tab of a workspace closes the workspace (the tasks never rely on it: `rm` closes the tab, then the workspace), the shape of the `worktree open` answer (the task reads its status only), and whether herdr asks for the trust of a repository it has not seen.
+- The text of task 12.3 (the helper and the five tasks, then a quick merge) is stale: the six files and the five directories were applied, and the merge into `main` had been done before the deployment, as the live check needs the change in `origin/main`.
 
 ## Build notes
 
@@ -473,5 +527,9 @@ Part 5, group 11 (this repository's tooling: the seeding, the two hooks, `mise.t
   Two of them passed at first and made a test stricter: the link (the two checks cover each other) and the word `none` in the message (the second mention of it covered the first; the test now pins "or the word none when this worker has nothing to export").
 - The whole suite and the mutants are not run by this session, as the brief says: the orchestrator measures them on an exported copy of the commit.
   This session ran its own files (`deps-from.bats` 26 tests, `worktree-hooks.bats` 29, `runner.bats` 8: 63, 0 failures, 3 jobs, 48 s together) and the quick checks.
+
+Group 12 (the rebase, the deployment and the live check; the results are in the section Results):
+
+- The branch was rebased on `main` on 2026-12-21, before the deployment, so the commits that the session exports of the build quote are, after the rebase, the second hash of each pair: `cea801a` became `ca42c9f`, `ee733ca` `8539145`, `793ba06` `bfa98b7`, `21b601b` `30a976d`, `fd194d5` `2dd6f31`, `2d86973` `63d5a48`, `304b781` `eee0d2d`, `2e9a03e` `4867ae3`, `ac3de01` `9c1ab54`, `087adbf` `86e2869`, `926c145` `efcb67d`, `6a0d26d` `a273e77`, `a03af60` `531fecc`, `3273913` `cb6ebcc`, `d1460b1` `dac5635`, `386fc0a` `ca2ff27`, `c08109e` `b58194b`, `6329422` `c9988ac`, `69d3d7c` `bb899dd` and `b0a1122` `787f1c4`.
 
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->

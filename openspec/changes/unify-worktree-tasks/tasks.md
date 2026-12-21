@@ -100,11 +100,11 @@ The safety net first: the helper and the five tasks are rewritten by the groups 
 
 ## 12. Deploy and live check (the user present)
 
-- [ ] 12.1 Before touching the machine: `mise run test` and `mise run test:mutants` green, `shellcheck -x` and `bash -n` on every changed shell file, `openspec validate --all --strict`, the redaction tool's `--check` file by file on the new and changed files, `gitleaks dir` on the change folder and `tests`, scans for home paths, host names and names of other repositories on the added lines (each prints 0 or nothing)
-- [ ] 12.2 Diff review of the six targets with the user: `chezmoi diff --exclude=externals,scripts ~/.config/mise/lib ~/.config/mise/tasks` shows only the intended changes (`chezmoi diff --exclude=externals,scripts ~/.config/mise/lib ~/.config/mise/tasks`)
-- [ ] 12.3 With the user's go, apply the helper and the five tasks one target at a time with `chezmoi apply --exclude=scripts <target>`, a `mise run scm:worktree:ls --no-pr` after each; ask for a quick merge, since the live files are ahead of `main` until then (`chezmoi diff --exclude=externals,scripts ~/.config/mise/lib ~/.config/mise/tasks` prints nothing)
-- [ ] 12.4 The live check of `manual-steps.md`, step by step with the user present; every step records what it printed, counts and ids only (`ls .state/tmp/live-*`)
-- [ ] 12.5 Write the results into the section Results of `design.md`: the answer of `herdr worktree list --cwd` for a repository with no workspace, what the closing printed, deviations (`rg -n '^## Results' openspec/changes/unify-worktree-tasks/design.md`)
+- [x] 12.1 Before touching the machine: `mise run test` and `mise run test:mutants` green, `shellcheck -x` and `bash -n` on every changed shell file, `openspec validate --all --strict`, the redaction tool's `--check` file by file on the new and changed files, `gitleaks dir` on the change folder and `tests`, scans for home paths, host names and names of other repositories on the added lines (each prints 0 or nothing)
+- [x] 12.2 Diff review of the six targets with the user: `chezmoi diff --exclude=externals,scripts ~/.config/mise/lib ~/.config/mise/tasks` shows only the intended changes (`chezmoi diff --exclude=externals,scripts ~/.config/mise/lib ~/.config/mise/tasks`)
+- [x] 12.3 With the user's go, apply the helper and the five tasks one target at a time with `chezmoi apply --exclude=scripts <target>`, a `mise run scm:worktree:ls --no-pr` after each; ask for a quick merge, since the live files are ahead of `main` until then (`chezmoi diff --exclude=externals,scripts ~/.config/mise/lib ~/.config/mise/tasks` prints nothing)
+- [x] 12.4 The live check of `manual-steps.md`, step by step with the user present; every step records what it printed, counts and ids only (`ls .state/tmp/live-*`)
+- [x] 12.5 Write the results into the section Results of `design.md`: the answer of `herdr worktree list --cwd` for a repository with no workspace, what the closing printed, deviations (`rg -n '^## Results' openspec/changes/unify-worktree-tasks/design.md`)
 
 ## 13. Documents, the other repositories and the archive
 
