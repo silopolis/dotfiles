@@ -37,6 +37,7 @@ Expected failures: `exactly N` for a mutant whose failures are counted one by on
 | scm-force-always | tests/unit/scm-worktree-hooks.bats | home/dot_config/mise/lib/scm.sh | sed scm/force-always.sed | at least 4 |
 | scm-rename-skipped | tests/unit/scm-worktree-keep.bats | home/dot_config/mise/tasks/scm/worktree/executable_rm | sed scm/rename-skipped.sed | at least 12 |
 | scm-group-close | tests/unit/scm-worktree-close.bats | home/dot_config/mise/tasks/scm/worktree/executable_rm | sed scm/group-close.sed | at least 27 |
+| scm-one-writer-removed | tests/unit/scm-worktree-dispatch.bats | home/dot_config/mise/tasks/agent/executable_dispatch | sed scm/one-writer-removed.sed | at least 10 |
 
 The wrapper mutant replaces the `opencode` function with `opencode() { command env opencode "$@"; }`, which hands the whole environment to the binary.
 Three checks fail in each of the three shells: the synthetic set is not removed, a variable added later is not removed, and the secret-named names do not disappear from the list of what the stub sees.
@@ -78,5 +79,6 @@ The global worktree task mutants and what they break (they change `lib/scm.sh` o
 - `scm-force-always` makes `scm_removal_env` add `WT_FORCE=1` whether or not the removal is forced, so the hooks of a normal removal see a forced one: the two checks of the nine variables (no `WT_FORCE` among them), the check of a normal removal and the check of a `done` without `--force` fail (4); the checks of a forced removal still pass.
 - `scm-rename-skipped` makes `rm` take the deleting branch whatever the pattern says, so a merged branch is deleted although its new name was chosen and checked: every check that expects the kept branch fails, with the project setting, the flag, `done` passing the flag down, `done --all-merged`, a forced removal, the failed-rename warning and the checks that the branch is still checked out while the hooks run (12); the refusals, which stop before the rename, still pass.
 - `scm-group-close` makes `rm` close the linked workspace with `--group`, the option that closes the primary workspace and every linked one: the fake herdr refuses it (status 1, a line in its refusal log), so the close fails, `rm` warns and goes on, and every check that expects the workspace close in the call log fails, as does every check that the fake refused nothing (27)
+- `scm-one-writer-removed` makes the condition of the one-writer check of `agent:dispatch` never hold, so a dispatch into a linked worktree that already has an agent is not refused: it creates its tab and starts a second agent there, and every check that expects the refusal (the second agent, a subdirectory, the foreground directory, a link, an agent without a name, an agent list that cannot be read) fails (10); the checks that expect no refusal (the main checkout, a shared prefix, outside git) still pass
 
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->

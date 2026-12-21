@@ -403,4 +403,28 @@ Part 4 (closing a worker: groups 8 and 9):
   A setting that is not a branch name makes `ls` print a warning that names the variable and the repository, show `?` for the counts of its rows (`null` in the JSON) and `-` for the ref, and go on, where the tasks that create or remove something refuse (`ls` does neither, and `ls --all` must still list the other repositories); a ref that does not exist is named and its counts are `?`.
 - The scenario "The default is main" is now proved through `ls --json` (`against` is `origin/main` for every row with no setting), the form that part 2 left for this group.
 
+Part 5, group 10 (one writer per worktree; one session for each group from here on):
+
+- The check sits in `agent:dispatch` after every refusal that is about the call's own arguments (the name, the absolute brief, the directory, herdr on `PATH` or `HERDR_ENV`), after the workspace lookup and after the check of the agent name, and just before `herdr tab create`.
+  It is the only refusal that asks git and lists every agent of herdr, so it runs last, when everything cheaper has passed; the spec only asks that nothing is created, which holds in any order.
+  No test pins the order against the workspace lookup and the name check.
+- "Inside a linked worktree" is a git question: `git -C <cwd> rev-parse --path-format=absolute --git-dir --git-common-dir`, the two printed paths compared as strings (the absolute form is what makes the comparison reliable from a subdirectory and through a link); they differ only in a linked worktree.
+  The check then runs on `git rev-parse --show-toplevel`, so a `--cwd` in a subdirectory is checked like the root, an agent in another subdirectory counts, and a `--cwd` reached through a link is checked as the worktree it points at (`scm_agents_in` compares the given path and its physical form).
+  Not checked: the main checkout, in a subdirectory or through a link (its agents are not even listed), a directory outside git, and a directory that is inside a git directory and so has no work tree (`--show-toplevel` fails there).
+  A submodule is not a linked worktree either (its git directory is its own), and a git that refuses a repository it does not trust prints nothing, which reads as "not in a repository"; neither was asked for.
+- A herdr that cannot list its agents is a refusal that creates nothing (fail closed): `scm_agents_in` is status 1 and says so, and `agent:dispatch` adds `cannot tell whether the linked worktree '<root>' already has an agent`.
+  A dispatch needs a working herdr anyway (the workspace lookup, the tab, the agent), so refusing costs nothing that a pass would have saved.
+  Tested for a failing, an empty and a garbled `agent list`, against the same dispatch passing when the list is readable.
+- `HERDR_ENV=1` alone, with no `herdr` on `PATH`, is still accepted by the gate of `agent:dispatch` and then refused by the workspace lookup (`herdr workspace '<label>' not found, or several share that label`, because `scm_workspace_id` calls `herdr` by name under `pipefail`), before the check and before anything is created.
+  So the gate cannot let a dispatch pass without the check, and it is not changed; its message blames the workspace label for what is a missing binary.
+  A test pins the refusal and the absence of any call.
+- The refusal names each agent: `'<name>' (pane <id>, <status>)`, or `pane <id> (<status>)` for an agent that has no name (the scenario "A missing name falls back to the pane"), then says that there is one agent per worktree, that nothing was created and that there is no override; exit status 1.
+  An agent counts whatever its status (idle, done and unknown too), since the spec lists no exception.
+- `long_about` replaces the description in `--help` (it printed nothing of the description once added), so the text of the help starts with the description and then says what the check does, that the main checkout is exempt, that a directory outside git is not checked, that there is no override and that an agent started outside herdr is not seen.
+  "No override" is proved twice: the help says it, and the flags of the task are the seven of before.
+- Mutant `scm-one-writer-removed` (the condition of the check never holds): 10 tests fail, the 10 that expect the refusal (`scm-worktree-dispatch.bats`); the tests of the exempt cases and of the shared prefix still pass.
+  Ten one-line sabotages of the check each fail at least one test (the agents listed in the `--cwd` instead of the root, the root taken as `--cwd`, the main checkout checked, the comparison inverted, an unreadable list read as "no agent", the absolute form dropped, the pane left out of the message, the unnamed fallback removed, only the first agent named, the refusal made a warning).
+- `lib/scm.sh` is unchanged: `scm_agents_in` needed no fix.
+  `agent:dispatch` keeps its own check of the agent name (`herdr agent get` that fails for any reason lets the name pass), which `new` replaced by `scm_agent_taken` in group 7; it is outside this group.
+
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->

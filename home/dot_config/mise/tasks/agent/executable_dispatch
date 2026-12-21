@@ -1,5 +1,6 @@
 #!/usr/bin/env -S usage bash
 #MISE description="Start an agent in another repository's herdr workspace and point it at a brief"
+#USAGE long_about "Start an agent in another repository's herdr workspace and point it at a brief. One agent per worktree: when --cwd is inside a linked worktree (its git directory is not the common one), dispatch lists the herdr agents working in that worktree, its subdirectories included, and refuses, creating nothing, when one is there; the refusal names each agent, or its pane when it has no name. The main checkout is exempt (the orchestrator lives there), a directory outside git is not checked, and there is no override. An agent started outside herdr is not seen, and a herdr that cannot list its agents is a refusal, not a pass."
 #USAGE flag "--workspace <label>" required=#true help="Label (or id) of the target herdr workspace"
 #USAGE flag "--cwd <path>" required=#true help="Working directory of the new tab (the target repository)"
 #USAGE flag "--name <agent-name>" required=#true help="herdr agent name, [a-z][a-z0-9_-]{0,31}, server-wide: prefix it with the sender repository"
@@ -31,6 +32,37 @@ workspace=$(scm_workspace_id "${usage_workspace:?}") \
   || scm_die "herdr workspace '${usage_workspace}' not found, or several share that label"
 if herdr agent get "$name" >/dev/null 2>&1; then
   scm_die "an agent named '$name' already exists"
+fi
+
+# One writer per worktree: a linked worktree (its git directory is not the common one) that already has an
+# agent is refused, before a tab is created. It is the last refusal, after those about the call's own
+# arguments, the workspace and the name, because it is the only one that asks git and lists every agent of
+# herdr. The main checkout (git directory = common directory), a directory outside git and a directory that
+# is no work tree are not checked; there is no override. The worktree root is checked, so a --cwd in a
+# subdirectory counts like the root. A herdr that cannot list its agents is a refusal: "no agent" is not
+# known then, and a dispatch needs a working herdr anyway.
+mapfile -t gitdirs < <(git -C "$cwd" rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null)
+if ((${#gitdirs[@]} == 2)) && [[ ${gitdirs[0]} != "${gitdirs[1]}" ]] \
+  && root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) && [[ -n $root ]]; then
+  agents=$(scm_agents_in "$root") \
+    || scm_die "cannot tell whether the linked worktree '$root' already has an agent, so nothing was created"
+  if [[ -n $agents ]]; then
+    # a line is name, pane, tab, workspace, status separated by tabs (the pane id stands for a missing name);
+    # cut by parameter expansion, since read would run two tabs together when a field is empty
+    held=''
+    while IFS= read -r line; do
+      held_name=${line%%$'\t'*}
+      held_status=${line##*$'\t'}
+      held_pane=${line#*$'\t'}
+      held_pane=${held_pane%%$'\t'*}
+      if [[ $held_name == "$held_pane" ]]; then
+        held+="${held:+, }pane $held_pane ($held_status)"
+      else
+        held+="${held:+, }'$held_name' (pane $held_pane, $held_status)"
+      fi
+    done <<<"$agents"
+    scm_die "the linked worktree '$root' already has an agent: $held; one agent per worktree, so nothing was created (use another worktree: there is no override)"
+  fi
 fi
 
 created=$(herdr tab create --workspace "$workspace" --cwd "$cwd" --label "${usage_label:-$name}" --no-focus) \

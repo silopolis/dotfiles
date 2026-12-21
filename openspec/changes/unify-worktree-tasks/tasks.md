@@ -84,10 +84,10 @@ The safety net first: the helper and the five tasks are rewritten by the groups 
 
 ## 10. One writer per worktree
 
-- [ ] 10.1 Tests first, failing: the five scenarios of "One writer per worktree" (`tests/run.sh tests/unit/scm-worktree-dispatch.bats` fails)
-- [ ] 10.2 `agent:dispatch`: when `--cwd` is inside a linked worktree (its git directory differs from the common one), call `scm_agents_in` on the worktree root and refuse before creating anything, naming each agent or pane; the main checkout is exempt; help text says so (`tests/run.sh tests/unit/scm-worktree-dispatch.bats`)
-- [ ] 10.3 Mutant `scm-one-writer-removed`: a row and `tests/mutants/scm/one-writer-removed.sed` on `home/dot_config/mise/tasks/agent/executable_dispatch` (the check is skipped); the refusal scenarios fail (`tests/mutants/run.sh scm-one-writer-removed`)
-- [ ] 10.4 Whole suite green; commit group 10 (`mise run test`)
+- [x] 10.1 Tests first, failing: the five scenarios of "One writer per worktree" (`tests/run.sh tests/unit/scm-worktree-dispatch.bats` fails)
+- [x] 10.2 `agent:dispatch`: when `--cwd` is inside a linked worktree (its git directory differs from the common one), call `scm_agents_in` on the worktree root and refuse before creating anything, naming each agent or pane; the main checkout is exempt; help text says so (`tests/run.sh tests/unit/scm-worktree-dispatch.bats`)
+- [x] 10.3 Mutant `scm-one-writer-removed`: a row and `tests/mutants/scm/one-writer-removed.sed` on `home/dot_config/mise/tasks/agent/executable_dispatch` (the check is skipped); the refusal scenarios fail (`tests/mutants/run.sh scm-one-writer-removed`)
+- [x] 10.4 Whole suite green; commit group 10 (`mise run test`)
 
 ## 11. This repository's tooling
 
