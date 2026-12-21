@@ -59,6 +59,7 @@ Its location (`nvim.host`, `nvim.owner`, `nvim.repo`) is chezmoi data kept in th
   The helper warns when it sees both.
 - The proof of the shell code is the bats suite under `tests/`: `mise run test` runs the unit and smoke levels in a scratch home and writes a JUnit report to `tests/.reports/`, and `mise run test:live` adds the read-only tests that read this machine.
   `tests/README.md` describes the levels, the isolated and live read-only modes of the install-script harness, and the opt-in variables.
+  `mise run test:deps` fetches the pinned helper libraries into `tests/.lib` once per clone; a worktree made by `scm:worktree:new` is pre-seeded from the main checkout by the `post-create` hook (`tests/deps.sh --from`, no network call), so it needs `mise run test:deps` only for a library that the hook reports as left.
 - Scripts look for their tools in the directories of `tools.search` (`home/.chezmoidata/tools.yaml`); to add directories or replace the list on one machine, set `extra` or `override` in the local config under `[data.tools.search]`, never in the data file.
 - `home/dot_config/pipx/packages.json` holds no path and no interpreter; refresh it with the `pipx list --json | jq` command in the header of `home/.chezmoiscripts/run_onchange_after_12-pipx.sh.tmpl`.
 - `openspec validate --all --strict`: check specs and changes.
@@ -125,10 +126,28 @@ Orchestration state lives in `.state/` of the checkout, as in the other fleet re
 - `git worktree remove` deletes the ignored files of a worktree with it: a brief that must last is copied into its change folder, and nothing else lives only in a worktree's `.state/`.
 - Ignored files are not scanned by the commit hook, so a brief or a journal never holds a secret value.
 
+A worker is opened with one call: `scm:worktree:new <type>/<name> --agent-kind opencode --role <role>`, the agent's own arguments after `--`.
+It creates the branch and the worktree, opens the worktree as a linked workspace of the primary workspace (the one whose pane sits in the main checkout, so that herdr groups it there), starts the agent in a worker tab of that linked workspace, and prints the path, the workspace and the agent.
+`--agent-in main` (or `--tab`) puts the worker tab in the primary workspace instead.
+The agent is named `chezmoi-<role>` (the variable `scm_agent_pattern` in `mise.toml`).
+The `post-create` hook seeds `tests/.lib` of the new worktree from the main checkout, so a worker needs no download.
+A worktree holds one agent: `agent:dispatch` refuses a second one in a linked worktree, and nothing overrides that.
+`scm:worktree:ls` shows each worktree with its workspace, tab and agent.
+
 An agent that works a change (a lead, a builder, a closer) is finished when its work is merged or handed over and its session is exported.
-Then its tab or workspace is closed by id and, when it had a worktree, the worktree goes with `scm:worktree:done <branch>`; the orchestrator does both, after the export is committed and pushed (`done` refuses while the branch is not in `origin/main` or an untracked file is left).
-A worker is opened as a linked worktree workspace of the primary workspace of the repository (`herdr worktree open --workspace <primary>`), so that herdr groups it; it is closed with `herdr workspace close <id>`, never with `--group`, which also closes the primary workspace and every other worker.
-A tab opened with `scm:worktree:new --tab` is closed with `herdr tab close <id>` and `done --keep-tab`.
-A finished agent is not left open: it holds a context nobody uses, and a stale pane has been mistaken for a live one.
+The orchestrator then closes it with the tasks, after the export is committed and pushed to `origin/main`:
+- It writes the marker `.state/export-commit` in the worker's worktree: the hash of the export commit (`git rev-parse HEAD` in the checkout where it was pushed), or `none` for a worker with nothing to export.
+  A new worktree has no `.state` folder, so create it first: `mkdir -p "<worktree>/.state"`, then `printf 'none\n' > "<worktree>/.state/export-commit"` or the hash in its place.
+  The `pre-remove` hook (`scripts/worktree-hooks.sh`) refuses a removal when the marker is missing, holds anything else, or names a commit that is not in `origin/main`; `--force` does not skip it.
+  It never fetches: when the push was made from another clone, run `git fetch origin` in this repository first.
+- It runs `scm:worktree:done <branch>`, which proves the merge, prints what it will close, closes the worker's tab and workspace by id, and removes the worktree and the branch.
+  It refuses while the branch is not in `origin/main`, an untracked file is left, or an agent of the worker is working or blocked.
+  `--keep-tab` keeps the herdr places.
+
+The rules of the closing:
+- Never `--group` on `herdr workspace close`: it also closes the primary workspace and every other worker.
+  The tasks close by id and never use it.
+- A workspace that the tasks did not open (a linked workspace made by hand, which `done` names in a warning and leaves) is closed by hand, with `herdr workspace close <id>`; a tab with `herdr tab close <id>`.
+- A finished agent is not left open: it holds a context nobody uses, and a stale pane has been mistaken for a live one.
 
 <!-- vim: set ts=2 sts=2 sw=2 et endofline fixendofline spell spl=en : -->
